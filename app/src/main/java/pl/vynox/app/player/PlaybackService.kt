@@ -1,5 +1,6 @@
 package pl.vynox.app.player
 
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -16,19 +17,21 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.SettableFuture
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import pl.vynox.app.MainActivity
-import pl.vynox.app.core.AppError
+import pl.vynox.app.data.db.WatchHistoryDao
 import pl.vynox.app.data.settings.SettingsRepository
 import pl.vynox.app.data.youtube.DESKTOP_USER_AGENT
 import pl.vynox.app.data.youtube.VideoRepository
@@ -41,8 +44,10 @@ const val SEEK_STEP_MS = 15_000L
 /**
  * Jedyny odtwarzacz w aplikacji. UI łączy się z nim przez [PlayerConnection], więc ekran filmu,
  * mini-player, PiP i tło korzystają z tej samej instancji, a MediaSession daje powiadomienie
- * i sterowanie z ekranu blokady.
+ * i sterowanie z ekranu blokady. Co gra, decyduje [PlaybackQueue].
  */
+// Część API Media3 do budowy odtwarzacza i powiadomień jest oznaczona jako niestabilna
+@OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class PlaybackService : MediaSessionService() {
 
@@ -56,6 +61,10 @@ class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var settingsRepository: SettingsRepository
 
+    @Inject lateinit var queue: PlaybackQueue
+
+    @Inject lateinit var history: WatchHistoryDao
+
     private val scope = MainScope()
     private var session: MediaSession? = null
     private var settings = AppSettings()
@@ -65,7 +74,6 @@ class PlaybackService : MediaSessionService() {
         val player = buildPlayer()
         player.addListener(DefaultQuality(player))
         session = MediaSession.Builder(this, player)
-            .setCallback(ResolvingCallback())
             .setSessionActivity(
                 PendingIntent.getActivity(
                     this,
@@ -76,9 +84,22 @@ class PlaybackService : MediaSessionService() {
             )
             .build()
         observeSettings(player)
+        QueueSync(player, queue, videos, mediaItems, history, { settings }, scope).start(settingsRepository.settings)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    // Bez odtwarzania w tle nie ma powiadomienia: film gra tylko przy widocznej aplikacji (albo w PiP)
+    override fun onUpdateNotificationAsync(session: MediaSession, startInForegroundRequired: Boolean): ListenableFuture<Void?> {
+        if (settings.backgroundPlayback) return super.onUpdateNotificationAsync(session, startInForegroundRequired)
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (settings.backgroundPlayback) super.onTaskRemoved(rootIntent) else pauseAllPlayersAndStopSelf()
+    }
 
     override fun onDestroy() {
         session?.run {
@@ -90,7 +111,6 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    @OptIn(UnstableApi::class)
     private fun buildPlayer(): ExoPlayer {
         val http = OkHttpDataSource.Factory(client).setDefaultRequestProperties(mapOf("User-Agent" to DESKTOP_USER_AGENT))
         val requestNumber = AtomicInteger()
@@ -118,6 +138,7 @@ class PlaybackService : MediaSessionService() {
                 player.setSubtitlePreference(enabled, language.ifEmpty { resources.configuration.locales[0].language })
             }
         }
+        scope.launch { flow.map { it.backgroundPlayback }.distinctUntilChanged().drop(1).collect { triggerNotificationUpdate() } }
     }
 
     private fun isOnMobileData(): Boolean {
@@ -135,29 +156,6 @@ class PlaybackService : MediaSessionService() {
             appliedFor = item
             val quality = if (isOnMobileData()) settings.qualityMobile else settings.qualityWifi
             quality.height?.let(player::selectQualityAtMost)
-        }
-    }
-
-    /** Kontrolery wysyłają sam identyfikator filmu; strumienie dobieramy tutaj, z pamięci [VideoRepository]. */
-    private inner class ResolvingCallback : MediaSession.Callback {
-        override fun onAddMediaItems(
-            mediaSession: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            mediaItems: MutableList<MediaItem>,
-        ): ListenableFuture<MutableList<MediaItem>> {
-            val future = SettableFuture.create<MutableList<MediaItem>>()
-            scope.launch {
-                runCatching { mediaItems.map { resolve(it) }.toMutableList() }
-                    .onSuccess { future.set(it) }
-                    .onFailure { future.setException(it) }
-            }
-            return future
-        }
-
-        private suspend fun resolve(item: MediaItem): MediaItem {
-            if (item.localConfiguration != null) return item
-            val details = videos.details(item.mediaId).getOrThrow()
-            return mediaItems.build(details) ?: throw AppError.Unavailable()
         }
     }
 }

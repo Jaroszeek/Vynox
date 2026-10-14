@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -65,6 +67,7 @@ import pl.vynox.app.R
 import pl.vynox.app.domain.link.LinkMatch
 import pl.vynox.app.domain.link.YouTubeLink
 import pl.vynox.app.domain.link.YouTubeLinkParser
+import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.ui.components.MenuRow
 import pl.vynox.app.ui.glass.BarInsets
 import pl.vynox.app.ui.glass.GlassBottomBar
@@ -79,6 +82,9 @@ import pl.vynox.app.ui.screens.about.AboutScreen
 import pl.vynox.app.ui.screens.placeholder.PlaceholderScreen
 import pl.vynox.app.ui.screens.search.SearchScreen
 import pl.vynox.app.ui.screens.settings.SettingsRoute
+import pl.vynox.app.ui.screens.watch.MiniPlayerGap
+import pl.vynox.app.ui.screens.watch.MiniPlayerHeight
+import pl.vynox.app.ui.screens.watch.WatchActions
 import pl.vynox.app.ui.screens.watch.WatchPanel
 import pl.vynox.app.ui.screens.watch.WatchViewModel
 import pl.vynox.app.ui.theme.VynoxTheme
@@ -90,20 +96,20 @@ private val BottomBarSpace = 104.dp
 private const val TAB_ROOT = "vynox.tabRoot"
 private val TabRootMetadata = mapOf(TAB_ROOT to true)
 
-/**
- * Korzeń interfejsu: paski, menu boczne, ekrany w Navigation 3 i ekran filmu nad nimi.
- * @param fullscreenOnRotate ustawienie „Pełny ekran po obróceniu telefonu”
- */
+/** Korzeń interfejsu: paski, menu boczne, ekrany w Navigation 3 i ekran filmu nad nimi. */
 @Composable
-fun VynoxRoot(fullscreenOnRotate: Boolean) {
+fun VynoxRoot(settings: AppSettings) {
     val navigator = rememberNavigator()
     val watch: WatchViewModel = hiltViewModel()
     val watchState by watch.uiState.collectAsStateWithLifecycle()
     val player by watch.player.collectAsStateWithLifecycle()
-    // Paski pod ekranem filmu są niewidoczne, więc znikają też dla TalkBack
-    val hiddenUnderWatch = if (watchState.videoId != null) Modifier.clearAndSetSemantics { } else Modifier
+    val queue by watch.queue.collectAsStateWithLifecycle()
+    val miniPlayerShown = watchState.videoId != null && !watchState.expanded
+    // Paski pod rozwiniętym ekranem filmu są niewidoczne, więc znikają też dla TalkBack
+    val hiddenUnderWatch = if (watchState.videoId != null && watchState.expanded) Modifier.clearAndSetSemantics { } else Modifier
     val snackbarHostState = remember { SnackbarHostState() }
     val density = LocalDensity.current
+    val navigationBarHeight = WindowInsets.navigationBars.getBottom(density).toFloat()
     val hideOnScroll = remember(density) { HideOnScrollState(threshold = with(density) { 48.dp.toPx() }) }
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var bottomBarHeight by remember { mutableIntStateOf(0) }
@@ -117,31 +123,31 @@ fun VynoxRoot(fullscreenOnRotate: Boolean) {
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "barsHidden",
     )
-    // Film i Shorts otwierają się od razu; playlisty i kanały na razie trafiają do wyszukiwarki
+    // Film (z playlistą w kolejce) i Shorts otwierają się od razu; same playlisty i kanały na razie trafiają do wyszukiwarki
     val openLink: (LinkMatch) -> Unit = { match ->
         when (val link = match.link) {
-            is YouTubeLink.Video -> watch.open(link.id, link.startSeconds)
+            is YouTubeLink.Video -> watch.open(link.id, link.startSeconds, link.playlistId)
             is YouTubeLink.Short -> watch.open(link.id)
             else -> navigator.navigate(SearchRoute(match.url))
         }
     }
     val onPasteLink = rememberPasteLinkAction(onLink = openLink, snackbarHostState = snackbarHostState)
     val entryProvider = entryProvider {
-        entry<HomeRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_home, R.drawable.ic_home, screenPadding(it)) }
+        entry<HomeRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_home, R.drawable.ic_home, screenPadding(it, miniPlayerShown)) }
         entry<SubscriptionsRoute>(metadata = TabRootMetadata) {
-            PlaceholderScreen(R.string.nav_subscriptions, R.drawable.ic_subscriptions, screenPadding(it))
+            PlaceholderScreen(R.string.nav_subscriptions, R.drawable.ic_subscriptions, screenPadding(it, miniPlayerShown))
         }
-        entry<ShortsRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_shorts, R.drawable.ic_shorts, screenPadding(it)) }
-        entry<SearchRoute> { SearchScreen(it.query, screenPadding(it), onOpenLink = openLink) }
-        entry<HistoryRoute> { PlaceholderScreen(R.string.title_history, R.drawable.ic_history, screenPadding(it)) }
-        entry<FavoritesRoute> { PlaceholderScreen(R.string.title_favorites, R.drawable.ic_favorite, screenPadding(it)) }
-        entry<PlaylistsRoute> { PlaceholderScreen(R.string.title_playlists, R.drawable.ic_playlists, screenPadding(it)) }
-        entry<DownloadsRoute> { PlaceholderScreen(R.string.title_downloads, R.drawable.ic_download, screenPadding(it)) }
-        entry<AccountRoute> { PlaceholderScreen(R.string.title_account, R.drawable.ic_account, screenPadding(it)) }
-        entry<AboutRoute> { AboutScreen(screenPadding(it)) }
+        entry<ShortsRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_shorts, R.drawable.ic_shorts, screenPadding(it, miniPlayerShown)) }
+        entry<SearchRoute> { SearchScreen(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink) }
+        entry<HistoryRoute> { PlaceholderScreen(R.string.title_history, R.drawable.ic_history, screenPadding(it, miniPlayerShown)) }
+        entry<FavoritesRoute> { PlaceholderScreen(R.string.title_favorites, R.drawable.ic_favorite, screenPadding(it, miniPlayerShown)) }
+        entry<PlaylistsRoute> { PlaceholderScreen(R.string.title_playlists, R.drawable.ic_playlists, screenPadding(it, miniPlayerShown)) }
+        entry<DownloadsRoute> { PlaceholderScreen(R.string.title_downloads, R.drawable.ic_download, screenPadding(it, miniPlayerShown)) }
+        entry<AccountRoute> { PlaceholderScreen(R.string.title_account, R.drawable.ic_account, screenPadding(it, miniPlayerShown)) }
+        entry<AboutRoute> { AboutScreen(screenPadding(it, miniPlayerShown)) }
         entry<SettingsRoute> {
             SettingsRoute(
-                contentPadding = screenPadding(it),
+                contentPadding = screenPadding(it, miniPlayerShown),
                 onOpenAccount = { navigator.navigate(AccountRoute) },
                 onOpenAbout = { navigator.navigate(AboutRoute) },
             )
@@ -171,6 +177,8 @@ fun VynoxRoot(fullscreenOnRotate: Boolean) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     GlassSnackbarHost(snackbarHostState)
+                    // Komunikaty pokazują się nad mini-playerem, a nie pod nim
+                    if (miniPlayerShown) Spacer(Modifier.height(MiniPlayerHeight + MiniPlayerGap))
                     AnimatedVisibility(
                         visible = showBottomBar,
                         enter = slideInVertically { it } + fadeIn(),
@@ -186,10 +194,25 @@ fun VynoxRoot(fullscreenOnRotate: Boolean) {
                 }
                 WatchPanel(
                     state = watchState,
+                    queue = queue,
                     player = player,
-                    autoRotate = fullscreenOnRotate,
-                    onClose = watch::close,
-                    onRetry = watch::retry,
+                    settings = settings,
+                    miniPlayerBottom = {
+                        // Mini-player dokuje nad dolnym paskiem i zjeżdża razem z nim, gdy pasek się chowa
+                        // Wysokość paska obejmuje 12 dp odstępu nad szklaną pigułką
+                        val bar = if (showBottomBar) bottomBarHeight * (1f - barsHidden) - with(density) { 12.dp.toPx() } else 0f
+                        maxOf(bar, navigationBarHeight) + with(density) { MiniPlayerGap.toPx() }
+                    },
+                    actions = WatchActions(
+                        onExpandedChange = watch::setExpanded,
+                        onClose = watch::close,
+                        onRetry = watch::retry,
+                        onPrevious = watch::previous,
+                        onNext = watch::next,
+                        onSkipTo = watch::skipTo,
+                        onMove = watch::moveInQueue,
+                        onRemove = watch::removeFromQueue,
+                    ),
                 )
             },
         ) {
@@ -222,16 +245,17 @@ private val Forward: ContentTransform =
 private val Pop: ContentTransform =
     fadeIn(tween(200)) togetherWith (slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { it / 5 } + fadeOut())
 
-/** Odstępy treści od pływających pasków i krawędzi ekranu. */
+/** Odstępy treści od pływających pasków, mini-playera i krawędzi ekranu. */
 @Composable
-private fun screenPadding(route: NavKey): PaddingValues {
+private fun screenPadding(route: NavKey, miniPlayer: Boolean): PaddingValues {
     val insets = BarInsets.asPaddingValues()
     val layoutDirection = LocalLayoutDirection.current
     return PaddingValues(
         start = insets.calculateStartPadding(layoutDirection),
         end = insets.calculateEndPadding(layoutDirection),
         top = insets.calculateTopPadding() + TopBarSpace,
-        bottom = insets.calculateBottomPadding() + if (route.showsBottomBar()) BottomBarSpace else 16.dp,
+        bottom = insets.calculateBottomPadding() + (if (route.showsBottomBar()) BottomBarSpace else 16.dp) +
+            if (miniPlayer) MiniPlayerHeight + MiniPlayerGap else 0.dp,
     )
 }
 

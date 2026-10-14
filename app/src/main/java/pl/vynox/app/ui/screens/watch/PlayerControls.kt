@@ -60,6 +60,8 @@ data class ControlsModel(
     val subtitlesOn: Boolean,
     val hasAudioTracks: Boolean,
     val fullscreen: Boolean,
+    val hasPrevious: Boolean,
+    val hasNext: Boolean,
 )
 
 enum class PlayerMenu { QUALITY, SPEED, SUBTITLES, AUDIO }
@@ -79,16 +81,29 @@ fun PlayerControls(
     onCollapse: () -> Unit,
     onGoLive: () -> Unit,
     onInteraction: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onPip: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     var seekPreviewMs by remember { mutableStateOf<Long?>(null) }
     Box(modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).padding(contentPadding)) {
-        TopRow(model, onMenu, onToggleAudioOnly, onCollapse, Modifier.align(Alignment.TopCenter))
+        TopRow(model, onMenu, onToggleAudioOnly, onCollapse, onPip, Modifier.align(Alignment.TopCenter))
         val preview = seekPreviewMs
-        when {
-            preview != null -> SeekPreview(preview, model.durationMs, Modifier.align(Alignment.Center))
-            !model.buffering -> PlayPauseButton(model, onPlayPause, Modifier.align(Alignment.Center))
+        if (preview != null) {
+            SeekPreview(preview, model.durationMs, Modifier.align(Alignment.Center))
+        } else {
+            Row(
+                Modifier.align(Alignment.Center),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                QueueButton(model.hasPrevious, R.drawable.ic_skip_previous, stringResource(R.string.player_previous), onPrevious)
+                // Podczas ładowania w środku kręci się wskaźnik, więc przycisk byłby pod nim
+                if (model.buffering) Spacer(Modifier.size(72.dp)) else PlayPauseButton(model, onPlayPause)
+                QueueButton(model.hasNext, R.drawable.ic_skip_next, stringResource(R.string.player_next), onNext)
+            }
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -129,12 +144,19 @@ fun PlayerControls(
     }
 }
 
+/** Poprzedni/następny film; bez kolejki zostaje puste miejsce, żeby odtwórz/pauza nie skakał. */
+@Composable
+private fun QueueButton(available: Boolean, @DrawableRes icon: Int, description: String, onClick: () -> Unit) {
+    if (available) ControlButton(icon, description, onClick) else Spacer(Modifier.size(48.dp))
+}
+
 @Composable
 private fun TopRow(
     model: ControlsModel,
     onMenu: (PlayerMenu) -> Unit,
     onToggleAudioOnly: () -> Unit,
     onCollapse: () -> Unit,
+    onPip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -154,6 +176,7 @@ private fun TopRow(
             stringResource(R.string.player_audio_only),
             onToggleAudioOnly,
         )
+        if (!model.audioOnly) ControlButton(R.drawable.ic_pip, stringResource(R.string.player_pip), onPip)
     }
 }
 
@@ -163,7 +186,7 @@ private fun ControlButton(@DrawableRes icon: Int, description: String, onClick: 
 }
 
 @Composable
-private fun PlayPauseButton(model: ControlsModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PlayPauseButton(model: ControlsModel, onClick: () -> Unit) {
     val (icon, label) = when {
         model.ended -> R.drawable.ic_replay to R.string.player_replay
         model.showPlay -> R.drawable.ic_play to R.string.player_play
@@ -171,7 +194,7 @@ private fun PlayPauseButton(model: ControlsModel, onClick: () -> Unit, modifier:
     }
     val description = stringResource(label)
     GlassSurface(
-        modifier
+        Modifier
             .size(72.dp)
             .clip(VynoxShapes.Pill)
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
@@ -239,6 +262,8 @@ private val PreviewModel = ControlsModel(
     subtitlesOn = false,
     hasAudioTracks = true,
     fullscreen = false,
+    hasPrevious = false,
+    hasNext = true,
 )
 
 @Preview(backgroundColor = 0xFF303036, showBackground = true, widthDp = 400)
@@ -246,7 +271,7 @@ private val PreviewModel = ControlsModel(
 private fun PlayerControlsPreview() {
     VynoxTheme {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-            PlayerControls(PreviewModel, {}, {}, {}, {}, {}, {}, {}, {})
+            PlayerControls(PreviewModel, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }
@@ -256,7 +281,7 @@ private fun PlayerControlsPreview() {
 private fun PlayerControlsLivePreview() {
     VynoxTheme {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-            PlayerControls(PreviewModel.copy(isLive = true, atLiveEdge = false, showPlay = true), {}, {}, {}, {}, {}, {}, {}, {})
+            PlayerControls(PreviewModel.copy(isLive = true, atLiveEdge = false, showPlay = true), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

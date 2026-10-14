@@ -148,4 +148,24 @@
         <item quantity="one">%1$s watching</item>
         <item quantity="other">%1$s watching</item>
     </plurals>
+
+    <string name="player_speed_boost">2x</string>
+    <string name="player_seek_back">−%1$d s</string>
+    <string name="player_seek_forward">+%1$d s</string>
+    <string name="player_seek_back_action">Back 15 seconds</string>
+    <string name="player_seek_forward_action">Forward 15 seconds</string>
+    <string name="player_brightness">Brightness</string>
+    <string name="player_previous">Previous video</string>
+    <string name="player_next">Next video</string>
+    <string name="player_pip">Picture-in-picture</string>
+    <string name="mini_player_expand">Open video</string>
+    <string name="mini_player_close">Close player</string>
+    <string name="queue_open">Queue</string>
+    <string name="queue_title">Queue (%1$d)</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="queue_move_up">Move up</string>
+    <string name="queue_move_down">Move down</string>
+    <string name="settings_clear_watch">Clear watch history</string>
+    <string name="settings_clear_watch_confirm">Clear watch history and resume positions?</string>
+    <string name="settings_clear_watch_done">Watch history cleared</string>
 </resources>

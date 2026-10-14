@@ -50,7 +50,7 @@ internal class OverlayHost {
     /** Ostatnie dotknięcie ekranu: z tego miejsca „rozlewają się” dialogi i arkusze. */
     var lastPress by mutableStateOf(Offset.Unspecified)
 
-    /** Ekran zasłania [OpaquePanel], więc nakładki nie mają czego rozmywać. */
+    /** Ekran zasłania [OpaquePanel], więc nakładki nie mają czego rozmywać, a treść znika dla TalkBack. */
     var flatGlass by mutableStateOf(false)
 }
 
@@ -111,17 +111,24 @@ internal val BarInsets: WindowInsets
     @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
 /**
- * Nieprzezroczysty panel nad całym ekranem (np. ekran filmu). Szkło w nim i w nakładkach otwartych
- * nad nim jest płaskie: rozmycie pokazałoby ekran spod panelu, którego użytkownik nie widzi.
- * Panel z wideo nie może też sam być tłem do rozmycia, bo SurfaceView rysowane w kilku miejscach skacze.
+ * Nieprzezroczysty panel nad całym ekranem (np. ekran filmu). Gdy [covers], ekran pod nim znika
+ * dla TalkBack, a szkło nakładek otwartych nad panelem jest płaskie: rozmycie pokazałoby ekran
+ * spod panelu, którego użytkownik nie widzi. Szkło wewnątrz panelu jest płaskie zawsze, bo panel
+ * z wideo nie może być tłem do rozmycia (SurfaceView rysowane w kilku miejscach skacze).
  */
 @Composable
-fun OpaquePanel(content: @Composable () -> Unit) {
+fun OpaquePanel(covers: Boolean, content: @Composable () -> Unit) {
     val host = LocalOverlayHost.current
-    DisposableEffect(host) {
-        host?.flatGlass = true
+    DisposableEffect(host, covers) {
+        host?.flatGlass = covers
         onDispose { host?.flatGlass = false }
     }
+    FlatGlass(content)
+}
+
+/** Szkło bez rozmycia dla [content], np. kontrolki nad wideo, którego żadne szkło nie próbkuje. */
+@Composable
+fun FlatGlass(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalBackdrop provides null, content = content)
 }
 

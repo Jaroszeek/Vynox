@@ -1,6 +1,7 @@
 package pl.vynox.app.player
 
 import android.content.Context
+import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -53,9 +54,13 @@ class StreamMediaItems @Inject constructor(
         .build()
 }
 
+/** Identyfikator kanału w dodatkach metadanych (potrzebny historii oglądania). */
+internal const val METADATA_CHANNEL_ID = "pl.vynox.channelId"
+
 internal fun Video.toMetadata(): MediaMetadata = MediaMetadata.Builder()
     .setTitle(title)
     .setArtist(channelName)
     .setArtworkUri(thumbnailUrl?.toUri())
     .setDurationMs(durationSeconds?.times(1000))
+    .setExtras(Bundle().apply { putString(METADATA_CHANNEL_ID, channelId) })
     .build()

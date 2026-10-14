@@ -57,6 +57,8 @@ class SettingsViewModel @Inject constructor(
 
     fun clearSearchHistory() = runAndReport(R.string.settings_clear_search_done) { cleaner.clearSearchHistory() }
 
+    fun clearWatchHistory() = runAndReport(R.string.settings_clear_watch_done) { cleaner.clearWatchHistory() }
+
     fun clearCache() = runAndReport(R.string.settings_clear_cache_done) {
         cleaner.clearCache()
         cacheBytes.value = cleaner.cacheSize()

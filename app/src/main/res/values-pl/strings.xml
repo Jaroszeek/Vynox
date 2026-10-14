@@ -143,4 +143,24 @@
         <item quantity="many">%1$s oglądających</item>
         <item quantity="other">%1$s oglądających</item>
     </plurals>
+
+    <string name="player_speed_boost">2x</string>
+    <string name="player_seek_back">−%1$d s</string>
+    <string name="player_seek_forward">+%1$d s</string>
+    <string name="player_seek_back_action">15 sekund wstecz</string>
+    <string name="player_seek_forward_action">15 sekund do przodu</string>
+    <string name="player_brightness">Jasność</string>
+    <string name="player_previous">Poprzedni film</string>
+    <string name="player_next">Następny film</string>
+    <string name="player_pip">Obraz w obrazie</string>
+    <string name="mini_player_expand">Otwórz film</string>
+    <string name="mini_player_close">Zamknij odtwarzacz</string>
+    <string name="queue_open">Kolejka</string>
+    <string name="queue_title">Kolejka (%1$d)</string>
+    <string name="queue_remove">Usuń z kolejki</string>
+    <string name="queue_move_up">Przesuń w górę</string>
+    <string name="queue_move_down">Przesuń w dół</string>
+    <string name="settings_clear_watch">Wyczyść historię oglądania</string>
+    <string name="settings_clear_watch_confirm">Wyczyścić historię oglądania i miejsca wznowienia?</string>
+    <string name="settings_clear_watch_done">Historia oglądania wyczyszczona</string>
 </resources>

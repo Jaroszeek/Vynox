@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -69,12 +67,28 @@ import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
 
 private const val CONTROLS_TIMEOUT_MS = 3_000L
+private const val PROGRESS_TICK_MS = 250L
 
 private val FullscreenControlsInsets: WindowInsets
     @Composable get() = WindowInsets.safeDrawing.union(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom))
-private const val PROGRESS_TICK_MS = 250L
 
-/** Obraz filmu z kontrolkami, napisami i menu; w trybie „tylko audio” zamiast obrazu miniatura. */
+/** To, co odtwarzacz zleca ekranowi filmu (pełny ekran, mini-player, kolejka, PiP). */
+class VideoPlayerCallbacks(
+    val onToggleFullscreen: () -> Unit,
+    val onCollapse: () -> Unit,
+    val onRetry: () -> Unit,
+    val onPrevious: () -> Unit,
+    val onNext: () -> Unit,
+    val onPip: () -> Unit,
+    val onPanelDrag: (Float) -> Unit,
+    val onPanelDragStopped: (Float) -> Unit,
+)
+
+/**
+ * Obraz filmu z kontrolkami, gestami, napisami i menu; w trybie „tylko audio” zamiast obrazu
+ * miniatura. Bez [interactive] (mini-player, PiP) zostaje sam obraz, a bez [showControls]
+ * (w trakcie zwijania) gesty działają dalej, ale kontrolki są schowane.
+ */
 @OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayer(
@@ -82,12 +96,15 @@ fun VideoPlayer(
     state: PlayerState,
     thumbnailUrl: String?,
     fullscreen: Boolean,
-    onToggleFullscreen: () -> Unit,
-    onCollapse: () -> Unit,
-    onRetry: () -> Unit,
+    interactive: Boolean,
+    showControls: Boolean,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+    callbacks: VideoPlayerCallbacks,
     modifier: Modifier = Modifier,
 ) {
     val progress = rememberProgressStateWithTickInterval(player, PROGRESS_TICK_MS)
+    val gestures = remember { PlayerGestureState() }
     var controlsVisible by remember { mutableStateOf(true) }
     var interactions by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf<PlayerMenu?>(null) }
@@ -116,6 +133,8 @@ fun VideoPlayer(
         subtitlesOn = subtitles.any { it.selected },
         hasAudioTracks = audioTracks.size > 1,
         fullscreen = fullscreen,
+        hasPrevious = hasPrevious,
+        hasNext = hasNext,
     )
     // Każde dotknięcie kontrolek odsuwa ich schowanie
     fun interacted(action: () -> Unit): () -> Unit = {
@@ -129,34 +148,49 @@ fun VideoPlayer(
         Subtitles(
             cues = state.cues,
             large = fullscreen,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (controlsVisible) 72.dp else 12.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (controlsVisible && interactive) 72.dp else 12.dp),
         )
-        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { controlsVisible = !controlsVisible } })
-        AnimatedVisibility(controlsVisible, enter = fadeIn(), exit = fadeOut()) {
-            PlayerControls(
-                model = model,
-                onPlayPause = interacted { Util.handlePlayPauseButtonAction(player) },
-                onSeek = { position ->
-                    interactions++
-                    player.seekTo(position)
-                },
-                onMenu = { selected ->
-                    interactions++
-                    menu = selected
-                },
-                onToggleAudioOnly = interacted { player.setAudioOnly(!state.audioOnly) },
-                onToggleFullscreen = interacted(onToggleFullscreen),
-                onCollapse = onCollapse,
-                onGoLive = interacted { player.seekToDefaultPosition() },
-                onInteraction = { interactions++ },
-                // Pasek przewijania nie może leżeć w strefie gestu „do ekranu głównego”
-                contentPadding = if (fullscreen) FullscreenControlsInsets.asPaddingValues() else PaddingValues(),
+        if (interactive) {
+            Box(
+                Modifier.fillMaxSize().playerGestures(
+                    player = player,
+                    state = gestures,
+                    fullscreen = fullscreen,
+                    onTap = { controlsVisible = !controlsVisible },
+                    onPanelDrag = callbacks.onPanelDrag,
+                    onPanelDragStopped = callbacks.onPanelDragStopped,
+                ),
             )
+            GestureIndicators(gestures)
+            AnimatedVisibility(controlsVisible && showControls, enter = fadeIn(), exit = fadeOut()) {
+                PlayerControls(
+                    model = model,
+                    onPlayPause = interacted { Util.handlePlayPauseButtonAction(player) },
+                    onSeek = { position ->
+                        interactions++
+                        player.seekTo(position)
+                    },
+                    onMenu = { selected ->
+                        interactions++
+                        menu = selected
+                    },
+                    onToggleAudioOnly = interacted { player.setAudioOnly(!state.audioOnly) },
+                    onToggleFullscreen = interacted(callbacks.onToggleFullscreen),
+                    onCollapse = callbacks.onCollapse,
+                    onGoLive = interacted { player.seekToDefaultPosition() },
+                    onInteraction = { interactions++ },
+                    onPrevious = interacted(callbacks.onPrevious),
+                    onNext = interacted(callbacks.onNext),
+                    onPip = callbacks.onPip,
+                    // Pasek przewijania nie może leżeć w strefie gestu „do ekranu głównego”
+                    contentPadding = if (fullscreen) FullscreenControlsInsets.asPaddingValues() else PaddingValues(),
+                )
+            }
+            if (state.isBuffering && state.error == null) {
+                CircularProgressIndicator(Modifier.align(Alignment.Center), color = VynoxTheme.colors.accent)
+            }
+            state.error?.let { PlaybackError(it, callbacks.onRetry) }
         }
-        if (state.isBuffering && state.error == null) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center), color = VynoxTheme.colors.accent)
-        }
-        state.error?.let { PlaybackError(it, onRetry) }
     }
     PlayerMenus(menu, player, state, subtitles, audioTracks, onDismiss = { menu = null })
 }

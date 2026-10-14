@@ -1,312 +1,338 @@
-package pl.vynox.app.ui.screens.watch
+﻿package pl.vynox.app.ui.screens.watch
 
-import android.content.ClipData
+import androidx.activity.compose.LocalActivity
+import androidx.annotation.OptIn
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import androidx.media3.common.Player
-import coil3.compose.AsyncImage
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import kotlinx.coroutines.launch
-import pl.vynox.app.R
-import pl.vynox.app.core.AppError
-import pl.vynox.app.domain.model.StreamSet
-import pl.vynox.app.domain.model.Video
-import pl.vynox.app.domain.model.VideoDetails
+import pl.vynox.app.domain.model.AppSettings
+import pl.vynox.app.player.QueueState
 import pl.vynox.app.player.setAudioOnly
-import pl.vynox.app.ui.components.countLabel
-import pl.vynox.app.ui.components.messageRes
-import pl.vynox.app.ui.glass.GlassButton
-import pl.vynox.app.ui.glass.GlassSkeleton
+import pl.vynox.app.ui.glass.FlatGlass
 import pl.vynox.app.ui.glass.OpaquePanel
-import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private val PanelSpring = spring<Float>(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
+
+// PrÄ™dkoĹ›ci (px/s), od ktĂłrych rzut palcem przesÄ…dza o zwiniÄ™ciu, rozwiniÄ™ciu albo zamkniÄ™ciu
+private const val FLING_VELOCITY = 1_500f
+
+/** Akcje ekranu filmu. */
+class WatchActions(
+    val onExpandedChange: (Boolean) -> Unit,
+    val onClose: () -> Unit,
+    val onRetry: () -> Unit,
+    val onPrevious: () -> Unit,
+    val onNext: () -> Unit,
+    val onSkipTo: (Int) -> Unit,
+    val onMove: (Int, Int) -> Unit,
+    val onRemove: (Int) -> Unit,
+)
 
 /**
- * Ekran filmu jako globalna nakładka nad nawigacją (a nie wpis w stosie ekranów), więc przejścia
- * nigdy nie przeładowują odtwarzacza. Wysuwa się od dołu; gest „wstecz” zamyka go z podglądem.
+ * Ekran filmu jako globalna nakĹ‚adka nad nawigacjÄ… (a nie wpis w stosie ekranĂłw), wiÄ™c przejĹ›cia
+ * nigdy nie przeĹ‚adowujÄ… odtwarzacza. Zwija siÄ™ w mini-player nad dolnym paskiem: obraz pĹ‚ynnie
+ * przesuwa siÄ™ i zmniejsza za palcem (skalowanie warstwy, bez zmiany rozmiaru SurfaceView),
+ * a tĹ‚o i opis znikajÄ…. W PiP zostaje sam obraz.
+ *
+ * @param miniPlayerBottom odlegĹ‚oĹ›Ä‡ dolnej krawÄ™dzi mini-playera od doĹ‚u ekranu (px), zaleĹĽna od paska
  */
 @Composable
 fun WatchPanel(
     state: WatchUiState,
+    queue: QueueState,
     player: Player?,
-    autoRotate: Boolean,
-    onClose: () -> Unit,
-    onRetry: () -> Unit,
+    settings: AppSettings,
+    miniPlayerBottom: () -> Float,
+    actions: WatchActions,
 ) {
     val visible = state.videoId != null
-    // Na czas animacji zamykania zostaje treść ostatniego filmu
+    // Na czas animacji zamykania zostaje treĹ›Ä‡ ostatniego filmu
     var last by remember { mutableStateOf(state) }
     LaunchedEffect(state) { if (visible) last = state }
     val shown = if (visible) state else last
 
     val playerState = player?.let { rememberPlayerState(it) }
+    val inPip = rememberIsInPipMode()
+    val expansion = remember { Animatable(if (state.expanded) 1f else 0f) }
+    LaunchedEffect(state.expanded) { expansion.animateTo(if (state.expanded) 1f else 0f, PanelSpring) }
     val videoSize = playerState?.videoSize
     val landscapeVideo = videoSize == null || videoSize.width == 0 || videoSize.width >= videoSize.height
-    val fullscreen = rememberFullscreenState(visible, autoRotate, landscapeVideo)
-    val backProgress = rememberPanelBack(visible, fullscreen, onClose)
+    val fullscreen = rememberFullscreenState(visible && state.expanded, settings.fullscreenOnRotate, landscapeVideo)
+    PanelBack(visible && state.expanded, fullscreen, expansion, actions)
+    var videoBounds by remember { mutableStateOf<Rect?>(null) }
+    if (visible && player != null && playerState != null) PictureInPictureEffect(player, playerState, settings.autoPip, videoBounds)
+    val activity = LocalActivity.current
+    // Odczyty animowanej wartoĹ›ci jako warunki: przebudowa tylko przy zmianie warunku, nie w kaĹĽdej klatce
+    val showsExpanded by remember { derivedStateOf { expansion.value > 0f } }
+    val showsMini by remember { derivedStateOf { expansion.value < 1f } }
 
     AnimatedVisibility(
         visible = visible,
         enter = slideInVertically(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) { it },
-        exit = slideOutVertically(spring(stiffness = Spring.StiffnessMedium)) { it },
+        exit = slideOutVertically(spring(stiffness = Spring.StiffnessMedium)) { it / 3 } + fadeOut(),
     ) {
-        OpaquePanel {
-            val isFullscreen = fullscreen.isFullscreen
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val progress = backProgress()
-                        translationY = progress * 64.dp.toPx()
-                        scaleX = 1f - 0.06f * progress
-                        scaleY = scaleX
-                        shape = RoundedCornerShape((28 * progress).dp)
-                        clip = progress > 0f
-                    }
-                    .background(if (isFullscreen) Color.Black else VynoxTheme.colors.background)
-                    // Panel jest nieprzezroczysty, więc dotknięcia nie mogą trafiać do ekranu pod nim
-                    .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
-                    .then(if (isFullscreen) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)),
-            ) {
-                val details = (shown.content as? WatchContent.Ready)?.details
-                val playerModifier = if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                if (player != null && playerState != null) {
+        val expanded = inPip || state.expanded
+        val bigVideo = inPip || fullscreen.isFullscreen
+        val scope = rememberCoroutineScope()
+        val swipe = remember { Animatable(0f) }
+
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val layout = rememberPanelLayout(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), miniPlayerBottom)
+            if (expanded || showsExpanded) {
+                OpaquePanel(covers = expanded) {
+                    ExpandedBackground(
+                        content = shown.content,
+                        fullscreen = bigVideo,
+                        expansion = { if (inPip) 1f else expansion.value },
+                        blocksTouches = expanded,
+                        audioOnly = playerState?.audioOnly == true,
+                        onToggleAudioOnly = { player?.setAudioOnly(playerState?.audioOnly != true) },
+                        queue = queue,
+                        actions = actions,
+                    )
+                }
+            }
+            if (!inPip && showsMini) {
+                MiniPlayerBackground(
+                    Modifier
+                        .offset { IntOffset((layout.pillLeft + swipe.value).roundToInt(), layout.pillTop().roundToInt()) }
+                        .size(layout.pillWidthDp, MiniPlayerHeight)
+                        .graphicsLayer { alpha = (1f - expansion.value) * (1f - abs(swipe.value) / layout.width) },
+                )
+            }
+            if (player != null && playerState != null) {
+                FlatGlass {
                     VideoPlayer(
                         player = player,
                         state = playerState,
-                        thumbnailUrl = details?.video?.thumbnailUrl,
-                        fullscreen = isFullscreen,
-                        onToggleFullscreen = fullscreen::toggle,
-                        onCollapse = onClose,
-                        onRetry = onRetry,
-                        modifier = playerModifier,
+                        thumbnailUrl = (shown.content as? WatchContent.Ready)?.details?.video?.thumbnailUrl ?: queue.current?.thumbnailUrl,
+                        fullscreen = bigVideo,
+                        // Gest zwijania musi trwaÄ‡ do koĹ„ca, wiÄ™c o interakcji decyduje stan docelowy, nie animacja
+                        interactive = !inPip && state.expanded,
+                        showControls = !showsMini,
+                        hasPrevious = queue.hasPrevious,
+                        hasNext = queue.hasNext,
+                        callbacks = VideoPlayerCallbacks(
+                            onToggleFullscreen = fullscreen::toggle,
+                            onCollapse = { actions.onExpandedChange(false) },
+                            onRetry = actions.onRetry,
+                            onPrevious = actions.onPrevious,
+                            onNext = actions.onNext,
+                            onPip = { activity?.let { enterPictureInPicture(it, playerState, videoBounds) } },
+                            onPanelDrag = { delta -> scope.launch { expansion.snapTo((expansion.value - delta / layout.travel).coerceIn(0f, 1f)) } },
+                            onPanelDragStopped = { velocity ->
+                                if (velocity > FLING_VELOCITY || expansion.value < 0.6f) {
+                                    actions.onExpandedChange(false)
+                                } else {
+                                    scope.launch { expansion.animateTo(1f, PanelSpring) }
+                                }
+                            },
+                        ),
+                        modifier = Modifier
+                            .then(if (bigVideo) Modifier.fillMaxSize() else Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
+                            .graphicsLayer {
+                                if (bigVideo) return@graphicsLayer
+                                val e = expansion.value
+                                transformOrigin = TransformOrigin(0f, 0f)
+                                val scale = lerp(layout.miniScale, 1f, e)
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = lerp(layout.miniVideoLeft + swipe.value, 0f, e)
+                                translationY = lerp(layout.miniVideoTop() - layout.statusTop, 0f, e)
+                                alpha = 1f - abs(swipe.value) / layout.width
+                            }
+                            .onGloballyPositioned { if (!expansion.isRunning) videoBounds = it.boundsInWindow() },
                     )
-                } else {
-                    Box(playerModifier.background(Color.Black))
-                }
-                if (!isFullscreen) {
-                    VideoInfo(
-                        content = shown.content,
-                        audioOnly = playerState?.audioOnly == true,
-                        onToggleAudioOnly = { player?.setAudioOnly(playerState?.audioOnly != true) },
-                        onRetry = onRetry,
-                        modifier = Modifier.weight(1f),
-                    )
                 }
             }
-        }
-    }
-}
-
-/** Postęp gestu „wstecz” (0..1). W pełnym ekranie gest wychodzi z niego zamiast zamykać film. */
-@Composable
-private fun rememberPanelBack(visible: Boolean, fullscreen: FullscreenState, onClose: () -> Unit): () -> Float {
-    var progress by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(visible) { progress = 0f }
-    PredictiveBackHandler(enabled = visible) { events ->
-        if (fullscreen.isFullscreen) {
-            events.collect { }
-            fullscreen.exit()
-        } else {
-            try {
-                events.collect { progress = it.progress }
-                onClose()
-            } catch (cancelled: CancellationException) {
-                progress = 0f
-                throw cancelled
-            }
-        }
-    }
-    return { progress }
-}
-
-@Composable
-private fun VideoInfo(
-    content: WatchContent,
-    audioOnly: Boolean,
-    onToggleAudioOnly: () -> Unit,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    when (content) {
-        WatchContent.Loading -> InfoSkeleton(modifier)
-        is WatchContent.Failed -> InfoError(content.error, onRetry, modifier)
-        is WatchContent.Ready -> InfoDetails(content.details, audioOnly, onToggleAudioOnly, modifier)
-    }
-}
-
-@Composable
-private fun InfoDetails(details: VideoDetails, audioOnly: Boolean, onToggleAudioOnly: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = VynoxTheme.colors
-    val video = details.video
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    Column(
-        modifier
-            .verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(video.title, style = MaterialTheme.typography.titleLarge)
-            Text(metaLine(video), style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
-        }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassButton(onClick = onToggleAudioOnly, prominent = audioOnly) {
-                Icon(painterResource(if (audioOnly) R.drawable.ic_audio_only_filled else R.drawable.ic_audio_only), contentDescription = null)
-                Text(stringResource(R.string.player_audio_only))
-            }
-            GlassButton(
-                onClick = {
-                    // System od Androida 13 sam potwierdza skopiowanie, więc bez własnego komunikatu
-                    scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(video.title, watchUrl(video.id)))) }
-                },
-            ) {
-                Icon(painterResource(R.drawable.ic_link), contentDescription = null)
-                Text(stringResource(R.string.action_copy_link))
-            }
-        }
-        ChannelRow(video, details.channelSubscriberCount)
-    }
-}
-
-@Composable
-private fun ChannelRow(video: Video, subscribers: Long?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        AsyncImage(
-            video.channelAvatarUrl,
-            contentDescription = null,
-            Modifier.size(40.dp).clip(VynoxShapes.Pill).background(VynoxTheme.colors.surface),
-        )
-        Column {
-            Text(video.channelName.orEmpty(), style = MaterialTheme.typography.titleSmall)
-            subscribers?.let {
-                Text(
-                    countLabel(R.plurals.subscriber_count, it),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = VynoxTheme.colors.textSecondary,
+            if (!inPip && showsMini) {
+                MiniPlayerContent(
+                    title = queue.current?.title.orEmpty(),
+                    channel = queue.current?.channelName,
+                    showPlay = playerState?.showPlay != false,
+                    onPlayPause = { player?.let(::togglePlayPause) },
+                    onClose = actions.onClose,
+                    gestures = MiniPlayerGestures(
+                        onExpand = { actions.onExpandedChange(true) },
+                        onVerticalDrag = { delta -> scope.launch { expansion.snapTo((expansion.value - delta / layout.travel).coerceIn(0f, 1f)) } },
+                        onVerticalDragEnd = { velocity ->
+                            if (velocity < -FLING_VELOCITY || expansion.value > 0.3f) {
+                                actions.onExpandedChange(true)
+                            } else {
+                                scope.launch { expansion.animateTo(0f, PanelSpring) }
+                            }
+                        },
+                        onHorizontalDrag = { delta -> scope.launch { swipe.snapTo(swipe.value + delta) } },
+                        onHorizontalDragEnd = { velocity ->
+                            scope.launch {
+                                if (abs(swipe.value) > layout.pillWidth * 0.35f || abs(velocity) > FLING_VELOCITY) {
+                                    val direction = if (swipe.value + velocity * 0.1f >= 0) 1f else -1f
+                                    swipe.animateTo(direction * layout.width, spring(stiffness = Spring.StiffnessMedium))
+                                    actions.onClose()
+                                    swipe.snapTo(0f)
+                                } else {
+                                    swipe.animateTo(0f, PanelSpring)
+                                }
+                            }
+                        },
+                    ),
+                    modifier = Modifier
+                        .offset { IntOffset((layout.pillLeft + swipe.value).roundToInt(), layout.pillTop().roundToInt()) }
+                        .size(layout.pillWidthDp, MiniPlayerHeight)
+                        .graphicsLayer { alpha = (1f - expansion.value) * (1f - abs(swipe.value) / layout.width) },
                 )
             }
         }
     }
 }
 
-@Composable
-private fun metaLine(video: Video): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val date = if (video.isLive) {
-        stringResource(R.string.player_live)
-    } else {
-        video.uploadedAt?.let {
-            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(it.atZone(ZoneId.systemDefault()))
-        } ?: video.uploadedText
-    }
-    // Przy transmisji YouTube podaje liczbę oglądających teraz, a nie wyświetleń
-    val views = video.viewCount?.let { countLabel(if (video.isLive) R.plurals.watching_count else R.plurals.view_count, it) }
-    return listOfNotNull(views, date).joinToString(" • ")
-}
+@OptIn(UnstableApi::class)
+private fun togglePlayPause(player: Player) = Util.handlePlayPauseButtonAction(player)
 
-private fun watchUrl(videoId: String) = "https://www.youtube.com/watch?v=$videoId"
-
+/** TĹ‚o peĹ‚nego widoku z opisem; przy zwijaniu blednie, a opis zjeĹĽdĹĽa w dĂłĹ‚. */
 @Composable
-private fun InfoSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        GlassSkeleton(Modifier.fillMaxWidth().height(20.dp))
-        GlassSkeleton(Modifier.fillMaxWidth(0.6f).height(14.dp))
-        GlassSkeleton(Modifier.fillMaxWidth(0.4f).height(14.dp))
-    }
-}
-
-@Composable
-private fun InfoError(error: AppError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+private fun ExpandedBackground(
+    content: WatchContent,
+    fullscreen: Boolean,
+    expansion: () -> Float,
+    blocksTouches: Boolean,
+    audioOnly: Boolean,
+    onToggleAudioOnly: () -> Unit,
+    queue: QueueState,
+    actions: WatchActions,
+) {
+    var queueOpen by remember { mutableStateOf(false) }
     Column(
-        modifier.fillMaxWidth().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = expansion() }
+            .background(if (fullscreen) Color.Black else VynoxTheme.colors.background)
+            // Panel jest nieprzezroczysty, wiÄ™c dotkniÄ™cia nie mogÄ… trafiaÄ‡ do ekranu pod nim
+            .then(if (blocksTouches) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } } else Modifier),
     ) {
-        Text(stringResource(error.messageRes()), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        GlassButton(onClick = onRetry, prominent = true) { Text(stringResource(R.string.action_retry)) }
+        if (!fullscreen) {
+            // Miejsce na obraz, ktĂłry leĹĽy osobno (przesuwa siÄ™ do mini-playera)
+            Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
+            VideoInfo(
+                content = content,
+                audioOnly = audioOnly,
+                onToggleAudioOnly = onToggleAudioOnly,
+                onOpenQueue = { queueOpen = true },
+                onRetry = actions.onRetry,
+                modifier = Modifier.weight(1f).graphicsLayer { translationY = (1f - expansion()) * 120.dp.toPx() },
+            )
+        }
+    }
+    QueueSheet(
+        visible = queueOpen,
+        queue = queue,
+        onDismiss = { queueOpen = false },
+        onSkipTo = actions.onSkipTo,
+        onMove = actions.onMove,
+        onRemove = actions.onRemove,
+    )
+}
+
+/**
+ * Gest â€žwsteczâ€ť na peĹ‚nym widoku zwija film do mini-playera, a obraz z podglÄ…dem podÄ…ĹĽa za gestem.
+ * W peĹ‚nym ekranie gest wychodzi z niego.
+ */
+@Composable
+private fun PanelBack(enabled: Boolean, fullscreen: FullscreenState, expansion: Animatable<Float, AnimationVector1D>, actions: WatchActions) {
+    val scope = rememberCoroutineScope()
+    PredictiveBackHandler(enabled) { events ->
+        if (fullscreen.isFullscreen) {
+            events.collect { }
+            fullscreen.exit()
+            return@PredictiveBackHandler
+        }
+        try {
+            events.collect { expansion.snapTo(1f - 0.3f * it.progress) }
+            actions.onExpandedChange(false)
+        } catch (cancelled: CancellationException) {
+            scope.launch { expansion.animateTo(1f, PanelSpring) }
+            throw cancelled
+        }
     }
 }
 
-private val PreviewVideo = Video(
-    id = "dQw4w9WgXcQ",
-    title = "Rick Astley - Never Gonna Give You Up (Official Video)",
-    channelName = "Rick Astley",
-    channelId = "UCuAXFkgsw1L7xaCfnd5JJOw",
-    channelAvatarUrl = null,
-    thumbnailUrl = null,
-    durationSeconds = 213,
-    viewCount = 1_700_000_000,
-    uploadedAt = null,
-    uploadedText = "2009-10-25",
-    isLive = false,
-    isShort = false,
-)
+/** PoĹ‚oĹĽenie peĹ‚nego obrazu i mini-playera w pikselach. */
+private class PanelLayout(
+    val width: Float,
+    private val height: Float,
+    val statusTop: Float,
+    private val density: Density,
+    private val miniPlayerBottom: () -> Float,
+) {
+    private fun Dp.px() = with(density) { toPx() }
 
-@Preview(backgroundColor = 0xFF0A0A0C, showBackground = true)
-@Composable
-private fun InfoDetailsPreview() {
-    VynoxTheme {
-        val streams = StreamSet(emptyList(), emptyList(), emptyList(), null, null, emptyList(), null, null)
-        InfoDetails(VideoDetails(PreviewVideo, "", false, null, 4_200_000, 0, streams, emptyList()), audioOnly = false, onToggleAudioOnly = {})
-    }
+    val pillWidth = minOf(width - MiniPlayerMargin.px() * 2, MiniPlayerMaxWidth.px())
+    val pillWidthDp = with(density) { pillWidth.toDp() }
+    val pillLeft = (width - pillWidth) / 2
+    val miniVideoLeft = pillLeft + MiniVideoInset.px()
+    val miniScale = MiniVideoWidth.px() / width
+
+    fun pillTop() = height - miniPlayerBottom() - MiniPlayerHeight.px()
+
+    fun miniVideoTop() = pillTop() + MiniVideoInset.px()
+
+    /** Droga obrazu miÄ™dzy peĹ‚nym widokiem a mini-playerem: tyle trzeba przeciÄ…gnÄ…Ä‡ palcem. */
+    val travel get() = (miniVideoTop() - statusTop).coerceAtLeast(1f)
 }
 
-@Preview(backgroundColor = 0xFF0A0A0C, showBackground = true)
 @Composable
-private fun InfoErrorPreview() {
-    VynoxTheme { InfoError(AppError.NoInternet(), onRetry = {}) }
+private fun rememberPanelLayout(width: Float, height: Float, miniPlayerBottom: () -> Float): PanelLayout {
+    val density = LocalDensity.current
+    val statusTop = WindowInsets.statusBars.getTop(density).toFloat()
+    val bottom by rememberUpdatedState(miniPlayerBottom)
+    return remember(width, height, statusTop, density) { PanelLayout(width, height, statusTop, density) { bottom() } }
 }

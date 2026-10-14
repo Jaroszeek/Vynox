@@ -5,12 +5,14 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pl.vynox.app.data.db.SearchHistoryDao
+import pl.vynox.app.data.db.WatchHistoryDao
 import javax.inject.Inject
 
 /** Akcje z sekcji „Prywatność i dane”. */
 class AppDataCleaner @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val searchHistoryDao: SearchHistoryDao,
+    private val watchHistoryDao: WatchHistoryDao,
 ) {
     suspend fun cacheSize(): Long = withContext(Dispatchers.IO) {
         context.cacheDir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
@@ -21,4 +23,6 @@ class AppDataCleaner @Inject constructor(
     }
 
     suspend fun clearSearchHistory() = searchHistoryDao.deleteAll()
+
+    suspend fun clearWatchHistory() = watchHistoryDao.deleteAll()
 }

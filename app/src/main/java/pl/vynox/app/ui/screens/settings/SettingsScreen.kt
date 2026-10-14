@@ -65,6 +65,7 @@ fun SettingsRoute(
                 update = viewModel::update,
                 setLanguage = viewModel::setLanguage,
                 clearSearchHistory = viewModel::clearSearchHistory,
+                clearWatchHistory = viewModel::clearWatchHistory,
                 clearCache = viewModel::clearCache,
                 openAccount = onOpenAccount,
                 openAbout = onOpenAbout,
@@ -77,6 +78,7 @@ class SettingsActions(
     val update: ((AppSettings) -> AppSettings) -> Unit,
     val setLanguage: (AppLanguage) -> Unit,
     val clearSearchHistory: () -> Unit,
+    val clearWatchHistory: () -> Unit,
     val clearCache: () -> Unit,
     val openAccount: () -> Unit,
     val openAbout: () -> Unit,
@@ -245,6 +247,11 @@ private fun PrivacySection(state: SettingsUiState, actions: SettingsActions, mod
             { value -> actions.update { it.copy(watchHistoryPaused = value) } },
         )
         ConfirmActionRow(
+            title = stringResource(R.string.settings_clear_watch),
+            confirmTitle = stringResource(R.string.settings_clear_watch_confirm),
+            onConfirm = actions.clearWatchHistory,
+        )
+        ConfirmActionRow(
             title = stringResource(R.string.settings_clear_search),
             confirmTitle = stringResource(R.string.settings_clear_search_confirm),
             onConfirm = actions.clearSearchHistory,
@@ -299,7 +306,7 @@ private fun SettingsScreenPreview() {
         SettingsScreen(
             state = SettingsUiState(AppSettings(), AppLanguage.SYSTEM, cacheBytes = 12_345_678),
             contentPadding = PaddingValues(vertical = 16.dp),
-            actions = SettingsActions({}, {}, {}, {}, {}, {}),
+            actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
         )
     }
 }
