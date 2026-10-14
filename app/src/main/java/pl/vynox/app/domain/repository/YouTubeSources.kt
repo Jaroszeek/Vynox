@@ -1,0 +1,38 @@
+package pl.vynox.app.domain.repository
+
+import pl.vynox.app.domain.model.Channel
+import pl.vynox.app.domain.model.ChannelTab
+import pl.vynox.app.domain.model.PageToken
+import pl.vynox.app.domain.model.Paged
+import pl.vynox.app.domain.model.PlaylistDetails
+import pl.vynox.app.domain.model.SearchFilter
+import pl.vynox.app.domain.model.Video
+import pl.vynox.app.domain.model.VideoDetails
+import pl.vynox.app.domain.model.YouTubeItem
+
+// Źródła danych YouTube za interfejsami: YouTube często zmienia API, więc implementację
+// (NewPipe, InnerTube) da się podmienić bez ruszania UI. Błędy to AppError w Result.failure.
+
+interface StreamResolver {
+    /** Dane filmu ze strumieniami i podobnymi filmami. */
+    suspend fun resolve(videoId: String): Result<VideoDetails>
+}
+
+interface SearchSource {
+    suspend fun search(query: String, filter: SearchFilter, page: PageToken? = null): Result<Paged<YouTubeItem>>
+
+    suspend fun suggestions(query: String): Result<List<String>>
+}
+
+interface ChannelSource {
+    /** [channelId] to „UC…” albo „@nazwa”. */
+    suspend fun channel(channelId: String): Result<Channel>
+
+    suspend fun tab(channelId: String, tab: ChannelTab, page: PageToken? = null): Result<Paged<YouTubeItem>>
+}
+
+interface PlaylistSource {
+    suspend fun playlist(playlistId: String): Result<PlaylistDetails>
+
+    suspend fun more(playlistId: String, page: PageToken): Result<Paged<Video>>
+}

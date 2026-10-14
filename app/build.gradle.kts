@@ -17,8 +17,8 @@ android {
         applicationId = "pl.vynox.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     buildTypes {
@@ -65,6 +65,8 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.kyant.shapes)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.newpipe.extractor)
+    implementation(libs.okhttp)
     ksp(libs.androidx.room.compiler)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)

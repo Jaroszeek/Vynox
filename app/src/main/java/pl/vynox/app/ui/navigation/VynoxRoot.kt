@@ -59,6 +59,7 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
 import pl.vynox.app.R
+import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.ui.components.MenuRow
 import pl.vynox.app.ui.glass.BarInsets
 import pl.vynox.app.ui.glass.GlassBottomBar
@@ -78,9 +79,6 @@ import pl.vynox.app.ui.theme.VynoxTheme
 // Miejsce zajmowane przez pływające paski: wysokość + marginesy + oddech dla treści
 private val TopBarSpace = 80.dp
 private val BottomBarSpace = 104.dp
-
-// Najprostsze rozpoznanie linku YouTube w schowku; pełny parser linków z 5.1 powstanie razem z warstwą YouTube
-private val YouTubeLink = Regex("""(?i)(?:https?://)?(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)/\S+""")
 
 private const val TAB_ROOT = "vynox.tabRoot"
 private val TabRootMetadata = mapOf(TAB_ROOT to true)
@@ -237,7 +235,7 @@ private fun VynoxTopBar(
     }
 }
 
-/** Czyta schowek tylko po dotknięciu przycisku: link YouTube otwiera wyszukiwarkę, inaczej krótki komunikat. */
+/** Czyta schowek tylko po dotknięciu przycisku: link YouTube trafia do wyszukiwarki, inaczej krótki komunikat. */
 @Composable
 private fun rememberPasteLinkAction(onLink: (String) -> Unit, snackbarHostState: SnackbarHostState): () -> Unit {
     val clipboard = LocalClipboard.current
@@ -248,7 +246,7 @@ private fun rememberPasteLinkAction(onLink: (String) -> Unit, snackbarHostState:
         scope.launch {
             val clip = clipboard.getClipEntry()?.clipData
             val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-            val link = YouTubeLink.find(text)?.value
+            val link = YouTubeLinkParser.find(text)?.url
             if (link != null) onLink(link) else snackbarHostState.showSnackbar(noLinkMessage)
         }
     }

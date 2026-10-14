@@ -46,4 +46,30 @@
     <string name="gallery_drawer_playlists">Playlists</string>
     <string name="gallery_drawer_downloads">Downloads</string>
     <string name="gallery_drawer_settings">Settings</string>
+
+    <string name="yt_debug_label">Vynox YouTube</string>
+    <string name="yt_debug_title">YouTube (debug)</string>
+    <string name="yt_debug_hint">Link or search phrase</string>
+    <string name="yt_debug_paste">Paste</string>
+    <string name="yt_debug_load">Load</string>
+    <string name="yt_debug_link">Recognized link</string>
+    <string name="yt_debug_search_mode">Not a link: searching</string>
+    <string name="yt_debug_error">Error</string>
+    <string name="yt_debug_video">Video</string>
+    <string name="yt_debug_expires">Stream URLs expire: %1$s</string>
+    <string name="yt_debug_video_only">Video streams (no audio)</string>
+    <string name="yt_debug_audio">Audio streams</string>
+    <string name="yt_debug_muxed">Video with audio and manifests</string>
+    <string name="yt_debug_subtitles">Subtitles (* = automatic)</string>
+    <string name="yt_debug_related">Related (tap to load)</string>
+    <string name="yt_debug_durability">Stream durability test</string>
+    <string name="yt_debug_durability_info">Fetches the same stream URL now and after 70 s. A 2xx code twice (200 or 206) means playback will last; 403 the second time is the known YouTube issue.</string>
+    <string name="yt_debug_durability_start">Run test (70 s)</string>
+    <string name="yt_debug_durability_first">Now: %1$s</string>
+    <string name="yt_debug_durability_wait">Waiting %1$d s…</string>
+    <string name="yt_debug_durability_second">After 70 s: %1$s</string>
+    <string name="yt_debug_playlist">Playlist</string>
+    <string name="yt_debug_channel">Channel</string>
+    <string name="yt_debug_suggestions">Suggestions</string>
+    <string name="yt_debug_results">Results (tap to load)</string>
 </resources>

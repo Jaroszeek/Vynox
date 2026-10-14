@@ -45,4 +45,30 @@
     <string name="gallery_drawer_playlists">Playlisty</string>
     <string name="gallery_drawer_downloads">Pobrane</string>
     <string name="gallery_drawer_settings">Ustawienia</string>
+
+    <string name="yt_debug_label">Vynox YouTube</string>
+    <string name="yt_debug_title">YouTube (debug)</string>
+    <string name="yt_debug_hint">Link albo fraza</string>
+    <string name="yt_debug_paste">Wklej</string>
+    <string name="yt_debug_load">Wczytaj</string>
+    <string name="yt_debug_link">Rozpoznany link</string>
+    <string name="yt_debug_search_mode">To nie link: wyszukiwanie</string>
+    <string name="yt_debug_error">Błąd</string>
+    <string name="yt_debug_video">Film</string>
+    <string name="yt_debug_expires">Adresy strumieni wygasają: %1$s</string>
+    <string name="yt_debug_video_only">Strumienie obrazu (bez dźwięku)</string>
+    <string name="yt_debug_audio">Strumienie dźwięku</string>
+    <string name="yt_debug_muxed">Obraz z dźwiękiem i manifesty</string>
+    <string name="yt_debug_subtitles">Napisy (* = automatyczne)</string>
+    <string name="yt_debug_related">Podobne (dotknij, by wczytać)</string>
+    <string name="yt_debug_durability">Test trwałości strumienia</string>
+    <string name="yt_debug_durability_info">Pobiera ten sam adres strumienia teraz i po 70 s. Dwa razy kod 2xx (200 lub 206) oznacza, że odtwarzanie wytrzyma; 403 za drugim razem to znany problem YouTube.</string>
+    <string name="yt_debug_durability_start">Uruchom test (70 s)</string>
+    <string name="yt_debug_durability_first">Teraz: %1$s</string>
+    <string name="yt_debug_durability_wait">Czekam %1$d s…</string>
+    <string name="yt_debug_durability_second">Po 70 s: %1$s</string>
+    <string name="yt_debug_playlist">Playlista</string>
+    <string name="yt_debug_channel">Kanał</string>
+    <string name="yt_debug_suggestions">Podpowiedzi</string>
+    <string name="yt_debug_results">Wyniki (dotknij, by wczytać)</string>
 </resources>

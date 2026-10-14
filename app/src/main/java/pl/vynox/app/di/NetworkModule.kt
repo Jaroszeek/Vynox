@@ -1,0 +1,48 @@
+package pl.vynox.app.di
+
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import okhttp3.OkHttpClient
+import pl.vynox.app.data.youtube.NewPipeChannelSource
+import pl.vynox.app.data.youtube.NewPipePlaylistSource
+import pl.vynox.app.data.youtube.NewPipeSearchSource
+import pl.vynox.app.data.youtube.NewPipeStreamResolver
+import pl.vynox.app.domain.repository.ChannelSource
+import pl.vynox.app.domain.repository.PlaylistSource
+import pl.vynox.app.domain.repository.SearchSource
+import pl.vynox.app.domain.repository.StreamResolver
+import java.util.concurrent.TimeUnit
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object NetworkModule {
+
+    /** Jeden klient dla całej aplikacji: wspólna pula połączeń i jedno miejsce konfiguracji. */
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class YouTubeModule {
+
+    @Binds
+    abstract fun bindStreamResolver(impl: NewPipeStreamResolver): StreamResolver
+
+    @Binds
+    abstract fun bindSearchSource(impl: NewPipeSearchSource): SearchSource
+
+    @Binds
+    abstract fun bindChannelSource(impl: NewPipeChannelSource): ChannelSource
+
+    @Binds
+    abstract fun bindPlaylistSource(impl: NewPipePlaylistSource): PlaylistSource
+}
