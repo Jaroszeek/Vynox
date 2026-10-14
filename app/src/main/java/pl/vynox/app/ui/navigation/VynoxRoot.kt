@@ -68,6 +68,9 @@ import pl.vynox.app.domain.link.LinkMatch
 import pl.vynox.app.domain.link.YouTubeLink
 import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.domain.model.AppSettings
+import pl.vynox.app.ui.components.ContentActions
+import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.LocalWatchProgress
 import pl.vynox.app.ui.components.MenuRow
 import pl.vynox.app.ui.glass.BarInsets
 import pl.vynox.app.ui.glass.GlassBottomBar
@@ -79,8 +82,11 @@ import pl.vynox.app.ui.glass.GlassSnackbarHost
 import pl.vynox.app.ui.glass.GlassTopBar
 import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.screens.about.AboutScreen
+import pl.vynox.app.ui.screens.channel.ChannelScreenRoute
+import pl.vynox.app.ui.screens.home.HomeRoute
 import pl.vynox.app.ui.screens.placeholder.PlaceholderScreen
-import pl.vynox.app.ui.screens.search.SearchScreen
+import pl.vynox.app.ui.screens.playlist.PlaylistScreenRoute
+import pl.vynox.app.ui.screens.search.SearchScreenRoute
 import pl.vynox.app.ui.screens.settings.SettingsRoute
 import pl.vynox.app.ui.screens.watch.MiniPlayerGap
 import pl.vynox.app.ui.screens.watch.MiniPlayerHeight
@@ -128,17 +134,38 @@ fun VynoxRoot(settings: AppSettings) {
         when (val link = match.link) {
             is YouTubeLink.Video -> watch.open(link.id, link.startSeconds, link.playlistId)
             is YouTubeLink.Short -> watch.open(link.id)
-            else -> navigator.navigate(SearchRoute(match.url))
+            is YouTubeLink.Playlist -> navigator.navigate(PlaylistRoute(link.id))
+            is YouTubeLink.Channel -> navigator.navigate(ChannelRoute(link.id))
         }
     }
+    // Kanał i playlista otwarte z ekranu filmu chowają go do mini-playera, żeby było je widać
+    val contentActions = remember(watch, navigator) {
+        ContentActions(
+            openVideo = watch::play,
+            playList = watch::playList,
+            playNext = watch::playNext,
+            addToQueue = watch::addToQueue,
+            openChannel = { id ->
+                watch.setExpanded(false)
+                navigator.navigate(ChannelRoute(id))
+            },
+            openPlaylist = { id ->
+                watch.setExpanded(false)
+                navigator.navigate(PlaylistRoute(id))
+            },
+        )
+    }
+    val watchProgress by watch.progress.collectAsStateWithLifecycle()
     val onPasteLink = rememberPasteLinkAction(onLink = openLink, snackbarHostState = snackbarHostState)
     val entryProvider = entryProvider {
-        entry<HomeRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_home, R.drawable.ic_home, screenPadding(it, miniPlayerShown)) }
+        entry<HomeRoute>(metadata = TabRootMetadata) { HomeRoute(screenPadding(it, miniPlayerShown)) }
         entry<SubscriptionsRoute>(metadata = TabRootMetadata) {
             PlaceholderScreen(R.string.nav_subscriptions, R.drawable.ic_subscriptions, screenPadding(it, miniPlayerShown))
         }
         entry<ShortsRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_shorts, R.drawable.ic_shorts, screenPadding(it, miniPlayerShown)) }
-        entry<SearchRoute> { SearchScreen(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink) }
+        entry<SearchRoute> { SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink) }
+        entry<ChannelRoute> { ChannelScreenRoute(it.channelId, screenPadding(it, miniPlayerShown)) }
+        entry<PlaylistRoute> { PlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown)) }
         entry<HistoryRoute> { PlaceholderScreen(R.string.title_history, R.drawable.ic_history, screenPadding(it, miniPlayerShown)) }
         entry<FavoritesRoute> { PlaceholderScreen(R.string.title_favorites, R.drawable.ic_favorite, screenPadding(it, miniPlayerShown)) }
         entry<PlaylistsRoute> { PlaceholderScreen(R.string.title_playlists, R.drawable.ic_playlists, screenPadding(it, miniPlayerShown)) }
@@ -154,7 +181,11 @@ fun VynoxRoot(settings: AppSettings) {
         }
     }
 
-    CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
+    CompositionLocalProvider(
+        LocalSnackbarHostState provides snackbarHostState,
+        LocalContentActions provides contentActions,
+        LocalWatchProgress provides watchProgress,
+    ) {
         GlassScaffold(
             modifier = Modifier.nestedScroll(hideOnScroll.connection),
             chrome = {

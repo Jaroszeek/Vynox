@@ -6,11 +6,15 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
+import pl.vynox.app.data.home.AnonymousHomeFeed
 import pl.vynox.app.data.youtube.NewPipeChannelSource
+import pl.vynox.app.data.youtube.NewPipeKioskSource
 import pl.vynox.app.data.youtube.NewPipePlaylistSource
 import pl.vynox.app.data.youtube.NewPipeSearchSource
 import pl.vynox.app.data.youtube.NewPipeStreamResolver
 import pl.vynox.app.domain.repository.ChannelSource
+import pl.vynox.app.domain.repository.HomeFeedSource
+import pl.vynox.app.domain.repository.KioskSource
 import pl.vynox.app.domain.repository.PlaylistSource
 import pl.vynox.app.domain.repository.SearchSource
 import pl.vynox.app.domain.repository.StreamResolver
@@ -45,4 +49,10 @@ abstract class YouTubeModule {
 
     @Binds
     abstract fun bindPlaylistSource(impl: NewPipePlaylistSource): PlaylistSource
+
+    @Binds
+    abstract fun bindKioskSource(impl: NewPipeKioskSource): KioskSource
+
+    @Binds
+    abstract fun bindHomeFeedSource(impl: AnonymousHomeFeed): HomeFeedSource
 }

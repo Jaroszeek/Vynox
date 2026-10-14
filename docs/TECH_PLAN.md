@@ -81,6 +81,7 @@ UI widzi tylko interfejsy z `domain/repository`. Dwie implementacje będą miał
 - **Inicjalizacja:** `NewPipe.init(downloader, Localization, ContentCountry)`.
   - Nasz `Downloader` na OkHttp implementuje jedną metodę `execute(Request): Response`. Odpowiedź HTTP 429 zamieniamy na `ReCaptchaException`, jak w NewPipe.
   - Ekstraktor sam czasem ustawia `Cookie: SOCS=…`. Przy dokładaniu własnych ciasteczek trzeba je scalić, a nie nadpisać.
+- **Język tekstów z YouTube (Etap 7):** NewPipe v0.26.5 dla YouTube obsługuje tylko `en-GB` (inne języki są wyłączone w `YoutubeService`), bo z angielskich tekstów liczy daty. Daty „X temu” formatujemy więc sami z `uploadDate` w języku aplikacji (ICU `RelativeDateTimeFormatter`).
 - **PoTokenProvider w v0.26.5 nie jest potrzebny.** Ekstraktor w ogóle go nie wywołuje, a w `dev` `setPoTokenProvider` nic nie robi „do czasu wsparcia SABR”. PoToken będzie potrzebny dopiero przy własnym odtwarzaniu SABR/web (3.4).
 - **Desugaring:** przy minSdk 35 niepotrzebny (wymagany tylko poniżej API 33).
 - **Reguły R8** (do `keepRules` w Etapie 4, źródło: `app/proguard-rules.pro` z NewPipe):

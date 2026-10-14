@@ -3,12 +3,15 @@ package pl.vynox.app.data.youtube
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
+import org.schabi.newpipe.extractor.kiosk.KioskInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.StreamInfo
+import pl.vynox.app.core.AppError
 import pl.vynox.app.domain.model.Channel
 import pl.vynox.app.domain.model.ChannelTab
+import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
 import pl.vynox.app.domain.model.PlaylistDetails
@@ -17,6 +20,7 @@ import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
 import pl.vynox.app.domain.model.YouTubeItem
 import pl.vynox.app.domain.repository.ChannelSource
+import pl.vynox.app.domain.repository.KioskSource
 import pl.vynox.app.domain.repository.PlaylistSource
 import pl.vynox.app.domain.repository.SearchSource
 import pl.vynox.app.domain.repository.StreamResolver
@@ -86,3 +90,27 @@ class NewPipePlaylistSource @Inject constructor(private val newPipe: NewPipeServ
 
     private fun playlistUrl(playlistId: String) = "${YOUTUBE}playlist?list=$playlistId"
 }
+
+class NewPipeKioskSource @Inject constructor(private val newPipe: NewPipeService) : KioskSource {
+
+    override suspend fun kiosk(kiosk: HomeCategory, page: PageToken?): Result<Paged<Video>> = newPipe.call {
+        val id = kiosk.kioskId() ?: throw AppError.Unavailable()
+        val url = newPipe.youtube.kioskList.getListLinkHandlerFactoryByType(id).fromId(id).url
+        if (page == null) {
+            val info = KioskInfo.getInfo(newPipe.youtube, url)
+            Paged(info.relatedItems.mapNotNull { it.toVideo() }, info.nextPage?.toToken())
+        } else {
+            KioskInfo.getMoreItems(newPipe.youtube, url, page.value as Page).toPaged { it.toVideo() }
+        }
+    }
+
+    private fun HomeCategory.kioskId() = when (this) {
+        HomeCategory.FOR_YOU -> null
+        HomeCategory.LIVE -> "live"
+        HomeCategory.MUSIC -> "trending_music"
+        HomeCategory.GAMING -> "trending_gaming"
+        HomeCategory.PODCASTS -> "trending_podcasts_episodes"
+        HomeCategory.MOVIES -> "trending_movies_and_shows"
+    }
+}
+

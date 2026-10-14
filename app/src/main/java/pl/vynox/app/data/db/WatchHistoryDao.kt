@@ -1,8 +1,10 @@
 package pl.vynox.app.data.db
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Upsert
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface WatchHistoryDao {
@@ -12,6 +14,20 @@ interface WatchHistoryDao {
     @Query("SELECT * FROM watch_history WHERE video_id = :videoId")
     suspend fun get(videoId: String): WatchHistoryEntity?
 
+    @Query("SELECT * FROM watch_history ORDER BY watched_at DESC LIMIT :limit OFFSET :offset")
+    suspend fun recent(limit: Int, offset: Int = 0): List<WatchHistoryEntity>
+
+    // ponytail: cała tabela naraz; przy bardzo długiej historii zapytanie tylko o filmy z ekranu
+    @Query("SELECT video_id, position_ms, duration_ms FROM watch_history")
+    fun progress(): Flow<List<WatchProgress>>
+
     @Query("DELETE FROM watch_history")
     suspend fun deleteAll()
 }
+
+/** Ile filmu obejrzano: pasek postępu na kartach. */
+data class WatchProgress(
+    @ColumnInfo(name = "video_id") val videoId: String,
+    @ColumnInfo(name = "position_ms") val positionMs: Long,
+    @ColumnInfo(name = "duration_ms") val durationMs: Long?,
+)

@@ -21,6 +21,12 @@ data object ShortsRoute : NavKey
 data class SearchRoute(val query: String = "") : NavKey
 
 @Serializable
+data class ChannelRoute(val channelId: String) : NavKey
+
+@Serializable
+data class PlaylistRoute(val playlistId: String) : NavKey
+
+@Serializable
 data object HistoryRoute : NavKey
 
 @Serializable
@@ -52,6 +58,8 @@ enum class Tab(val root: NavKey, val barItem: GlassBarItem) {
 @StringRes
 internal fun NavKey.titleRes(): Int? = when (this) {
     is SearchRoute -> R.string.title_search
+    is ChannelRoute -> R.string.title_channel
+    is PlaylistRoute -> R.string.title_playlist
     HistoryRoute -> R.string.title_history
     FavoritesRoute -> R.string.title_favorites
     PlaylistsRoute -> R.string.title_playlists

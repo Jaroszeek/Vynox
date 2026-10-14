@@ -2,6 +2,7 @@ package pl.vynox.app.domain.repository
 
 import pl.vynox.app.domain.model.Channel
 import pl.vynox.app.domain.model.ChannelTab
+import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
 import pl.vynox.app.domain.model.PlaylistDetails
@@ -36,3 +37,17 @@ interface PlaylistSource {
 
     suspend fun more(playlistId: String, page: PageToken): Result<Paged<Video>>
 }
+
+/** Strony tematyczne YouTube (kioski NewPipe), np. „Na żywo” czy „Muzyka”. */
+interface KioskSource {
+    suspend fun kiosk(kiosk: HomeCategory, page: PageToken? = null): Result<Paged<Video>>
+}
+
+/** Ekran główny: proponowane z konta albo (bez konta) złożone z podobnych i stron tematycznych. */
+interface HomeFeedSource {
+    /** Kategorie do chipsów; „Dla Ciebie” jest zawsze pierwsza. */
+    val categories: List<HomeCategory>
+
+    suspend fun feed(category: HomeCategory, page: PageToken? = null): Result<Paged<Video>>
+}
+

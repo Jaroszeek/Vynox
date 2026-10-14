@@ -5,6 +5,14 @@ import java.time.Instant
 /** Element listy z YouTube: film, kanał albo playlista (wyniki wyszukiwania, zakładki kanału). */
 sealed interface YouTubeItem
 
+/** Klucz unikalny w liście mieszanej (film i playlista mogą mieć ten sam identyfikator tekstowy). */
+val YouTubeItem.key: String
+    get() = when (this) {
+        is Video -> "v$id"
+        is ChannelSummary -> "c$id"
+        is PlaylistSummary -> "p$id"
+    }
+
 data class Video(
     val id: String,
     val title: String,
@@ -70,6 +78,9 @@ data class PlaylistDetails(
 )
 
 enum class SearchFilter { ALL, VIDEOS, CHANNELS, PLAYLISTS }
+
+/** Kategorie ekranu głównego; poza [FOR_YOU] to strony tematyczne YouTube. */
+enum class HomeCategory { FOR_YOU, LIVE, MUSIC, GAMING, PODCASTS, MOVIES }
 
 /** Strona listy; [next] to nieprzezroczysty znacznik kolejnej strony, null gdy to koniec. */
 data class Paged<T>(val items: List<T>, val next: PageToken?)

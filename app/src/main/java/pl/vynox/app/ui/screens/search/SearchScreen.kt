@@ -1,5 +1,8 @@
 package pl.vynox.app.ui.screens.search
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,77 +39,209 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.vynox.app.R
 import pl.vynox.app.domain.link.LinkMatch
-import pl.vynox.app.domain.link.YouTubeLink
 import pl.vynox.app.domain.link.YouTubeLinkParser
+import pl.vynox.app.domain.model.SearchFilter
+import pl.vynox.app.domain.model.Video
+import pl.vynox.app.ui.components.ErrorMessage
+import pl.vynox.app.ui.components.LoadMoreEffect
+import pl.vynox.app.ui.components.LoadMoreFooter
+import pl.vynox.app.ui.components.ScreenMessage
+import pl.vynox.app.ui.components.VideoCardSkeleton
+import pl.vynox.app.ui.components.YouTubeItemCard
+import pl.vynox.app.ui.glass.GlassChip
+import pl.vynox.app.ui.glass.GlassIconButton
 import pl.vynox.app.ui.glass.GlassSurface
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
 
 /**
- * Wyszukiwarka; na razie samo pole (wyniki dojdą w Etapie 7). Wklejony link YouTube od razu
- * otwiera film, a szukanie z linkiem w polu też go otwiera.
+ * Wyszukiwarka. Wklejony link YouTube od razu otwiera film, playlistę albo kanał (wklejenie
+ * rozpoznajemy po tym, że przybyło naraz więcej niż jeden znak); wpisany ręcznie otwiera „Szukaj”.
  */
 @Composable
-fun SearchScreen(
-    initialQuery: String,
-    contentPadding: PaddingValues,
-    onOpenLink: (LinkMatch) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = VynoxTheme.colors
-    var query by rememberSaveable { mutableStateOf(initialQuery) }
-    val focusRequester = remember { FocusRequester() }
+fun SearchScreenRoute(initialQuery: String, contentPadding: PaddingValues, onOpenLink: (LinkMatch) -> Unit) {
+    val viewModel: SearchViewModel = hiltViewModel()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
+    var initialHandled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!initialHandled && initialQuery.isNotBlank()) viewModel.submit(initialQuery)
+        initialHandled = true
+    }
     val openLink = { match: LinkMatch ->
         keyboard?.hide()
         onOpenLink(match)
     }
-    LaunchedEffect(Unit) { if (initialQuery.isEmpty()) focusRequester.requestFocus() }
-    Column(
-        modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        GlassSurface(Modifier.fillMaxWidth().height(52.dp), shape = VynoxShapes.Pill, contentAlignment = Alignment.CenterStart) {
-            Row(
-                Modifier.padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = colors.textSecondary)
-                Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) {
-                        Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary)
-                    }
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { text ->
-                            // Tylko nowo wklejony link; pisanie dalej w polu z linkiem nie otwiera go ponownie
-                            val link = YouTubeLinkParser.find(text)
-                            if (link != null && link.link.opensVideo() && link.link != YouTubeLinkParser.find(query)?.link) openLink(link)
-                            query = text
-                        },
-                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary),
-                        cursorBrush = SolidColor(colors.accent),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { YouTubeLinkParser.find(query)?.takeIf { it.link.opensVideo() }?.let(openLink) }),
-                    )
+    SearchScreen(
+        state = state,
+        contentPadding = contentPadding,
+        onQueryChange = { text ->
+            val pasted = text.length - state.query.length > 1
+            val link = YouTubeLinkParser.find(text)
+            if (pasted && link != null) openLink(link) else viewModel.onQueryChange(text)
+        },
+        onSubmit = { text ->
+            keyboard?.hide()
+            YouTubeLinkParser.find(text)?.let(openLink) ?: viewModel.submit(text)
+        },
+        onFilter = viewModel::setFilter,
+        onDeleteHistory = viewModel::deleteFromHistory,
+        onRetry = viewModel::retry,
+        onLoadMore = viewModel::loadMore,
+    )
+}
+
+@Composable
+fun SearchScreen(
+    state: SearchUiState,
+    contentPadding: PaddingValues,
+    onQueryChange: (String) -> Unit,
+    onSubmit: (String) -> Unit,
+    onFilter: (SearchFilter) -> Unit,
+    onDeleteHistory: (String) -> Unit,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    Column(modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+        SearchField(state.query, onQueryChange, onSubmit, autoFocus = state.submitted == null, modifier = Modifier.padding(horizontal = 16.dp))
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(top = 12.dp, bottom = contentPadding.calculateBottomPadding()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when {
+                state.showsResults -> results(state, onFilter, onRetry, onLoadMore)
+                state.query.isBlank() -> items(state.history, key = { "h$it" }) { phrase ->
+                    SuggestionRow(phrase, R.drawable.ic_history, onClick = { onSubmit(phrase) }, onDelete = { onDeleteHistory(phrase) })
+                }
+                else -> items(state.suggestions, key = { "s$it" }) { phrase ->
+                    SuggestionRow(phrase, R.drawable.ic_search, onClick = { onSubmit(phrase) })
                 }
             }
         }
-        Text(stringResource(R.string.placeholder_message), style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+    }
+    if (state.showsResults) LoadMoreEffect(listState, onLoadMore)
+}
+
+private fun LazyListScope.results(state: SearchUiState, onFilter: (SearchFilter) -> Unit, onRetry: () -> Unit, onLoadMore: () -> Unit) {
+    item(key = "filters") { FilterChips(state.filter, onFilter) }
+    val results = state.results
+    when {
+        results.loading -> items(3) { VideoCardSkeleton(Modifier.padding(horizontal = 16.dp)) }
+        results.error != null -> item { ErrorMessage(results.error, onRetry) }
+        results.items.isEmpty() -> item { ScreenMessage(stringResource(R.string.search_no_results), icon = R.drawable.ic_search) }
+        else -> {
+            items(results.items) { item ->
+                YouTubeItemCard(item, if (item is Video) Modifier.padding(horizontal = 16.dp) else Modifier)
+            }
+            if (!results.endReached) item { LoadMoreFooter(results.loadingMore, results.moreFailed, onLoadMore) }
+        }
     }
 }
 
-private fun YouTubeLink.opensVideo() = this is YouTubeLink.Video || this is YouTubeLink.Short
+@Composable
+private fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSubmit: (String) -> Unit,
+    autoFocus: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = VynoxTheme.colors
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (autoFocus) focusRequester.requestFocus() }
+    GlassSurface(modifier.fillMaxWidth().height(52.dp), shape = VynoxShapes.Pill, contentAlignment = Alignment.CenterStart) {
+        Row(
+            Modifier.padding(start = 20.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = colors.textSecondary)
+            Box(Modifier.weight(1f)) {
+                if (query.isEmpty()) {
+                    Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary)
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary),
+                    cursorBrush = SolidColor(colors.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSubmit(query) }),
+                )
+            }
+            if (query.isNotEmpty()) {
+                GlassIconButton({ onQueryChange("") }, painterResource(R.drawable.ic_close), stringResource(R.string.action_clear), glass = false)
+            }
+        }
+    }
+}
 
-@Preview(backgroundColor = 0xFF0A0A0C, showBackground = true)
+@Composable
+private fun FilterChips(selected: SearchFilter, onFilter: (SearchFilter) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(SearchFilter.entries) { filter ->
+            GlassChip(stringResource(filter.labelRes()), selected = filter == selected, onClick = { onFilter(filter) })
+        }
+    }
+}
+
+@StringRes
+private fun SearchFilter.labelRes(): Int = when (this) {
+    SearchFilter.ALL -> R.string.search_filter_all
+    SearchFilter.VIDEOS -> R.string.search_filter_videos
+    SearchFilter.CHANNELS -> R.string.search_filter_channels
+    SearchFilter.PLAYLISTS -> R.string.search_filter_playlists
+}
+
+/** Podpowiedź albo wpis z historii; wpis historii ma krzyżyk do usunięcia. */
+@Composable
+private fun SuggestionRow(phrase: String, @DrawableRes icon: Int, onClick: () -> Unit, onDelete: (() -> Unit)? = null) {
+    val colors = VynoxTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 24.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = colors.textSecondary)
+        Text(
+            phrase,
+            Modifier.weight(1f).padding(vertical = 14.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        onDelete?.let {
+            GlassIconButton(it, painterResource(R.drawable.ic_close), stringResource(R.string.search_history_delete), glass = false)
+        }
+    }
+}
+
+@Preview(backgroundColor = 0xFF0A0A0C, showBackground = true, heightDp = 480)
 @Composable
 private fun SearchScreenPreview() {
-    VynoxTheme { SearchScreen("lofi", PaddingValues(vertical = 16.dp), onOpenLink = {}) }
+    VynoxTheme {
+        SearchScreen(
+            state = SearchUiState(history = listOf("lofi hip hop", "rick astley")),
+            contentPadding = PaddingValues(vertical = 16.dp),
+            onQueryChange = {},
+            onSubmit = {},
+            onFilter = {},
+            onDeleteHistory = {},
+            onRetry = {},
+            onLoadMore = {},
+        )
+    }
 }

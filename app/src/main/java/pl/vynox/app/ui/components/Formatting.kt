@@ -1,6 +1,8 @@
 package pl.vynox.app.ui.components
 
 import android.icu.text.CompactDecimalFormat
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.util.ULocale
 import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -9,7 +11,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import pl.vynox.app.R
 import java.text.NumberFormat
+import java.time.Duration
+import java.time.Instant
 import java.util.Locale
+import kotlin.math.abs
 
 /** Prędkości z menu odtwarzacza i ustawień: od 0.25x do 2x co 0.25. */
 val PlaybackSpeeds = (1..8).map { it * 0.25f }
@@ -52,3 +57,43 @@ fun languageName(tag: String): String {
     val locale = LocalConfiguration.current.locales[0]
     return Locale.forLanguageTag(tag).getDisplayName(locale).replaceFirstChar { it.titlecase(locale) }
 }
+
+enum class AgeUnit { YEARS, MONTHS, WEEKS, DAYS, HOURS, MINUTES }
+
+/** Wiek treści w największej pełnej jednostce; null poniżej minuty („teraz”). Ujemny dla dat w przyszłości. */
+internal fun ageOf(then: Instant, now: Instant): Pair<AgeUnit, Long>? {
+    val seconds = Duration.between(then, now).seconds
+    val sign = if (seconds < 0) -1 else 1
+    val minutes = abs(seconds) / 60
+    val hours = minutes / 60
+    val days = hours / 24
+    val age = when {
+        days >= 365 -> AgeUnit.YEARS to days / 365
+        days >= 30 -> AgeUnit.MONTHS to days / 30
+        days >= 7 -> AgeUnit.WEEKS to days / 7
+        days >= 1 -> AgeUnit.DAYS to days
+        hours >= 1 -> AgeUnit.HOURS to hours
+        minutes >= 1 -> AgeUnit.MINUTES to minutes
+        else -> return null
+    }
+    return age.first to age.second * sign
+}
+
+/** „2 dni temu” w języku aplikacji (YouTube przez NewPipe podaje te teksty zawsze po angielsku). */
+@Composable
+@ReadOnlyComposable
+fun relativeTimeLabel(instant: Instant): String {
+    val formatter = RelativeDateTimeFormatter.getInstance(ULocale.forLocale(LocalConfiguration.current.locales[0]))
+    val (unit, amount) = ageOf(instant, Instant.now()) ?: return formatter.format(RelativeDateTimeFormatter.Direction.PLAIN, RelativeDateTimeFormatter.AbsoluteUnit.NOW)
+    val relativeUnit = when (unit) {
+        AgeUnit.YEARS -> RelativeDateTimeFormatter.RelativeUnit.YEARS
+        AgeUnit.MONTHS -> RelativeDateTimeFormatter.RelativeUnit.MONTHS
+        AgeUnit.WEEKS -> RelativeDateTimeFormatter.RelativeUnit.WEEKS
+        AgeUnit.DAYS -> RelativeDateTimeFormatter.RelativeUnit.DAYS
+        AgeUnit.HOURS -> RelativeDateTimeFormatter.RelativeUnit.HOURS
+        AgeUnit.MINUTES -> RelativeDateTimeFormatter.RelativeUnit.MINUTES
+    }
+    val direction = if (amount < 0) RelativeDateTimeFormatter.Direction.NEXT else RelativeDateTimeFormatter.Direction.LAST
+    return formatter.format(abs(amount).toDouble(), direction, relativeUnit)
+}
+

@@ -163,4 +163,37 @@
     <string name="settings_clear_watch">Wyczyść historię oglądania</string>
     <string name="settings_clear_watch_confirm">Wyczyścić historię oglądania i miejsca wznowienia?</string>
     <string name="settings_clear_watch_done">Historia oglądania wyczyszczona</string>
+
+    <string name="home_for_you">Dla Ciebie</string>
+    <string name="home_live">Na żywo</string>
+    <string name="home_music">Muzyka</string>
+    <string name="home_gaming">Gry</string>
+    <string name="home_podcasts">Podcasty</string>
+    <string name="home_movies">Filmy i seriale</string>
+    <string name="home_empty">Nic tu jeszcze nie ma. Obejrzyj coś, a pojawią się propozycje.</string>
+    <string name="action_more">Więcej opcji</string>
+    <string name="menu_play_next">Odtwórz jako następny</string>
+    <string name="menu_add_to_queue">Dodaj do kolejki</string>
+    <string name="error_load_more">Nie udało się wczytać więcej</string>
+    <string name="search_no_results">Brak wyników</string>
+    <string name="search_filter_all">Wszystko</string>
+    <string name="search_filter_videos">Filmy</string>
+    <string name="search_filter_channels">Kanały</string>
+    <string name="search_filter_playlists">Playlisty</string>
+    <string name="search_history_delete">Usuń z historii</string>
+    <string name="channel_tab_videos">Filmy</string>
+    <string name="channel_empty_tab">Nic tu nie ma</string>
+    <string name="title_channel">Kanał</string>
+    <string name="title_playlist">Playlista</string>
+    <string name="playlist_empty">Ta playlista jest pusta</string>
+    <string name="playlist_play_all">Odtwórz wszystko</string>
+    <string name="playlist_shuffle">Losowo</string>
+    <string name="description_more">Pokaż więcej</string>
+    <string name="description_less">Pokaż mniej</string>
+    <plurals name="video_count">
+        <item quantity="one">%1$d film</item>
+        <item quantity="few">%1$d filmy</item>
+        <item quantity="many">%1$d filmów</item>
+        <item quantity="other">%1$d filmu</item>
+    </plurals>
 </resources>

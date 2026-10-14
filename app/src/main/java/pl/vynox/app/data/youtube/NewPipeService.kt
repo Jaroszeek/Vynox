@@ -14,7 +14,6 @@ import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
 import pl.vynox.app.core.AppError
 import java.io.IOException
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -24,9 +23,11 @@ import kotlin.coroutines.cancellation.CancellationException
 class NewPipeService @Inject constructor(downloader: OkHttpDownloader) {
 
     init {
-        // Język treści jak w aplikacji, kraj jak w systemie (decyduje np. o „Na czasie”)
+        // Kraj jak w systemie (decyduje np. o stronach tematycznych). Języka nie ustawiamy: NewPipe
+        // dla YouTube obsługuje tylko en-GB i z angielskich tekstów liczy daty, które UI formatuje
+        // samo w języku aplikacji.
         val country = Resources.getSystem().configuration.locales[0].country.ifEmpty { "US" }
-        NewPipe.init(downloader, Localization.fromLocale(Locale.getDefault()), ContentCountry(country))
+        NewPipe.init(downloader, Localization.DEFAULT, ContentCountry(country))
     }
 
     val youtube: StreamingService get() = ServiceList.YouTube

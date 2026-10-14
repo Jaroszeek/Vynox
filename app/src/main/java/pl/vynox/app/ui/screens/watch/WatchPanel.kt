@@ -1,8 +1,8 @@
 ﻿package pl.vynox.app.ui.screens.watch
 
 import androidx.activity.compose.LocalActivity
-import androidx.annotation.OptIn
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -136,6 +136,7 @@ fun WatchPanel(
                         blocksTouches = expanded,
                         audioOnly = playerState?.audioOnly == true,
                         onToggleAudioOnly = { player?.setAudioOnly(playerState?.audioOnly != true) },
+                        onSeek = { player?.seekTo(it) },
                         queue = queue,
                         actions = actions,
                     )
@@ -247,6 +248,7 @@ private fun ExpandedBackground(
     blocksTouches: Boolean,
     audioOnly: Boolean,
     onToggleAudioOnly: () -> Unit,
+    onSeek: (Long) -> Unit,
     queue: QueueState,
     actions: WatchActions,
 ) {
@@ -267,6 +269,7 @@ private fun ExpandedBackground(
                 audioOnly = audioOnly,
                 onToggleAudioOnly = onToggleAudioOnly,
                 onOpenQueue = { queueOpen = true },
+                onSeek = onSeek,
                 onRetry = actions.onRetry,
                 modifier = Modifier.weight(1f).graphicsLayer { translationY = (1f - expansion()) * 120.dp.toPx() },
             )

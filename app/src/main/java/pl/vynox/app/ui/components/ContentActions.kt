@@ -1,0 +1,26 @@
+package pl.vynox.app.ui.components
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import pl.vynox.app.domain.model.Video
+
+/**
+ * Akcje kart treści, wspólne dla wszystkich list (Główna, wyszukiwarka, kanał, playlista, podobne).
+ * Dostarcza je korzeń interfejsu, więc ekrany nie przekazują ich przez kolejne poziomy.
+ */
+@Stable
+class ContentActions(
+    val openVideo: (Video) -> Unit,
+    /** Cała lista do kolejki, start od [Int]-tego filmu (playlista, „Losowo”). */
+    val playList: (List<Video>, Int) -> Unit,
+    val playNext: (Video) -> Unit,
+    val addToQueue: (Video) -> Unit,
+    val openChannel: (String) -> Unit,
+    val openPlaylist: (String) -> Unit,
+)
+
+val LocalContentActions = staticCompositionLocalOf { ContentActions({}, { _, _ -> }, {}, {}, {}, {}) }
+
+/** Ułamek obejrzanej części filmów (identyfikator → 0..1) dla paska postępu na kartach. */
+val LocalWatchProgress = compositionLocalOf { emptyMap<String, Float>() }
