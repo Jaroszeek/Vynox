@@ -1,0 +1,279 @@
+package pl.vynox.app.ui.navigation
+
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.scene.Scene
+import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.launch
+import pl.vynox.app.R
+import pl.vynox.app.ui.components.MenuRow
+import pl.vynox.app.ui.glass.BarInsets
+import pl.vynox.app.ui.glass.GlassBottomBar
+import pl.vynox.app.ui.glass.GlassButton
+import pl.vynox.app.ui.glass.GlassDrawer
+import pl.vynox.app.ui.glass.GlassIconButton
+import pl.vynox.app.ui.glass.GlassScaffold
+import pl.vynox.app.ui.glass.GlassSnackbarHost
+import pl.vynox.app.ui.glass.GlassTopBar
+import pl.vynox.app.ui.glass.LocalSnackbarHostState
+import pl.vynox.app.ui.screens.about.AboutScreen
+import pl.vynox.app.ui.screens.placeholder.PlaceholderScreen
+import pl.vynox.app.ui.screens.search.SearchScreen
+import pl.vynox.app.ui.screens.settings.SettingsRoute
+import pl.vynox.app.ui.theme.VynoxTheme
+
+// Miejsce zajmowane przez pływające paski: wysokość + marginesy + oddech dla treści
+private val TopBarSpace = 80.dp
+private val BottomBarSpace = 104.dp
+
+// Najprostsze rozpoznanie linku YouTube w schowku; pełny parser linków z 5.1 powstanie razem z warstwą YouTube
+private val YouTubeLink = Regex("""(?i)(?:https?://)?(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)/\S+""")
+
+private const val TAB_ROOT = "vynox.tabRoot"
+private val TabRootMetadata = mapOf(TAB_ROOT to true)
+
+/** Korzeń interfejsu: paski, menu boczne i ekrany w Navigation 3. */
+@Composable
+fun VynoxRoot() {
+    val navigator = rememberNavigator()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val density = LocalDensity.current
+    val hideOnScroll = remember(density) { HideOnScrollState(threshold = with(density) { 48.dp.toPx() }) }
+    var drawerOpen by rememberSaveable { mutableStateOf(false) }
+    var bottomBarHeight by remember { mutableIntStateOf(0) }
+
+    val route = navigator.currentRoute
+    LaunchedEffect(route) { hideOnScroll.show() }
+    val showBottomBar = route.showsBottomBar()
+    // Shorts przewija się pionowym pagerem, który chowałby paski przy każdym filmie
+    val barsHidden by animateFloatAsState(
+        targetValue = if (hideOnScroll.visible || route == ShortsRoute) 0f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "barsHidden",
+    )
+    val onPasteLink = rememberPasteLinkAction(
+        onLink = { navigator.navigate(SearchRoute(it)) },
+        snackbarHostState = snackbarHostState,
+    )
+    val entryProvider = entryProvider {
+        entry<HomeRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_home, R.drawable.ic_home, screenPadding(it)) }
+        entry<SubscriptionsRoute>(metadata = TabRootMetadata) {
+            PlaceholderScreen(R.string.nav_subscriptions, R.drawable.ic_subscriptions, screenPadding(it))
+        }
+        entry<ShortsRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_shorts, R.drawable.ic_shorts, screenPadding(it)) }
+        entry<SearchRoute> { SearchScreen(it.query, screenPadding(it)) }
+        entry<HistoryRoute> { PlaceholderScreen(R.string.title_history, R.drawable.ic_history, screenPadding(it)) }
+        entry<FavoritesRoute> { PlaceholderScreen(R.string.title_favorites, R.drawable.ic_favorite, screenPadding(it)) }
+        entry<PlaylistsRoute> { PlaceholderScreen(R.string.title_playlists, R.drawable.ic_playlists, screenPadding(it)) }
+        entry<DownloadsRoute> { PlaceholderScreen(R.string.title_downloads, R.drawable.ic_download, screenPadding(it)) }
+        entry<AccountRoute> { PlaceholderScreen(R.string.title_account, R.drawable.ic_account, screenPadding(it)) }
+        entry<AboutRoute> { AboutScreen(screenPadding(it)) }
+        entry<SettingsRoute> {
+            SettingsRoute(
+                contentPadding = screenPadding(it),
+                onOpenAccount = { navigator.navigate(AccountRoute) },
+                onOpenAbout = { navigator.navigate(AboutRoute) },
+            )
+        }
+    }
+
+    CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
+        GlassScaffold(
+            modifier = Modifier.nestedScroll(hideOnScroll.connection),
+            chrome = {
+                VynoxTopBar(
+                    route = route,
+                    onMenu = { drawerOpen = true },
+                    onBack = navigator::goBack,
+                    onSearch = { navigator.navigate(SearchRoute()) },
+                    onPasteLink = onPasteLink,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .graphicsLayer { translationY = -size.height * barsHidden },
+                )
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer { translationY = if (showBottomBar) bottomBarHeight * barsHidden else 0f },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    GlassSnackbarHost(snackbarHostState)
+                    AnimatedVisibility(
+                        visible = showBottomBar,
+                        enter = slideInVertically { it } + fadeIn(),
+                        exit = slideOutVertically { it } + fadeOut(),
+                    ) {
+                        GlassBottomBar(
+                            items = Tab.entries.map { it.barItem },
+                            selectedIndex = navigator.currentTab.ordinal,
+                            onSelect = { navigator.selectTab(Tab.entries[it]) },
+                            modifier = Modifier.onSizeChanged { bottomBarHeight = it.height },
+                        )
+                    }
+                }
+            },
+        ) {
+            NavDisplay(
+                entries = navigator.rememberEntries(entryProvider),
+                onBack = navigator::goBack,
+                transitionSpec = { if (isTabSwitch()) TabSwitch else Forward },
+                popTransitionSpec = { if (isTabSwitch()) TabSwitch else Pop },
+                predictivePopTransitionSpec = { if (isTabSwitch()) TabSwitch else Pop },
+            )
+            GlassDrawer(open = drawerOpen, onDismiss = { drawerOpen = false }) {
+                DrawerContent(
+                    onNavigate = { destination ->
+                        drawerOpen = false
+                        navigator.navigate(destination)
+                    },
+                )
+            }
+        }
+    }
+}
+
+// Zmiana zakładki to przenikanie, a wejście w podstronę wsuwa ją z boku
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.isTabSwitch() =
+    initialState.entries.last().metadata[TAB_ROOT] == true && targetState.entries.last().metadata[TAB_ROOT] == true
+
+private val TabSwitch: ContentTransform = fadeIn(tween(220)) togetherWith fadeOut(tween(220))
+private val Forward: ContentTransform =
+    (slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { it / 5 } + fadeIn()) togetherWith fadeOut(tween(150))
+private val Pop: ContentTransform =
+    fadeIn(tween(200)) togetherWith (slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { it / 5 } + fadeOut())
+
+/** Odstępy treści od pływających pasków i krawędzi ekranu. */
+@Composable
+private fun screenPadding(route: NavKey): PaddingValues {
+    val insets = BarInsets.asPaddingValues()
+    val layoutDirection = LocalLayoutDirection.current
+    return PaddingValues(
+        start = insets.calculateStartPadding(layoutDirection),
+        end = insets.calculateEndPadding(layoutDirection),
+        top = insets.calculateTopPadding() + TopBarSpace,
+        bottom = insets.calculateBottomPadding() + if (route.showsBottomBar()) BottomBarSpace else 16.dp,
+    )
+}
+
+@Composable
+private fun VynoxTopBar(
+    route: NavKey,
+    onMenu: () -> Unit,
+    onBack: () -> Unit,
+    onSearch: () -> Unit,
+    onPasteLink: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = route.titleRes()
+    if (title == null) {
+        GlassTopBar(
+            modifier = modifier,
+            navigationIcon = { GlassIconButton(onMenu, painterResource(R.drawable.ic_menu), stringResource(R.string.action_menu), glass = false) },
+            title = { Text(stringResource(R.string.app_name)) },
+            actions = {
+                GlassIconButton(onSearch, painterResource(R.drawable.ic_search), stringResource(R.string.action_search), glass = false)
+                GlassIconButton(onPasteLink, painterResource(R.drawable.ic_paste_link), stringResource(R.string.action_paste_link), glass = false)
+            },
+        )
+    } else {
+        GlassTopBar(
+            modifier = modifier,
+            navigationIcon = { GlassIconButton(onBack, painterResource(R.drawable.ic_back), stringResource(R.string.action_back), glass = false) },
+            title = { Text(stringResource(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        )
+    }
+}
+
+/** Czyta schowek tylko po dotknięciu przycisku: link YouTube otwiera wyszukiwarkę, inaczej krótki komunikat. */
+@Composable
+private fun rememberPasteLinkAction(onLink: (String) -> Unit, snackbarHostState: SnackbarHostState): () -> Unit {
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val noLinkMessage = stringResource(R.string.no_youtube_link)
+    return {
+        scope.launch {
+            val clip = clipboard.getClipEntry()?.clipData
+            val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+            val link = YouTubeLink.find(text)?.value
+            if (link != null) onLink(link) else snackbarHostState.showSnackbar(noLinkMessage)
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.DrawerContent(onNavigate: (NavKey) -> Unit) {
+    val colors = VynoxTheme.colors
+    Row(
+        Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_account), contentDescription = null, Modifier.size(48.dp), tint = colors.textSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.account_signed_out), style = MaterialTheme.typography.titleMedium)
+            GlassButton(onClick = { onNavigate(AccountRoute) }, prominent = true) { Text(stringResource(R.string.drawer_sign_in)) }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    MenuRow(R.drawable.ic_history, stringResource(R.string.title_history), { onNavigate(HistoryRoute) })
+    MenuRow(R.drawable.ic_favorite, stringResource(R.string.title_favorites), { onNavigate(FavoritesRoute) })
+    MenuRow(R.drawable.ic_playlists, stringResource(R.string.title_playlists), { onNavigate(PlaylistsRoute) })
+    MenuRow(R.drawable.ic_download, stringResource(R.string.title_downloads), { onNavigate(DownloadsRoute) })
+    Spacer(Modifier.weight(1f))
+    MenuRow(R.drawable.ic_settings, stringResource(R.string.title_settings), { onNavigate(SettingsRoute) })
+    MenuRow(R.drawable.ic_info, stringResource(R.string.title_about), { onNavigate(AboutRoute) })
+}

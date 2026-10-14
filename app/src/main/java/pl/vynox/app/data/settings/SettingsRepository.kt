@@ -9,28 +9,58 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import pl.vynox.app.core.ApplicationScope
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.SponsorCategory
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Opóźnienie zapisu: suwaki i próbnik koloru zmieniają wartość wiele razy na sekundę. */
+internal const val SETTINGS_SAVE_DELAY_MS = 300L
+
 @Singleton
 class SettingsRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
+    @param:ApplicationScope private val scope: CoroutineScope,
 ) {
-    val settings: Flow<AppSettings> = dataStore.data
+    private val saved: StateFlow<AppSettings?> = dataStore.data
         // Błąd odczytu nie może zablokować aplikacji, więc wracamy do wartości domyślnych
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it.toSettings() }
+        .stateIn(scope, SharingStarted.Eagerly, null)
 
-    suspend fun update(transform: (AppSettings) -> AppSettings) {
-        dataStore.edit { prefs ->
-            val old = prefs.toSettings()
-            prefs.write(old, transform(old))
+    // Zmiana jeszcze niezapisana na dysku; ma pierwszeństwo, więc cała aplikacja widzi ją od razu
+    private val pending = MutableStateFlow<AppSettings?>(null)
+    private var saveJob: Job? = null
+
+    val settings: Flow<AppSettings> = combine(saved.filterNotNull(), pending) { stored, edited -> edited ?: stored }
+
+    /**
+     * Zmiana działa natychmiast w całym UI, a na dysk trafia po chwili bezczynności. Zapis biegnie
+     * w zasięgu aplikacji, więc nie przepada przy zamknięciu ekranu.
+     */
+    fun update(transform: (AppSettings) -> AppSettings) {
+        val current = pending.value ?: saved.value ?: return
+        val next = transform(current)
+        pending.value = next
+        saveJob?.cancel()
+        saveJob = scope.launch {
+            delay(SETTINGS_SAVE_DELAY_MS)
+            dataStore.edit { prefs -> prefs.write(prefs.toSettings(), next) }
         }
     }
 }

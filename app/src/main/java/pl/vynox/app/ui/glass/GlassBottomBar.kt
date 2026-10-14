@@ -95,10 +95,8 @@ fun GlassBottomBar(
                     selected = index == selectedIndex,
                     highlighted = index == highlightedIndex,
                     onClick = {
-                        if (index != selectedIndex) {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            onSelect(index)
-                        }
+                        if (index != selectedIndex) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelect(index)
                     },
                     modifier = Modifier.weight(1f),
                 )

@@ -1,0 +1,66 @@
+package pl.vynox.app.ui.navigation
+
+import androidx.annotation.StringRes
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+import pl.vynox.app.R
+import pl.vynox.app.ui.glass.GlassBarItem
+
+// Klucze muszą być serializowalne: stos ekranów przetrwa wtedy obrót i śmierć procesu
+
+@Serializable
+data object HomeRoute : NavKey
+
+@Serializable
+data object SubscriptionsRoute : NavKey
+
+@Serializable
+data object ShortsRoute : NavKey
+
+@Serializable
+data class SearchRoute(val query: String = "") : NavKey
+
+@Serializable
+data object HistoryRoute : NavKey
+
+@Serializable
+data object FavoritesRoute : NavKey
+
+@Serializable
+data object PlaylistsRoute : NavKey
+
+@Serializable
+data object DownloadsRoute : NavKey
+
+@Serializable
+data object SettingsRoute : NavKey
+
+@Serializable
+data object AboutRoute : NavKey
+
+@Serializable
+data object AccountRoute : NavKey
+
+/** Zakładki dolnej wyspy; każda ma własny stos ekranów. */
+enum class Tab(val root: NavKey, val barItem: GlassBarItem) {
+    SUBSCRIPTIONS(SubscriptionsRoute, GlassBarItem(R.string.nav_subscriptions, R.drawable.ic_subscriptions, R.drawable.ic_subscriptions_filled)),
+    HOME(HomeRoute, GlassBarItem(R.string.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled)),
+    SHORTS(ShortsRoute, GlassBarItem(R.string.nav_shorts, R.drawable.ic_shorts, R.drawable.ic_shorts_filled)),
+}
+
+/** Tytuł w pasku z przyciskiem „wstecz”; null dla korzeni zakładek, które mają główny pasek. */
+@StringRes
+internal fun NavKey.titleRes(): Int? = when (this) {
+    is SearchRoute -> R.string.title_search
+    HistoryRoute -> R.string.title_history
+    FavoritesRoute -> R.string.title_favorites
+    PlaylistsRoute -> R.string.title_playlists
+    DownloadsRoute -> R.string.title_downloads
+    SettingsRoute -> R.string.title_settings
+    AboutRoute -> R.string.title_about
+    AccountRoute -> R.string.title_account
+    else -> null
+}
+
+/** Ekrany narzędziowe zajmują cały ekran bez dolnej wyspy. */
+internal fun NavKey.showsBottomBar(): Boolean = this != SettingsRoute && this != AboutRoute && this != AccountRoute

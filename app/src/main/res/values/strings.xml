@@ -30,4 +30,83 @@
     <string name="color_picker_blue">Blue</string>
     <string name="color_picker_preview">Preview</string>
     <string name="color_picker_preview_button">Button</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
+    <string name="title_search">Search</string>
+    <string name="title_history">History</string>
+    <string name="title_favorites">Favorites</string>
+    <string name="title_playlists">Playlists</string>
+    <string name="title_downloads">Downloads</string>
+    <string name="title_settings">Settings</string>
+    <string name="title_about">About</string>
+    <string name="title_account">Google account</string>
+    <string name="placeholder_message">This screen is under construction.</string>
+    <string name="search_hint">Search or paste a link</string>
+    <string name="no_youtube_link">No YouTube link in the clipboard</string>
+    <string name="account_signed_out">Not signed in</string>
+    <string name="drawer_sign_in">Sign in</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_accent">Custom accent color</string>
+    <string name="settings_glass">Glass transparency</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_background_playback">Background playback</string>
+    <string name="settings_background_playback_summary">Keep playing when you leave the app or turn off the screen</string>
+    <string name="settings_auto_pip">Auto picture-in-picture</string>
+    <string name="settings_auto_pip_summary">Switch to a floating window when you leave the app during playback</string>
+    <string name="settings_rotate_fullscreen">Fullscreen on rotation</string>
+    <string name="settings_quality_wifi">Default quality on Wi‑Fi</string>
+    <string name="settings_quality_mobile">Default quality on mobile data</string>
+    <string name="quality_auto">Auto</string>
+    <string name="settings_audio_only">Audio only by default</string>
+    <string name="settings_speed">Default speed</string>
+    <string name="settings_subtitles">Subtitles by default</string>
+    <string name="settings_subtitle_language">Preferred subtitle language</string>
+    <string name="subtitle_language_app">Same as app</string>
+    <string name="settings_resume">Resume playback</string>
+    <string name="settings_resume_summary">Continue from where you stopped</string>
+    <string name="settings_autoplay">Autoplay next video</string>
+    <string name="settings_sponsorblock_enabled">Skip segments with SponsorBlock</string>
+    <string name="settings_sponsorblock_summary">Community data from sponsor.ajay.app</string>
+    <string name="sb_sponsor">Sponsor</string>
+    <string name="sb_selfpromo">Self-promotion</string>
+    <string name="sb_interaction">Subscribe reminder</string>
+    <string name="sb_intro">Intro</string>
+    <string name="sb_outro">Outro</string>
+    <string name="sb_preview">Preview</string>
+    <string name="sb_music_offtopic">Non-music section</string>
+    <string name="sb_filler">Filler</string>
+    <string name="sb_action_skip">Skip automatically</string>
+    <string name="sb_action_button">Show skip button</string>
+    <string name="sb_action_ignore">Ignore</string>
+    <string name="settings_downloads">Downloads</string>
+    <string name="settings_download_wifi">Download over Wi‑Fi only</string>
+    <string name="settings_download_quality">Default download quality</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_sign_in">Sign in with Google</string>
+    <string name="settings_account_playback">Play through account when blocked</string>
+    <string name="settings_account_playback_summary">Unofficial method; YouTube may suspend the account</string>
+    <string name="settings_privacy">Privacy &amp; data</string>
+    <string name="settings_pause_history">Pause watch history</string>
+    <string name="settings_clear_search">Clear search history</string>
+    <string name="settings_clear_search_confirm">Clear all searches?</string>
+    <string name="settings_clear_search_done">Search history cleared</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_clear_cache_confirm">Clear cached data?</string>
+    <string name="settings_clear_cache_done">Cache cleared</string>
+    <string name="settings_cache_size">Using %1$s</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="about_license">Vynox is free software released under the GNU GPL v3.0 license.</string>
+    <string name="about_disclaimer">Not affiliated with YouTube or Google.</string>
+    <string name="about_open_source">Open source licenses</string>
+    <string name="language_polish" translatable="false">Polski</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="quality_value" translatable="false">%1$dp</string>
+    <string name="speed_value" translatable="false">%1$sx</string>
+    <string name="settings_sponsorblock" translatable="false">SponsorBlock</string>
 </resources>

@@ -14,6 +14,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import pl.vynox.app.data.db.SearchHistoryDao
 import pl.vynox.app.data.db.VynoxDatabase
 import javax.inject.Singleton
 
@@ -36,4 +37,7 @@ object StorageModule {
             // Systemowy SQLite wystarcza (aplikacja tylko na Androida), bez dokładania biblioteki natywnej
             .setDriver(AndroidSQLiteDriver())
             .build()
+
+    @Provides
+    fun provideSearchHistoryDao(database: VynoxDatabase): SearchHistoryDao = database.searchHistoryDao()
 }

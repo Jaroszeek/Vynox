@@ -14,6 +14,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import pl.vynox.app.R
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
+
+/** Wspólny host komunikatów aplikacji, żeby każdy ekran mógł pokazać snackbar nad dolną wyspą. */
+val LocalSnackbarHostState = staticCompositionLocalOf<SnackbarHostState> { error("Brak SnackbarHostState") }
 
 /** Host komunikatów; umieść go nad treścią (np. w `chrome` [GlassScaffold]), żeby szkło miało co rozmywać. */
 @Composable

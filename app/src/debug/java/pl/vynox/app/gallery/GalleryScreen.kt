@@ -1,10 +1,8 @@
 package pl.vynox.app.gallery
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +51,8 @@ import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.AppTheme
+import pl.vynox.app.ui.components.MenuRow
+import pl.vynox.app.ui.components.VideoCardSkeleton
 import pl.vynox.app.ui.glass.ColorPicker
 import pl.vynox.app.ui.glass.GlassBarItem
 import pl.vynox.app.ui.glass.GlassBottomBar
@@ -65,7 +64,6 @@ import pl.vynox.app.ui.glass.GlassDialog
 import pl.vynox.app.ui.glass.GlassDrawer
 import pl.vynox.app.ui.glass.GlassIconButton
 import pl.vynox.app.ui.glass.GlassScaffold
-import pl.vynox.app.ui.glass.GlassSkeleton
 import pl.vynox.app.ui.glass.GlassSlider
 import pl.vynox.app.ui.glass.GlassSnackbarHost
 import pl.vynox.app.ui.glass.GlassTopBar
@@ -173,7 +171,7 @@ private fun GalleryScreen(settings: AppSettings, onUpdate: ((AppSettings) -> App
                 item { Section(R.string.gallery_section_buttons) { ButtonsDemo() } }
                 item { Section(R.string.gallery_section_switches) { SwitchesDemo() } }
                 item { DemoVideoCard() }
-                item { SkeletonCard() }
+                item { VideoCardSkeleton() }
                 item {
                     Section(R.string.gallery_section_overlays) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -196,19 +194,19 @@ private fun GalleryScreen(settings: AppSettings, onUpdate: ((AppSettings) -> App
                 GlassButton({ dialogOpen = false }, prominent = true) { Text(stringResource(R.string.gallery_dialog_confirm)) }
             }
             GlassBottomSheet(sheetOpen, { sheetOpen = false }) {
-                ActionRow(R.drawable.ic_queue_next, R.string.gallery_sheet_queue) { sheetOpen = false }
-                ActionRow(R.drawable.ic_playlist_add, R.string.gallery_sheet_playlist) { sheetOpen = false }
-                ActionRow(R.drawable.ic_download, R.string.gallery_sheet_download) { sheetOpen = false }
-                ActionRow(R.drawable.ic_link, R.string.gallery_sheet_copy) { sheetOpen = false }
+                MenuRow(R.drawable.ic_queue_next, stringResource(R.string.gallery_sheet_queue), onClick = { sheetOpen = false })
+                MenuRow(R.drawable.ic_playlist_add, stringResource(R.string.gallery_sheet_playlist), onClick = { sheetOpen = false })
+                MenuRow(R.drawable.ic_download, stringResource(R.string.gallery_sheet_download), onClick = { sheetOpen = false })
+                MenuRow(R.drawable.ic_link, stringResource(R.string.gallery_sheet_copy), onClick = { sheetOpen = false })
             }
             GlassDrawer(drawerOpen, { drawerOpen = false }) {
                 Text(stringResource(R.string.app_name), Modifier.padding(24.dp), style = MaterialTheme.typography.headlineSmall)
-                ActionRow(R.drawable.ic_history, R.string.gallery_drawer_history) { drawerOpen = false }
-                ActionRow(R.drawable.ic_favorite, R.string.gallery_drawer_favorites) { drawerOpen = false }
-                ActionRow(R.drawable.ic_playlists, R.string.gallery_drawer_playlists) { drawerOpen = false }
-                ActionRow(R.drawable.ic_download, R.string.gallery_drawer_downloads) { drawerOpen = false }
+                MenuRow(R.drawable.ic_history, stringResource(R.string.gallery_drawer_history), onClick = { drawerOpen = false })
+                MenuRow(R.drawable.ic_favorite, stringResource(R.string.gallery_drawer_favorites), onClick = { drawerOpen = false })
+                MenuRow(R.drawable.ic_playlists, stringResource(R.string.gallery_drawer_playlists), onClick = { drawerOpen = false })
+                MenuRow(R.drawable.ic_download, stringResource(R.string.gallery_drawer_downloads), onClick = { drawerOpen = false })
                 Spacer(Modifier.weight(1f))
-                ActionRow(R.drawable.ic_settings, R.string.gallery_drawer_settings) { drawerOpen = false }
+                MenuRow(R.drawable.ic_settings, stringResource(R.string.gallery_drawer_settings), onClick = { drawerOpen = false })
             }
         }
     }
@@ -287,35 +285,6 @@ private fun DemoVideoCard() {
             }
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.gallery_more))
         }
-    }
-}
-
-@Composable
-private fun SkeletonCard() {
-    GlassCard(Modifier.fillMaxWidth()) {
-        GlassSkeleton(Modifier.fillMaxWidth().aspectRatio(16f / 9f), RectangleShape)
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlassSkeleton(Modifier.size(36.dp), VynoxShapes.Pill)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassSkeleton(Modifier.fillMaxWidth().height(14.dp))
-                GlassSkeleton(Modifier.fillMaxWidth(0.6f).height(12.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActionRow(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(icon), contentDescription = null)
-        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

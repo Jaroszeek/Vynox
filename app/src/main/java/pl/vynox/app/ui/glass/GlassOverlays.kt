@@ -1,6 +1,6 @@
 package pl.vynox.app.ui.glass
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -69,11 +70,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import kotlin.math.hypot
 import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.hypot
 
 private val OpenSpec = spring<Float>(dampingRatio = 0.82f, stiffness = 420f)
 private val DrawerOpenSpec = spring<Float>(dampingRatio = 0.68f, stiffness = 380f)
@@ -95,7 +97,7 @@ fun GlassDialog(
     val progress = rememberOverlayProgress(visible)
     AnimatedOverlay(visible, progress) {
         val origin = rememberSpreadOrigin()
-        BackHandler(enabled = visible, onBack = onDismiss)
+        val back = rememberPredictiveBack(visible, onDismiss)
         Box(Modifier.fillMaxSize().spreadFrom(origin) { progress.value }, contentAlignment = Alignment.Center) {
             Scrim({ progress.value }, onDismiss)
             GlassSurface(
@@ -103,7 +105,7 @@ fun GlassDialog(
                     .padding(24.dp)
                     .widthIn(max = 360.dp)
                     .graphicsLayer {
-                        val scale = lerp(0.9f, 1f, progress.value.coerceIn(0f, 1f))
+                        val scale = lerp(0.9f, 1f, progress.value.coerceIn(0f, 1f)) * (1f - 0.08f * back.floatValue)
                         scaleX = scale
                         scaleY = scale
                     }
@@ -138,7 +140,7 @@ fun GlassBottomSheet(
         val origin = rememberSpreadOrigin()
         val dismissDistance = with(LocalDensity.current) { 96.dp.toPx() }
         var dragOffset by remember { mutableFloatStateOf(0f) }
-        BackHandler(enabled = visible, onBack = onDismiss)
+        val back = rememberPredictiveBack(visible, onDismiss)
         Box(Modifier.fillMaxSize().spreadFrom(origin) { progress.value }, contentAlignment = Alignment.BottomCenter) {
             Scrim({ progress.value }, onDismiss)
             GlassSurface(
@@ -148,7 +150,7 @@ fun GlassBottomSheet(
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
                     .graphicsLayer {
-                        translationY = dragOffset + (1f - progress.value.coerceIn(0f, 1f)) * 48.dp.toPx()
+                        translationY = dragOffset + ((1f - progress.value.coerceIn(0f, 1f)) * 48 + back.floatValue * 64).dp.toPx()
                     }
                     .draggable(
                         state = rememberDraggableState { delta -> dragOffset = (dragOffset + delta).coerceAtLeast(0f) },
@@ -185,7 +187,7 @@ fun GlassDrawer(
     AnimatedOverlay(open, progress) {
         val scope = rememberCoroutineScope()
         var panelWidth by remember { mutableFloatStateOf(1f) }
-        BackHandler(enabled = open, onBack = onDismiss)
+        val back = rememberPredictiveBack(open, onDismiss)
         Box(Modifier.fillMaxSize()) {
             Scrim({ progress.value }, onDismiss)
             GlassSurface(
@@ -197,7 +199,7 @@ fun GlassDrawer(
                     .onSizeChanged { panelWidth = it.width.toFloat() }
                     .graphicsLayer {
                         val p = progress.value
-                        translationX = -(size.width + 16.dp.toPx()) * (1f - p).coerceAtLeast(0f)
+                        translationX = -(size.width + 16.dp.toPx()) * (1f - p).coerceAtLeast(0f) - size.width * 0.25f * back.floatValue
                         // Przestrzelenie sprężyny rozciąga panel w poziomie, jakby był z cieczy
                         scaleX = 1f + (p - 1f).coerceAtLeast(0f) * 0.5f
                         transformOrigin = TransformOrigin(0f, 0.5f)
@@ -218,6 +220,27 @@ fun GlassDrawer(
             }
         }
     }
+}
+
+/**
+ * Gest „wstecz” z podglądem: nakładka podąża za palcem (postęp 0..1), zamyka się dopiero po
+ * zatwierdzeniu gestu, a po anulowaniu sprężyście wraca na miejsce.
+ */
+@Composable
+private fun rememberPredictiveBack(enabled: Boolean, onBack: () -> Unit): MutableFloatState {
+    val progress = remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    val currentOnBack by rememberUpdatedState(onBack)
+    PredictiveBackHandler(enabled) { events ->
+        try {
+            events.collect { progress.floatValue = it.progress }
+            currentOnBack()
+        } catch (cancelled: CancellationException) {
+            scope.launch { animate(progress.floatValue, 0f) { value, _ -> progress.floatValue = value } }
+            throw cancelled
+        }
+    }
+    return progress
 }
 
 /** Postęp pokazania nakładki: 0 ukryta, 1 widoczna; sprężyna otwarcia może chwilowo przekroczyć 1. */

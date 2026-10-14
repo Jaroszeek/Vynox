@@ -53,3 +53,6 @@ enum class SponsorCategory(val apiKey: String, val defaultAction: SegmentAction)
     MUSIC_OFFTOPIC("music_offtopic", SegmentAction.SKIP),
     FILLER("filler", SegmentAction.IGNORE),
 }
+
+/** Język aplikacji; trzyma go system (LocaleManager), więc nie ma go w [AppSettings]. */
+enum class AppLanguage(val tag: String?) { SYSTEM(null), POLISH("pl"), ENGLISH("en") }

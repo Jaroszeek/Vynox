@@ -368,6 +368,7 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 | Kształty `io.github.kyant0:shapes` | 1.2.1 | narożniki o ciągłej krzywiźnie (zależność Backdrop używana bezpośrednio) | 2 |
 | `androidx.navigation3` (runtime, ui) | 1.2.0 | nawigacja (3.2) | 3 |
 | `androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.0 | ViewModel dla każdego wpisu back stacku | 3 |
+| `kotlinx-serialization-core` + plugin `kotlin.plugin.serialization` | 1.11.0 / 2.4.21 | serializowalne klucze nawigacji (stos przetrwa śmierć procesu) | 3 |
 | OkHttp | 5.5.0 | jeden klient HTTP dla wszystkiego | 4 |
 | `kotlinx-serialization-json` | 1.11.0 | JSON z InnerTube i SponsorBlock | 4 |
 | NewPipe Extractor (JitPack) | v0.26.5 | dane z YouTube bez konta | 4 |
