@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tło okna przed narysowaniem Compose, bez białego błysku przy starcie -->
+    <color name="vynox_background">#FF0A0A0C</color>
+</resources>

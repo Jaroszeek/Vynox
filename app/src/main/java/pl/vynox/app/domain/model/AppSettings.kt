@@ -1,0 +1,54 @@
+package pl.vynox.app.domain.model
+
+/** Wszystkie ustawienia z ekranu Ustawień (specyfikacja 5.9); wartości domyślne obowiązują po instalacji. */
+data class AppSettings(
+    val theme: AppTheme = AppTheme.DARK,
+    val customAccent: Int = DEFAULT_ACCENT,
+    val glassOpacity: Float = 0.6f,
+    val backgroundPlayback: Boolean = true,
+    val autoPip: Boolean = true,
+    val fullscreenOnRotate: Boolean = true,
+    val qualityWifi: VideoQuality = VideoQuality.AUTO,
+    val qualityMobile: VideoQuality = VideoQuality.AUTO,
+    val audioOnlyByDefault: Boolean = false,
+    val playbackSpeed: Float = 1f,
+    val subtitlesByDefault: Boolean = false,
+    /** Kod języka napisów, np. "pl"; pusty oznacza język aplikacji. */
+    val subtitleLanguage: String = "",
+    val resumePlayback: Boolean = true,
+    val autoplayNext: Boolean = true,
+    val sponsorBlockEnabled: Boolean = true,
+    val sponsorBlockActions: Map<SponsorCategory, SegmentAction> =
+        SponsorCategory.entries.associateWith { it.defaultAction },
+    val downloadWifiOnly: Boolean = true,
+    val downloadQuality: VideoQuality = VideoQuality.P720,
+    /** Odtwarzanie przez sesję konta, gdy anonimowe jest zablokowane; grozi blokadą konta, więc domyślnie wyłączone. */
+    val accountPlaybackFallback: Boolean = false,
+    val watchHistoryPaused: Boolean = false,
+) {
+    companion object {
+        const val DEFAULT_ACCENT = 0xFFE6E4DF.toInt()
+        val SPEED_RANGE = 0.25f..2f
+    }
+}
+
+enum class AppTheme { DARK, OLED, CUSTOM }
+
+/** Docelowa wysokość obrazu; [AUTO] dobiera jakość do rodzaju i szybkości połączenia. */
+enum class VideoQuality(val height: Int?) {
+    AUTO(null), P144(144), P240(240), P360(360), P480(480), P720(720), P1080(1080), P1440(1440), P2160(2160),
+}
+
+enum class SegmentAction { SKIP, SHOW_BUTTON, IGNORE }
+
+/** Kategorie SponsorBlock; [apiKey] to nazwa kategorii w API sponsor.ajay.app. */
+enum class SponsorCategory(val apiKey: String, val defaultAction: SegmentAction) {
+    SPONSOR("sponsor", SegmentAction.SKIP),
+    SELF_PROMO("selfpromo", SegmentAction.SHOW_BUTTON),
+    INTERACTION("interaction", SegmentAction.SHOW_BUTTON),
+    INTRO("intro", SegmentAction.SHOW_BUTTON),
+    OUTRO("outro", SegmentAction.SHOW_BUTTON),
+    PREVIEW("preview", SegmentAction.IGNORE),
+    MUSIC_OFFTOPIC("music_offtopic", SegmentAction.SKIP),
+    FILLER("filler", SegmentAction.IGNORE),
+}

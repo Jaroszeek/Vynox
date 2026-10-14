@@ -1,0 +1,4 @@
+# Skrypt dla Linuksa i macOS musi mieć LF, skrypty Windows CRLF
+/gradlew        text eol=lf
+*.bat           text eol=crlf
+*.jar           binary

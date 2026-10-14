@@ -1,0 +1,460 @@
+# Vynox — plan techniczny (Etap 0)
+
+Stan na **2026-10-14**. Wersje bibliotek sprawdzone w metadanych Maven Central / Google Maven, stan YouTube w kodzie źródłowym, zgłoszeniach i zapytaniach testowych z tego dnia. YouTube zmienia się co tydzień, więc przed każdym etapem sprawdzam aktualność ponownie.
+
+Status: **zaakceptowany 2026-10-14**. Decyzje są w sekcji 7.
+
+---
+
+## 1. Najważniejsze w skrócie
+
+- **Szablon z Android Studio się nie buduje:** `core-ktx 1.19.1` i `lifecycle 2.11.0` wymagają compileSdk 37, a projekt ma 36.1. Poprawka w Etapie 1: compileSdk i targetSdk **37** (Android 17 jest stabilny od 16.06.2026, platforma jest zainstalowana).
+- **Kotlin 2.2.10 → 2.4.21.** Backdrop, Haze i Coil są budowane Kotlinem 2.4, a kompilator 2.2 nie odczyta ich metadanych.
+- **Nawigacja: Navigation 3** (1.2.0, stabilna). Ekran filmu to globalna nakładka, nie wpis w back stacku.
+- **Największe ryzyko to anonimowe odtwarzanie.** NewPipe Extractor działa dla metadanych, wyszukiwania i kanałów. Odtwarzanie bywa jednak przerywane błędem 403 po ok. 60 s, bo YouTube wymusza PoToken (token atestacji z BotGuard). Na dziś nie ma stabilnego anonimowego rozwiązania, a trwałą drogą jest SABR + PoToken. Decyzja należy do Ciebie (pytanie 1).
+- **Anonimowa „Główna” w YouTube jest pusta** („Try searching to get started”). Bez konta składamy ją z filmów podobnych do ostatnio oglądanych, stron tematycznych NewPipe i nowości z lokalnych subskrypcji.
+- **Anonimowe Shorts działają** przez InnerTube (`reel/reel_watch_sequence`).
+- **Konto:** YouTube Data API v3 nie daje proponowanych ani Shorts, więc zostaje logowanie w WebView, ciasteczka szyfrowane kluczem z Keystore i InnerTube.
+- **Pobieranie:** user-initiated data transfer job (JobScheduler) z własnym downloaderem. Wideo i audio leżą w osobnych plikach i są odtwarzane razem.
+- **Szkło:** jeden silnik, Backdrop 2.0.1. Haze nie jest potrzebny.
+
+---
+
+## 2. Stan projektu z Android Studio
+
+| Element | Teraz | Docelowo (Etap 1) |
+|---|---|---|
+| AGP | 9.2.1 (wbudowany Kotlin) | 9.4.1 |
+| Gradle | 9.4.1 | 9.8.1 |
+| Kotlin (plugin compose) | 2.2.10 | 2.4.21 |
+| compileSdk / targetSdk / minSdk | 36.1 / 36 / 35 | 37 / 37 / 35 |
+| namespace, applicationId | `pl.vynox.app` | bez zmian |
+| Java (`compileOptions`) | 11 | 17 |
+| Compose BOM | 2026.02.01 | 2026.09.00 |
+| R8 w release | wyłączony (`optimization { enable = false }`) | włączony w Etapie 14 |
+| Reguły R8 | `src/main/keepRules/rules.keep` (nowy mechanizm AGP 9) | reguły NewPipe dodam w Etapie 4 |
+| Build | **nie przechodzi** (compileSdk) | naprawa w Etapie 1 |
+| Git | brak repozytorium | `git init` i pierwszy commit w Etapie 1, zgodnie z planem etapów |
+
+Środowisko: Gradle uruchamiam na JDK z Android Studio (JBR 21; systemowa Java to 25). W SDK są platformy 35, 36, 36.1 i 37.0 oraz build-tools do 37.0.0.
+
+---
+
+## 3. Decyzje techniczne
+
+### 3.1 Toolchain i SDK
+
+- **Kotlin 2.4.21 przy AGP 9:** AGP 9 ma wbudowany Kotlin 2.2.10. Nowszą wersję podpina się oficjalnie przez `buildscript { dependencies { classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21") } }` (opis w notach AGP 9.0). Nie dodajemy `kotlin-android` ani `kapt`, a flagi `android.builtInKotlin` i `android.newDsl` zostają domyślne.
+- **AGP 9.4.1 + Gradle 9.8.1** to najnowsze stabilne wersje. Kotlin 2.4.21 jest oficjalnie testowany z AGP do 9.3.1 i Gradle do 9.7.0. Jeśli build zgłosi problem albo ostrzeżenie, schodzę na parę AGP 9.3.3 + Gradle 9.7.0.
+- **KSP 2.3.12:** wersje KSP nie są już powiązane z wersją Kotlina, a wbudowany Kotlin jest obsługiwany od 2.3.1. **Hilt 2.60.1:** ≥ 2.60 jest wymagany dla Kotlina 2.4, a plugin od 2.59 wymaga AGP 9.
+- **targetSdk 37.** Dla nas istotne są trzy rzeczy:
+  1. Dźwięk w tle wymaga widocznej aktywności (PiP się liczy) albo usługi pierwszoplanowej uruchomionej, gdy aplikacja była widoczna. `MediaSessionService` z Media3 to spełnia. Testujemy przez `adb shell cmd audio set-enable-hardening throw`.
+  2. Na ekranach ≥ 600 dp system ignoruje blokadę orientacji. Na telefonie nic się nie zmienia.
+  3. Edge-to-edge i predictive back są obowiązkowe już od API 35/36, więc i tak je robimy.
+
+### 3.2 Nawigacja: Navigation 3
+
+Wybór: `androidx.navigation3` 1.2.0, stabilna od 11.2025.
+
+- **Back stack to zwykła lista kluczy (`NavKey`) w naszych rękach.** Otwieranie linków (ze schowka, z wyszukiwarki) to proste dodanie klucza. Trzy zakładki z osobnymi stosami robimy według oficjalnego przepisu „multiple back stacks”.
+- **Predictive back jest wbudowany**, z możliwością własnych animacji.
+- **Shared elements:** od wersji 1.1 `NavDisplay` przyjmuje `SharedTransitionScope`, co daje przejście miniatura → odtwarzacz.
+- **ViewModel na każdy wpis z Hilt:** dekoratory `rememberSaveableStateHolderNavEntryDecorator()` i `rememberViewModelStoreNavEntryDecorator()`. Argumenty przekazujemy przez assisted injection: `hiltViewModel<VM, VM.Factory>(creationCallback = { it.create(key) })`.
+- **Koszt:** nie ma zagnieżdżonych grafów (nie potrzebujemy ich), a argumenty idą przez assisted injection zamiast `SavedStateHandle`.
+- **Alternatywa:** Navigation Compose 2.10.2 (type-safe routes) jest dojrzała, ale opiera się na starszym modelu i nie daje nam nic potrzebnego, czego brakuje w Navigation 3. To Navigation 3 jest kierunkiem Google dla Compose.
+
+**Ekran filmu nie jest wpisem w back stacku.** To globalna nakładka nad `NavDisplay` z czterema stanami: ukryty, mini-player, pełny widok, pełny ekran. Odtwarzacz nie jest więc nigdy komponowany od nowa przy przejściach, a nawigacja pod spodem działa normalnie, jak w aplikacji YouTube. Gest „wstecz” na pełnym odtwarzaczu zwija go do mini-playera (predictive back).
+
+### 3.3 Dane z YouTube
+
+| Źródło | Do czego |
+|---|---|
+| **NewPipe Extractor** (anonimowo) | informacje o filmie, strumienie (na start, patrz 3.4), wyszukiwanie i podpowiedzi, kanały z zakładkami, playlisty, podobne filmy, strony tematyczne (kioski), RSS kanałów |
+| **Własny klient InnerTube** (OkHttp + kotlinx.serialization) | anonimowe Shorts, wszystkie feedy z konta (3.6) |
+
+UI widzi tylko interfejsy z `domain/repository`. Dwie implementacje będą miały `StreamResolver`, `HomeFeedSource`, `SubscriptionFeedSource` i `ShortsSource`. Wyszukiwanie, kanał i playlista na razie korzystają tylko z NewPipe.
+
+**NewPipe Extractor**
+- **Wersja:** v0.26.5 (15.08.2026), z JitPack jako `com.github.TeamNewPipe:NewPipeExtractor:v0.26.5`. Repo JitPack w `settings.gradle.kts`, ograniczone do grupy `com.github.TeamNewPipe`.
+  - Zależności przechodnie: nanojson (też z JitPack), jsoup, protobuf-javalite, Rhino.
+  - Gałąź `dev` jest 51 commitów do przodu i zawiera zmiany łamiące API. Bierzemy najnowszy release w chwili Etapu 4. Commit z `dev` tylko wtedy, gdy release nie naprawi czegoś krytycznego.
+- **Inicjalizacja:** `NewPipe.init(downloader, Localization, ContentCountry)`.
+  - Nasz `Downloader` na OkHttp implementuje jedną metodę `execute(Request): Response`. Odpowiedź HTTP 429 zamieniamy na `ReCaptchaException`, jak w NewPipe.
+  - Ekstraktor sam czasem ustawia `Cookie: SOCS=…`. Przy dokładaniu własnych ciasteczek trzeba je scalić, a nie nadpisać.
+- **PoTokenProvider w v0.26.5 nie jest potrzebny.** Ekstraktor w ogóle go nie wywołuje, a w `dev` `setPoTokenProvider` nic nie robi „do czasu wsparcia SABR”. PoToken będzie potrzebny dopiero przy własnym odtwarzaniu SABR/web (3.4).
+- **Desugaring:** przy minSdk 35 niepotrzebny (wymagany tylko poniżej API 33).
+- **Reguły R8** (do `keepRules` w Etapie 4, źródło: `app/proguard-rules.pro` z NewPipe):
+  ```
+  -keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
+  -keep class org.mozilla.javascript.* { *; }
+  -keep class org.mozilla.javascript.** { *; }
+  -keep class org.mozilla.javascript.engine.** { *; }
+  -keep class org.mozilla.classfile.ClassFileWriter
+  -dontwarn org.mozilla.javascript.JavaToJSONConverters
+  -dontwarn org.mozilla.javascript.tools.**
+  -keep class javax.script.** { *; }
+  -dontwarn javax.script.**
+  -keep class jdk.dynalink.** { *; }
+  -dontwarn jdk.dynalink.**
+  -keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
+  ```
+- **Licencja:** GPL-3.0, więc Vynox też musi być na GPL-3.0. Plik `LICENSE` dodam w Etapie 1, po Twojej zgodzie.
+
+**Źródła anonimowe**
+- **Główna.** Anonimowe zapytanie `FEwhat_to_watch` zwraca dziś pusty ekran („Try searching to get started”, sprawdzone zapytaniem 14.10.2026). Nie ma więc czego podpiąć i składamy ją sami:
+  1. **Podobne do ostatnio oglądanych:** `relatedItems` kilku ostatnich filmów z historii, przeplatane i bez duplikatów. To najbliższy odpowiednik „proponowanych”.
+  2. **Nowości z lokalnych subskrypcji** (RSS).
+  3. **Chipsy ze stron tematycznych NewPipe:**
+     - Na żywo (`live`)
+     - Muzyka (`trending_music`)
+     - Gry (`trending_gaming`)
+     - Podcasty (`trending_podcasts_episodes`)
+     - Filmy i seriale (`trending_movies_and_shows`)
+
+     Muzyka oraz Filmy i seriale pochodzą z YouTube Charts, które nie obejmują każdego kraju. Gdy dla danego kraju dostajemy `UnsupportedContentInCountryException`, chowamy chips. Stary kiosk „Trending” nie działa, bo YouTube usunął tę stronę w 07.2025.
+
+  Nowy użytkownik bez historii widzi na start „Na żywo” i strony tematyczne.
+- **Shorts:** anonimowa sekwencja z InnerTube. Najpierw `reel/reel_item_watch` (wejście `REEL_WATCH_INPUT_TYPE_SEEDLESS`), potem `reel/reel_watch_sequence` z tokenem kontynuacji. Test 14.10 zwrócił 12, a potem 18 filmów. Dostajemy same ID, więc metadane i strumienie dociągamy przez `StreamResolver`. Awaryjnie bierzemy zakładki Shorts subskrybowanych kanałów.
+- **Subskrypcje bez konta:** RSS kanałów (`feeds/videos.xml?channel_id=`), czyli 15 najnowszych filmów, szybko.
+  - RSS nie podaje czasu trwania ani oznaczenia Shorts. Shorts rozpoznajemy po linku `/shorts/`.
+  - Pełne zakładki kanału doczytujemy na żądanie.
+  - Zapytania z ograniczoną równoległością i cache.
+- **Wyszukiwanie:** filtry `all`, `videos`, `channels` i `playlists`. Są też filtry muzyczne, których nie używamy. Sortowania nie ma, a podpowiedzi daje `suggestionList`.
+- **Kanał:** zakładki `videos`, `shorts`, `livestreams` i `playlists`.
+
+### 3.4 Odtwarzanie strumieni: stan na 14.10.2026 (największe ryzyko)
+
+**Fakty**
+- **NewPipe Extractor v0.26.5** bierze strumienie z dwóch klientów InnerTube: ANDROID (manifest DASH) i VISIONOS (formaty adaptacyjne oraz HLS).
+  - Otwarty błąd [NewPipe#13824](https://github.com/TeamNewPipe/NewPipe/issues/13824): **HTTP 403 po ok. 60 s odtwarzania** („poToken enforcement on VISIONOS client”), bez poprawki.
+  - Problem pojawia się losowo, zależnie od sesji. Ponowna ekstrakcja często pomaga, i właśnie to robi otwarty PR NewPipe#13875.
+- **Przyczyna:** bez ważnego PoTokena YouTube daje ok. 60 s „okresu łaski”. Dla klientów Apple takiego tokena nie da się wygenerować.
+- **yt-dlp (wzorzec dla całej sceny):**
+  - 18.08 usunął klienta `android_vr` (403 na wszystkich formatach).
+  - Domyślnie używa `visionos` + `web`.
+  - W gałęzi master od 10.10 jest nowy `tv_samsung`: formaty https bez PoTokena, ale wymaga rozwiązywania podpisów JS. Ma dopiero kilka dni.
+- **Klienci web i mweb dostają coraz częściej tylko SABR.** To nowy protokół strumieniowania YouTube, w którym jakością steruje serwer, a odpowiedzi przychodzą w kontenerze UMP.
+  - Wymagają PoTokena z BotGuard (generowanego w WebView), związanego z `EVENT_ID` strony głównej.
+  - SABR mają już LibreTube (Media3, ok. 2,3 tys. linii, GPL-3.0), PipePipe, SmartTube i Grayjay.
+  - NewPipe Extractor nie ma nawet PR z SABR. Najpierw przepisują API strumieni.
+- **Transmisje na żywo:** HLS z VISIONOS działa. Poprawka przerywania po ok. 30 s jest jednak tylko w `dev`. Bez SABR transmisje są tylko w H.264 i w niższej jakości.
+- **Inne ograniczenia:**
+  - Filmy „dla dzieci” w v0.26.5 grają tylko w 360p.
+  - Ograniczenia wiekowego anonimowo praktycznie nie da się obejść.
+  - Jeśli odpowiedź playera zawiera reklamę przed filmem, adresy wideo zwracają 403, dopóki nie minie czas reklamy.
+- **Pobieranie danych z serwerów wideo:** w kawałkach ≤ 10 MB (parametr `range=`), inaczej YouTube dławi transfer.
+
+**Strategia (zależy od pytania 1, rekomendacja A)**
+- `StreamResolver` zwraca `StreamSet`: wideo, audio, HLS, napisy i czas ważności adresów. Odtwarzacz nie wie, skąd pochodzą. Resolverów może być kilka w kolejności awaryjnej, więc dołożenie SABR albo klienta TV później jest zmianą lokalną.
+- **Etapy 4–5:**
+  - implementacja na NewPipe Extractor,
+  - własny `DataSource` dla serwerów wideo (kawałki przez `range`),
+  - przy 403 ponowna ekstrakcja i wznowienie od bieżącej pozycji (1–2 próby). Użytkownik zobaczy tylko krótkie buforowanie.
+- **Etap 4:** na ekranie debug test trwałości strumienia: pobieramy fragment teraz i drugi po 70 s. Tak sprawdzimy, czy problem występuje na Twoim telefonie i w Twojej sieci.
+- **Jeśli problem zostanie mimo ponownej ekstrakcji: Etap 5b, SABR + PoToken.** Zakres to port rozwiązania LibreTube na Media3 oraz PoToken z WebView/BotGuard z `EVENT_ID`, jak w PipePipe. Oba projekty są na GPL-3.0, więc licencyjnie to zgodne. Szacunek: 4–8 tygodni plus stałe utrzymanie.
+
+### 3.5 Odtwarzacz, tło, PiP
+
+- **Architektura:** `PlaybackService : MediaSessionService` z jednym `ExoPlayer`. UI łączy się przez `MediaController` (`PlayerConnection`). Media3 1.11 wprowadził zmianę łamiącą: gettery `MediaSession` wolno wywoływać tylko z wątku aplikacji.
+- **Wideo na `SurfaceView`** (domyślnie w `PlayerSurface` z `media3-ui-compose`). Zalety: HDR, mniejsze zużycie baterii, płynny PiP.
+  - Konsekwencja: żadna biblioteka szkła (Backdrop ani Haze) nie rozmyje obrazu z `SurfaceView`.
+  - Kontrolki nad wideo są więc „szkłem bez próbkowania”: półprzezroczyste wypełnienie, gradient, świecąca krawędź i refleks.
+  - Rozmycie samego wideo wymagałoby `TextureView`, czyli rezygnacji z HDR i wyższego kosztu przy 4K.
+- **Kontrolki:** `media3-ui-compose` daje `PlayerSurface`, `ContentFrame` i obiekty stanu (`rememberPlayPauseButtonState`, `rememberProgressStateWithTickInterval` i inne). Używamy ich pod własnymi szklanymi kontrolkami, a `ui-compose-material3` jest zbędne.
+- **Dźwięk:** audio focus przez `setAudioAttributes(…, handleAudioFocus = true)`, pauza po odłączeniu słuchawek przez `setHandleAudioBecomingNoisy(true)`.
+- **Odtwarzanie w tle:**
+  - **Włączone:** domyślne zachowanie Media3, czyli usługa typu `mediaPlayback`, powiadomienie i sterowanie z ekranu blokady.
+  - **Wyłączone:**
+    - w `onStop()` aktywności pauzujemy, chyba że trwa zmiana konfiguracji albo PiP (wejście w PiP wywołuje tylko `onPause`),
+    - `onTaskRemoved` wywołuje `pauseAllPlayersAndStopSelf()`,
+    - bez powiadomienia.
+  - **Zmiana przełącznika** działa od razu, bo obserwujemy DataStore.
+  - **Manifest:** `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` i usługa z `foregroundServiceType="mediaPlayback"`. Powiadomienie MediaSession nie wymaga `POST_NOTIFICATIONS`.
+- **PiP:** własna implementacja w Compose, bo biblioteka `core-pip` jest w alfie.
+  - Manifest: `supportsPictureInPicture` oraz `configChanges="orientation|screenLayout|screenSize|smallestScreenSize"`, żeby aktywność się nie restartowała.
+  - Automatyczne wejście: `setAutoEnterEnabled(odtwarza && ustawienie)`.
+  - Płynne wejście: `sourceRectHint` z pozycji wideo.
+  - Proporcje przycięte do zakresu 1:2,39–2,39:1. Wartość spoza zakresu crashuje aplikację.
+  - Akcje −15 s, odtwórz/pauza i +15 s jako `RemoteAction`, obsługiwane przez niewyeksportowany `BroadcastReceiver`.
+- **Schowek:** odczyt wyłącznie po dotknięciu przycisku (`LocalClipboard`), gdy aplikacja jest na pierwszym planie. To zgodne z ograniczeniami od Androida 10. Android 12+ sam pokaże systemowy komunikat o wklejeniu ze schowka.
+
+### 3.6 Konto Google (5.6): proponowane podejście
+
+**Dlaczego nie oficjalne API:** potwierdzone, że YouTube Data API v3 nie udostępnia proponowanych ze strony głównej. Parametr `home` w `activities.list` jest wycofany i od 2016 zwraca treści jak dla niezalogowanego. Feedu Shorts nie ma wcale. Do tego Google zabrania OAuth we wbudowanych przeglądarkach, a limit 10 000 jednostek dziennie jest wspólny dla wszystkich użytkowników projektu. Zostaje WebView, ciasteczka i InnerTube. Tak robią Metrolist, Echo Music, SimpMusic, Grayjay i PipePipe.
+
+**Przebieg**
+1. **Strona logowania.** WebView ładuje stronę logowania Google z przekierowaniem na `youtube.com/channel_switcher`, jak w Grayjay. Użytkownik sam wybiera kanał na stronie YouTube, także kanał marki.
+2. **User-Agent:** domyślny z WebView, ale bez znacznika `; wv`, bo Google potrafi blokować logowanie we wbudowanych przeglądarkach.
+3. **Zero JavaScriptu z naszej strony:** bez mostka JS i bez wstrzykiwania skryptów. Hasło i strona Google pozostają poza zasięgiem kodu aplikacji.
+4. **Wykrycie końca logowania:** host `*.youtube.com` (poza `/channel_switcher`), a w ciasteczkach są `SAPISID` (lub `__Secure-3PAPISID`) i `LOGIN_INFO`.
+5. **Zapis sesji:**
+   - ciasteczka youtube.com szyfrujemy AES-256-GCM kluczem z Android Keystore, bez `EncryptedSharedPreferences`,
+   - zaraz potem `CookieManager.removeAllCookies()`, `WebStorage.deleteAllData()` i `destroy()`,
+   - jedyną kopią sesji zostaje zaszyfrowany plik.
+6. **Konfiguracja sesji:** jedno pobranie strony youtube.com przez OkHttp. Z niej odczytujemy `VISITOR_DATA`, `DATASYNC_ID`, `SESSION_INDEX`, `DELEGATED_SESSION_ID` i `INNERTUBE_CLIENT_VERSION`.
+7. **Uwierzytelnianie zapytań:** interceptor OkHttp dodaje nagłówki tylko dla hostów YouTube i Google (biała lista):
+   - `Cookie`,
+   - `Authorization` (SAPISIDHASH w aktualnym, trzyczęściowym formacie z yt-dlp),
+   - `X-Origin`, `X-Goog-AuthUser`, `X-Goog-PageId`, `X-Goog-Visitor-Id`, `X-YouTube-Client-Name/Version`.
+8. **Feedy** (POST `youtubei/v1/browse`):
+   - `FEwhat_to_watch` – Główna,
+   - `FEsubscriptions` – Subskrypcje,
+   - `FEchannels` – lista subskrybowanych kanałów,
+   - Shorts przez `reel/*` z sesją.
+
+   Kolejne strony pobieramy tokenami kontynuacji. Parser musi znosić mieszankę formatów: `richItemRenderer`, `videoRenderer`, nowe `lockupViewModel` i `shortsLockupViewModel`.
+9. **Wygaśnięcie sesji:** jeśli odpowiedź na zapytanie z sesją ma `loggedOut = true`, czyścimy sesję, wracamy do źródeł anonimowych i proponujemy ponowne logowanie. Nieudokumentowaną rotację ciasteczek (`RotateCookies`) dodamy tylko wtedy, gdy sesje okażą się krótkie.
+10. **Wylogowanie:** usuwamy zaszyfrowaną sesję i klucz, czyścimy ciasteczka i dane WebView.
+
+**Odtwarzanie przez sesję konta (pytanie ze specyfikacji):** technicznie możliwe. Pomaga przy „potwierdź, że nie jesteś botem” i przy ograniczeniu wiekowym, ale tylko dla konta zweryfikowanego wiekowo (w UE weryfikacja jest wymagana). Ograniczenia:
+- klienci android i ios nie przyjmują ciasteczek,
+- web wymaga PoTokena i SABR,
+- wiki yt-dlp wprost ostrzega przed ryzykiem blokady konta.
+
+Propozycja: domyślnie zawsze anonimowo, a sesja konta tylko awaryjnie i tylko za Twoją zgodą (pytanie 4).
+
+**Ryzyka:** to łamie regulamin YouTube. Google może zablokować logowanie w WebView albo samo konto. Odpowiedzi dla zalogowanego nie były testowane, bo w researchu nie było konta testowego. Przed Etapem 12 ponownie sprawdzę stan i pokażę Ci finalną wersję.
+
+### 3.7 Pobieranie (5.8)
+
+Decyzja: **user-initiated data transfer job (UIDT)**, czyli platformowy `JobScheduler` (API 34+), z własnym prostym downloaderem na OkHttp. Wideo i audio jako osobne pliki, odtwarzane razem.
+
+**Dlaczego nie inne mechanizmy**
+- **Media3 `DownloadService`:**
+  - działa jako usługa typu `dataSync`, która od Androida 15 ma limit 6 h na dobę,
+  - na API 31+ przy niespełnionym wymaganiu (np. „tylko Wi-Fi”) usługa czeka na pierwszym planie i przepala ten limit,
+  - klucze cache powstają z wygasających adresów.
+- **WorkManager 2.12:** nie obsługuje UIDT. Długie zadania są tam usługami pierwszoplanowymi, więc obowiązuje ten sam limit 6 h.
+- **UIDT:**
+  - nie podlega limitom zadań,
+  - „tylko Wi-Fi” to systemowy warunek sieci `NOT_METERED`,
+  - powiadomienie ustawiamy przez `setNotification`,
+  - system sam wznawia zadanie po zatrzymaniu.
+
+**Jak to zadziała**
+- **Kolejka:** w Room, jedno zadanie przerabia ją po kolei.
+- **Transfer:** zapytania `range` w kawałkach, jak w NewPipe i LibreTube, wznawiane od zapisanego offsetu. Gdy adres wygaśnie (403), robimy ponowną ekstrakcję i bierzemy ten sam `itag`.
+- **Pauza:** zapisujemy offset i wołamy `jobFinished`.
+- **Wznowienie:** ponowne zaplanowanie zadania. UIDT można planować tylko przy widocznej aplikacji, więc „Wznów” w powiadomieniu otwiera aplikację.
+- **Anulowanie:** usunięcie zadania i niepełnych plików.
+- **Odtwarzanie offline:** `MergingMediaSource` z dwóch lokalnych plików, w tym samym odtwarzaczu i ze wznawianiem.
+- **Miejsce i rozmiar:** pliki w pamięci aplikacji, rozmiar szacowany z `contentLength` strumieni.
+
+**Osobno czy w jednym MP4:** osobno.
+- Nie trzeba żadnej obróbki po pobraniu.
+- Nie potrzeba chwilowo dwa razy więcej miejsca.
+- Każdy plik wznawia się niezależnie.
+
+Eksportu do folderu telefonu nie będzie (decyzja 3), więc niczego nie łączymy. Gdyby kiedyś był potrzebny: Media3 Transformer w trybie transmux, bez ponownego kodowania (systemowy `MediaMuxer` nie obsługuje Opus w MP4).
+
+**Uprawnienia:**
+- `RUN_USER_INITIATED_JOBS`
+- `ACCESS_NETWORK_STATE`
+- `RECEIVE_BOOT_COMPLETED` (zadania przetrwają restart telefonu)
+- `POST_NOTIFICATIONS` (pytamy przy pierwszym pobieraniu)
+
+`JobService` jest chroniony uprawnieniem `BIND_JOB_SERVICE`.
+
+**Ryzyko:** jeśli YouTube wymusi SABR dla wszystkich klientów, pobieranie zwykłych adresów przestanie działać. Wtedy pobieranie przejdzie na tę samą warstwę SABR co odtwarzacz.
+
+### 3.8 Efekt szkła
+
+- **Silnik: Backdrop 2.0.1** (Kyant, Apache-2.0).
+  - API: `rememberLayerBackdrop()` i `Modifier.layerBackdrop()` na treści pod spodem, a na elemencie szklanym `Modifier.drawBackdrop(backdrop, shape, effects = { vibrancy(); blur(…); lens(…) }, highlight, shadow, innerShadow)`.
+  - Rozmycie działa od API 31, refrakcja (`lens`, shadery AGSL) od API 33. Przy minSdk 35 mamy wszystko.
+- **Haze 2.0.1 świadomie pomijam.** Backdrop robi też samo rozmycie, a druga biblioteka oznacza drugi mechanizm próbkowania tła i podwójny koszt nagrywania warstwy. Wrócę do Haze tylko wtedy, gdy pomiary w Etapie 2 wykażą problem.
+- **Architektura:**
+  - Jedna warstwa próbkowania (`layerBackdrop`) na treści, czyli na `NavDisplay`.
+  - Paski, mini-player, menu boczne i arkusze leżą poza nią, bo szkło wewnątrz własnego źródła crashuje (Backdrop #100).
+  - Karty w listach są półprzezroczyste, bez rozmycia (Backdrop #41: przycinanie w przewijanych listach).
+  - Refrakcja tylko na dolnym pasku, mini-playerze i głównych przyciskach.
+  - `lens` wymaga kształtu `CornerBasedShape`, więc używamy `RoundedCornerShape`.
+  - Menu i dialogi robimy jako własne nakładki zamiast `Popup` (Backdrop #91: zła pozycja w Popup).
+- **Parametry startowe** (z Echo Music):
+  - nasycenie 1,5,
+  - rozmycie 8 dp,
+  - lens 24/24 dp,
+  - zabarwienie 40%,
+  - refleks 0,5 dp,
+  - cień 24 dp.
+
+  Przy rozmyciu ≥ 8 dp opłaca się nagrywać tło w zmniejszonej rozdzielczości (Echo używa 0,33×). Sprawdzę, czy Backdrop 2.0.1 ma to wbudowane.
+- **`GlassSurface` ukrywa silnik.** Wymiana na Haze albo zwykłą półprzezroczystość to zmiana w jednym miejscu.
+
+### 3.9 Dolny pasek: analiza Echo Music (`..\_ref\Echo-Music`, commit 51d6496)
+
+**Styl Echo**
+- **Kształt:**
+  - pływająca pigułka (M3 Expressive `HorizontalFloatingToolbar`, `RoundedCornerShape(50%)`) o szerokości do 480 dp, slot 72 dp,
+  - marginesy 16 dp po bokach, od dołu inset paska systemowego + 12 dp,
+  - obrys 1 dp w kolorze `outline` (30%).
+
+  Ekrany rysują się pod paskiem, żeby szkło miało co załamywać. Listy dostają dolny padding.
+- **Szkło:**
+  - Domyślnie wyłączone (to opcja w ustawieniach).
+  - Silnikiem jest skopiowana i poprawiona biblioteka Kyant Backdrop 2.0.0, bo oficjalna wersja crashowała u nich z alfą Material3.
+  - Przepis: nasycenie ×1,5 → rozmycie 8 dp → lens 24/24 dp z głębią i aberracją chromatyczną → zabarwienie 40%. Do tego refleks 0,5 dp (biały 50%) i cień 24 dp.
+  - Próbkowana jest tylko warstwa z NavHost.
+- **Wskaźnik zaznaczenia:** pigułka (`onSurface` 15%, zaokrąglenie 24 dp), która przesuwa się i zmienia szerokość na sprężynie (`NoBouncy`, `StiffnessMediumLow`). Zaznaczony element jest szerszy, bo pokazuje etykietę. **Efektu kropli nie ma.**
+- **Animacje:**
+  - zaznaczona ikona skaluje się do 1,12 (sprężyna bouncy), wciśnięta do 0,91,
+  - ikona konturowa płynnie przechodzi w wypełnioną,
+  - etykieta wysuwa się tylko przy zaznaczonym elemencie,
+  - ponowne dotknięcie aktywnej zakładki przewija do góry.
+
+  Domyślny pasek nie chowa się przy przewijaniu, tylko zależnie od ekranu. Alternatywny pasek w stylu iOS zwija się po 50 dp przewinięcia.
+- **Mini-player:** szklana pigułka 64 dp (do 340 dp szerokości), 8 dp nad paskiem. Rozwijanie podąża za palcem (mini płynnie przechodzi w pełny widok), a pasek zjeżdża w dół proporcjonalnie.
+- **Czego nie przenosimy:** animacji wskaźnika przez `offset(Dp)` (rekompozycja w każdej klatce) i logów wewnątrz kompozycji.
+- **Licencja:** GPL-3.0 (kod pochodzi z Metrolist), zgodna z Vynox. Zgodnie ze specyfikacją i tak piszemy własny kod, a Backdrop bierzemy z oryginalnego repozytorium.
+
+**Adaptacja dla Vynox**
+1. **Pigułka:** ok. 64 dp wysokości, do ok. 320 dp szerokości, wyśrodkowana, marginesy 16 dp, od dołu inset + 12 dp. Pełne szkło z refrakcją, bo to element główny. Zamiast szarego obrysu cienka świecąca krawędź w kolorze akcentu, mocniejsza u góry.
+2. **Sloty:** trzy równe – Subskrypcje | **Główna** | Shorts. Główna jest wyróżniona na stałe (większa ikona i lekka poświata akcentu), także gdy nie jest wybrana.
+3. **Wskaźnik-kropla, czyli nowość względem Echo:**
+   - lewa i prawa krawędź mają osobne sprężyny: prowadząca jest sztywna, ciągnięta miękka,
+   - w ruchu wskaźnik wydłuża się w kierunku ruchu, a na końcu wraca do kształtu z lekkim przestrzeleniem,
+   - podczas rozciągania lekko spłaszcza się w pionie,
+   - rysujemy go w fazie rysowania (`drawBehind`), bez rekompozycji w każdej klatce.
+4. **Ikony:** konturowa przechodzi w wypełnioną, skala 1,12 przy wyborze i 0,91 przy wciśnięciu, haptyka przy zmianie. Ponowne dotknięcie aktywnej zakładki przewija do góry.
+5. **Chowanie przy przewijaniu** (tego Echo nie ma): sumujemy przewinięcie przez nested scroll z progiem ok. 50 dp, animacja na sprężynie bez odbicia. Pasek wraca przy przewijaniu w górę i przy zmianie zakładki. Na Shorts się nie chowa, bo pager generowałby fałszywe przewinięcia.
+6. **Mini-player:** zadokowany 8 dp nad paskiem, w tej samej szklanej stylistyce. Gdy pasek się chowa, mini-player zjeżdża na jego miejsce.
+7. **Wyłączone animacje systemowe:** sprężyny zastępujemy natychmiastową zmianą.
+
+### 3.10 Dane lokalne
+
+- **Room:** wersję wybierasz w pytaniu 2 (rekomendacja: Room 3.0.3). Schemat eksportowany do repozytorium (`schemas/`), wersja 1 od Etapu 1, migracje pokryte testami.
+- **DataStore Preferences:** wszystkie ustawienia z 5.9.
+- **Sesja konta:** osobny zaszyfrowany plik, nigdy jawnie w DataStore.
+
+### 3.11 Pozostałe ustalenia
+
+- **Język aplikacji:**
+  - platformowy `LocaleManager` (API 33+, bez AppCompat),
+  - `locales_config` generowany przez AGP,
+  - `configChanges="locale|layoutDirection"`, żeby język zmieniał się bez restartu aktywności i bez przerywania odtwarzania.
+- **Ekran startowy:** platformowe API `SplashScreen` (od API 31). Biblioteka `core-splashscreen` jest przy minSdk 35 zbędna.
+- **Ikony:** Material Symbols Rounded jako wektorowe `drawable` z fonts.google.com, w wersjach konturowej i wypełnionej. `material-icons-extended` nie jest już utrzymywane.
+- **Sieć:** jeden `OkHttpClient` dla NewPipe, InnerTube, SponsorBlock, Coil i pobierania. Interceptor konta działa tylko dla domen YouTube i Google.
+- **Kraj i język treści w NewPipe:** region z ustawień systemu, język z ustawień aplikacji.
+- **Błędy:** wspólny typ wyniku z rodzajami:
+  - brak internetu,
+  - film niedostępny lub prywatny,
+  - ograniczenie wiekowe,
+  - „potwierdź, że nie jesteś botem” (z propozycją logowania),
+  - inne.
+- **SponsorBlock:** `GET https://sponsor.ajay.app/api/skipSegments/<prefiks SHA-256 ID filmu>` (Etap 10).
+
+---
+
+## 4. Biblioteki i wersje
+
+Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki sprawdzam je ponownie. Wszystkie trafią do `gradle/libs.versions.toml`.
+
+| Biblioteka | Wersja | Po co | Etap |
+|---|---|---|---|
+| Kotlin Gradle Plugin + `plugin.compose` + `plugin.serialization` | 2.4.21 | Backdrop i Coil wymagają metadanych Kotlina 2.4; serialization do JSON | 1 |
+| KSP | 2.3.12 | generowanie kodu Hilt i Room bez kapt | 1 |
+| Compose BOM | 2026.09.00 (Compose 1.12.1, Material3 1.4.0) | spójne wersje Compose | 1 |
+| `androidx.activity:activity-compose` | 1.13.0 | już w projekcie | 1 |
+| `androidx.core:core-ktx` | 1.19.1 | już w projekcie | 1 |
+| `androidx.lifecycle` (runtime-compose, viewmodel-compose) | 2.11.0 | `collectAsStateWithLifecycle` i ViewModel | 1 |
+| Hilt (`hilt-android`, `hilt-compiler`, plugin) | 2.60.1 | DI wymagane przez specyfikację; ≥ 2.60 dla Kotlina 2.4 | 1 |
+| `androidx.hilt:hilt-lifecycle-viewmodel-compose` | 1.4.0 | `hiltViewModel()` w Compose (`hilt-navigation-compose` jest wycofane) | 1 |
+| `androidx.datastore:datastore-preferences` | 1.2.1 | ustawienia | 1 |
+| Room 3 (`androidx.room3`: runtime, compiler, plugin) + sterownik z `androidx.sqlite` | 3.0.3 | baza lokalna; wybór sterownika i weryfikacja API w Etapie 1 (pytanie 2) | 1 |
+| `kotlinx-coroutines-android` / `kotlinx-coroutines-test` | 1.11.0 | korutyny i ich testy | 1 |
+| JUnit | 4.13.2 | testy jednostkowe | 1 |
+| Backdrop `io.github.kyant0:backdrop` | 2.0.1 | rozmycie i refrakcja szkła | 2 |
+| `androidx.navigation3` (runtime, ui) | 1.2.0 | nawigacja (3.2) | 3 |
+| `androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.0 | ViewModel dla każdego wpisu back stacku | 3 |
+| OkHttp | 5.5.0 | jeden klient HTTP dla wszystkiego | 4 |
+| `kotlinx-serialization-json` | 1.11.0 | JSON z InnerTube i SponsorBlock | 4 |
+| NewPipe Extractor (JitPack) | v0.26.5 | dane z YouTube bez konta | 4 |
+| Media3 (`exoplayer`, `exoplayer-dash`, `exoplayer-hls`, `session`, `ui-compose`) | 1.11.1 | odtwarzacz, sesja multimedialna, wideo w Compose | 5 |
+| Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.6.3 | miniatury i avatary na wspólnym OkHttp | 7 |
+| *warunkowo:* `androidx.webkit` | 1.17.1 | tylko jeśli WebView (logowanie, PoToken) będzie wymagał funkcji spoza platformy | 5b / 12 |
+
+**Czego nie dodajemy:**
+- **Haze:** Backdrop wystarcza (3.8).
+- **WorkManager:** nie obsługuje UIDT.
+- **Navigation Compose:** wybraliśmy Navigation 3.
+- **`core-splashscreen`:** wystarcza API platformy.
+- **`material-icons-extended`:** nieutrzymywane.
+- **`desugar_jdk_libs`:** zbędne przy minSdk 35.
+- **`security-crypto`:** wycofane, używamy Keystore bezpośrednio.
+- **`media3-ui-compose-material3`:** mamy własne kontrolki.
+- **Firebase, Play Services, analityka:** zakazane w specyfikacji.
+- **Testowe zależności instrumentacyjne z szablonu** (espresso, `androidx.test.ext:junit`, `ui-test-junit4`) oraz przykładowe testy: usuwam w Etapie 1, bo specyfikacja przewiduje testy JUnit i coroutines-test.
+
+---
+
+## 5. Ryzyka
+
+| # | Ryzyko | Wpływ | Szansa | Co robimy |
+|---|---|---|---|---|
+| 1 | Anonimowe strumienie: 403 po ok. 60 s, przejście YouTube na SABR, transmisje na żywo przerywane w v0.26.5 | wysoki | wysoka | `StreamResolver`, ponowna ekstrakcja przy 403, test w Etapie 4, warunkowy Etap 5b (SABR + PoToken) |
+| 2 | YouTube zmienia formaty odpowiedzi (np. `lockupViewModel`) i psuje parsowanie | średni | stała | NewPipe aktualizuje społeczność; własny parser InnerTube toleruje braki i ma testy na zapisanych odpowiedziach |
+| 3 | Logowanie w WebView: blokada logowania przez Google, ryzyko blokady konta, wygasanie ciasteczek, nieprzetestowane odpowiedzi dla zalogowanego | wysoki dla funkcji konta | średnia | konto opcjonalne, wykrywanie wylogowania, ostrzeżenie na ekranie logowania, aplikacja działa w pełni bez konta |
+| 4 | Bez konta nie ma prawdziwych „proponowanych”; kioski z YouTube Charts nie działają w każdym kraju | średni | pewna | mieszanka: podobne do oglądanych + kioski + subskrypcje; niedostępne chipsy ukrywamy |
+| 5 | Backdrop: jeden autor, znane błędy (#100, #41, #91), wydajność | średni | średnia | Backdrop używany tylko w `GlassSurface`, karty bez rozmycia, pomiar w Etapie 2; plan B to Haze lub sama półprzezroczystość |
+| 6 | Pobieranie: UIDT tylko przy widocznej aplikacji, różnice między producentami, SABR może zablokować zwykłe adresy | średni | średnia | „Wznów” otwiera aplikację, kawałki `range`, ponowna ekstrakcja; w razie potrzeby pobieranie przez SABR |
+| 7 | Nowy toolchain: Kotlin 2.4 + wbudowany Kotlin w AGP 9 + KSP + Hilt + Room (znany błąd KSP #3053 z `@Parcelize` w encjach Room) | niski | średnia | weryfikacja buildem w Etapie 1, bez `@Parcelize` w encjach, awaryjnie AGP 9.3.3 |
+| 8 | targetSdk 37: utwardzenie dźwięku w tle, orientacja na dużych ekranach | niski | niska | Media3 to obsługuje; test przez `set-enable-hardening throw` |
+| 9 | Prawo: regulamin YouTube (blokowanie reklam, automatyczny dostęp) i obowiązki GPL-3.0 | — | pewna | dystrybucja tylko poza Google Play, kod na GPL-3.0, bez nazwy i logo YouTube w brandingu |
+
+---
+
+## 6. Proponowane zmiany w planie etapów
+
+- **Etap 1:**
+  - naprawa buildu (compileSdk/targetSdk 37),
+  - Kotlin 2.4.21 przez `buildscript`, Java 17,
+  - usunięcie przykładowych testów z szablonu.
+- **Etap 4:**
+  - repozytorium JitPack (razem z NewPipe Extractor),
+  - test trwałości strumienia (70 s) na ekranie debug,
+  - reguły R8 dla NewPipe.
+- **Etap 5b (warunkowy, tylko jeśli test z Etapu 4 wykaże problem):** SABR + PoToken.
+- **Etap 8:** anonimowy klient InnerTube dla Shorts, czyli pierwsza część `data/innertube`, jeszcze przed kontem.
+- **Etap 12:** przed implementacją ponowna weryfikacja podejścia (3.6), bo YouTube szybko zmienia API.
+- **Etap 14:** włączenie R8 (`optimization { enable = true }`) i sprawdzenie reguł.
+
+---
+
+## 7. Pytania do Ciebie
+
+**Blokujące (odpowiedz przed Etapem 4, reszta planu od nich nie zależy):**
+
+1. **Strategia odtwarzania (3.4):**
+   - **A (rekomenduję):** Etapy 4–5 na strumieniach z NewPipe Extractor z automatyczną ponowną ekstrakcją przy 403. W Etapie 4 zmierzymy problem na Twoim telefonie i dopiero wtedy ewentualnie dołożymy Etap 5b (SABR + PoToken, port z LibreTube/PipePipe). Najtańszy start, a o dużej pracy decydujemy na podstawie pomiaru, nie przypuszczeń.
+   - **B:** od razu SABR + PoToken w Etapie 5. Najtrwalsze, ale Etap 5 urośnie o kilka tygodni, a kod trzeba będzie utrzymywać razem ze zmianami YouTube.
+   - **C:** własny resolver na kliencie TV (`tv_samsung`) z rozwiązywaniem podpisów JS w WebView. Dziś działa bez PoTokena, ale yt-dlp włączył go 4 dni temu i może zniknąć w każdej chwili.
+2. **Room (Etap 1):**
+   - **Room 3.0.3 (rekomenduję):** najnowsza stabilna, tylko KSP i korutyny, czyli tak jak i tak pracujemy, zgodny z Kotlinem 2.4. Wady: nowy pakiet `androidx.room3`, wymagany sterownik SQLite i mniej przykładów w sieci.
+   - **Room 2.8.5:** dojrzały i dobrze opisany, ale jego procesor może nie czytać metadanych Kotlina 2.4. To niepotwierdzone, sprawdziłbym buildem.
+
+**Na później (nie blokują):**
+
+3. Etap 11: eksport pobranych filmów do folderu „Pobrane” w telefonie? Wtedy łączymy wideo i audio w jeden MP4.
+4. Etap 12: odtwarzanie przez sesję konta jako tryb awaryjny (ryzyko blokady konta). Proponuję przełącznik domyślnie wyłączony.
+5. Etap 12: czy „Subskrybuj” po zalogowaniu ma działać na koncie YouTube, czy tylko lokalnie?
+
+**Decyzje (2026-10-14):**
+1. **A:** NewPipe Extractor z ponowną ekstrakcją przy 403, test trwałości w Etapie 4, Etap 5b tylko w razie potrzeby.
+2. **Room 3.0.3.**
+3. **Bez eksportu do folderu telefonu.** Pobrane filmy żyją tylko w aplikacji (osobny ekran „Pobrane”), wideo i audio w osobnych plikach, bez łączenia w MP4.
+4. **Odtwarzanie przez sesję konta:** przełącznik w ustawieniach konta, domyślnie wyłączony.
+5. **„Subskrybuj” po zalogowaniu** działa na koncie YouTube i jednocześnie na lokalnej liście.
+6. **Język aplikacji** jest przechowywany w systemowym `LocaleManager`, a nie w DataStore. To świadome odstępstwo od reguły z 5.9, zaakceptowane w Etapie 1: system jest jedynym źródłem prawdy, a język można zmienić także w ustawieniach Androida.
+
+---
+
+## 8. Źródła (wybór)
+
+- NewPipe Extractor: [releases](https://github.com/TeamNewPipe/NewPipeExtractor/releases), [PoTokenProvider (v0.26.5)](https://github.com/TeamNewPipe/NewPipeExtractor/blob/v0.26.5/extractor/src/main/java/org/schabi/newpipe/extractor/services/youtube/PoTokenProvider.java), [YoutubeService – kioski](https://github.com/TeamNewPipe/NewPipeExtractor/blob/v0.26.5/extractor/src/main/java/org/schabi/newpipe/extractor/services/youtube/YoutubeService.java), [reguły R8 NewPipe](https://github.com/TeamNewPipe/NewPipe/blob/dev/app/proguard-rules.pro), [NewPipe#13824](https://github.com/TeamNewPipe/NewPipe/issues/13824), [NewPipeExtractor#858 (przebudowa API strumieni)](https://github.com/TeamNewPipe/NewPipeExtractor/issues/858)
+- yt-dlp: [PO Token Guide](https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide), [Extractors (ciasteczka, ryzyko blokady)](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies), [klienci w `_base.py`](https://github.com/yt-dlp/yt-dlp/blob/2026.08.19/yt_dlp/extractor/youtube/_base.py)
+- SABR: [LibreTube – player](https://github.com/libre-tube/LibreTube/tree/master/app/src/main/java/com/github/libretube/player), [PipePipeClient PR #86 (EVENT_ID)](https://github.com/InfinityLoop1308/PipePipeClient/pull/86), [LuanRT/googlevideo](https://github.com/LuanRT/googlevideo)
+- Konto i InnerTube: [activities.list](https://developers.google.com/youtube/v3/docs/activities/list), [polityka OAuth (wbudowane przeglądarki)](https://developers.google.com/identity/protocols/oauth2/policies), [YouTube.js Actions](https://github.com/LuanRT/YouTube.js/blob/bad89d2657e88f907011655f199fba9fb615c339/src/core/Actions.ts), [Grayjay – konfiguracja logowania](https://github.com/futo-org/grayjay-plugin-youtube/blob/447cf876d50909546a3f77fbb2b908df26bdc1ea/YoutubeConfig.json), [Metrolist LoginScreen](https://github.com/MetrolistGroup/Metrolist/blob/76fa5a78b5110674442884b6f21c0cef51cdb782/app/src/main/kotlin/com/metrolist/music/ui/screens/LoginScreen.kt)
+- Android: [UIDT](https://developer.android.com/develop/background-work/background-tasks/uidt), [limity usług pierwszoplanowych](https://developer.android.com/develop/background-work/services/fgs/timeout), [Media3 – odtwarzanie w tle](https://developer.android.com/media/media3/session/background-playback), [PiP w Compose](https://developer.android.com/develop/ui/compose/system/pip-setup), [zmiany w Androidzie 17](https://developer.android.com/about/versions/17/behavior-changes-17), [dźwięk w tle w Androidzie 17](https://developer.android.com/about/versions/17/changes/bg-audio)
+- Build i biblioteki: [AGP 9.0 – nowszy Kotlin](https://developer.android.com/build/releases/agp-9-0-0-release-notes), [wbudowany Kotlin](https://developer.android.com/build/migrate-to-built-in-kotlin), [Navigation 3](https://developer.android.com/jetpack/androidx/releases/navigation3), [przepis „multiple back stacks”](https://developer.android.com/guide/navigation/navigation-3/recipes/multiple-backstacks), [Media3](https://developer.android.com/jetpack/androidx/releases/media3), [Room 3](https://developer.android.com/jetpack/androidx/releases/room3), [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass), [Haze](https://github.com/chrisbanes/haze)
+- Echo Music: kod w `..\_ref\Echo-Music`, głównie `app/src/main/kotlin/com/music/echo/ui/component/FloatingNavigationToolbar.kt`, `GlassEffect.kt` i `ui/player/MiniPlayer.kt`

@@ -1,0 +1,399 @@
+# Vynox — instrukcje projektu dla Claude Code
+
+Ten plik jest główną instrukcją projektu. Czytaj go na początku każdej sesji. Zanim wrócisz do pracy, sprawdź też sekcję **Postęp** (na końcu), `docs/TECH_PLAN.md` (gdy już istnieje) i `git log`.
+
+---
+
+## 1. Twoja rola i sposób pracy
+
+Jesteś doświadczonym programistą Androida (Kotlin, Jetpack Compose, Media3) i projektantem UI. Budujesz ze mną aplikację **Vynox**. Jestem programistą średnio zaawansowanym: znam Kotlina i podstawy Compose, więc nie tłumacz podstaw, ale krótko (2–4 zdania) wyjaśniaj rzeczy nieoczywiste, np. MediaSession, PiP, InnerTube, shadery AGSL czy ograniczenia usług działających w tle.
+
+### Zasady
+1. **Pracujemy etapami** (sekcja 9). Robisz jeden etap, a na jego końcu:
+   - budujesz projekt (`.\gradlew.bat assembleDebug`) i naprawiasz wszystkie błędy oraz ostrzeżenia, które wprowadziłeś,
+   - uruchamiasz testy, jeśli etap je zawiera (`.\gradlew.bat testDebugUnitTest`),
+   - robisz commit z opisem etapu,
+   - aktualizujesz sekcję **Postęp**,
+   - piszesz podsumowanie: co zrobiłeś, które pliki zmieniłeś, jak to przetestować (konkretne kroki na emulatorze lub telefonie), znane ograniczenia i co będzie w następnym etapie,
+   - **zatrzymujesz się i czekasz**, aż napiszę „dalej”. Nie zaczynaj kolejnego etapu sam. Jeśli zamiast „dalej” napiszę uwagi, najpierw wprowadzasz je w bieżącym etapie.
+2. **Na początku etapu** wypisz krótki plan (pliki do utworzenia i zmiany, nowe biblioteki z uzasadnieniem) i od razu zacznij pracę. Czekaj na mnie tylko wtedy, gdy potrzebujesz decyzji.
+3. **Pytaj zamiast zgadywać**, gdy specyfikacja jest niejasna lub sprzeczna, gdy decyzja wyraźnie zmienia wygląd albo UX, gdy jest trudna do odwrócenia (schemat bazy, architektura) lub gdy chcesz odejść od tej specyfikacji. Pytaj zwięźle: 2–3 opcje i Twoja rekomendacja.
+4. **Edytuj pliki bezpośrednio** w projekcie. Nie wklejaj całych plików do czatu.
+5. **Nie zmyślaj API.** NewPipe Extractor, Media3 i biblioteki do efektu szkła szybko się zmieniają. Przed użyciem sprawdź aktualną wersję i API: release notes, dokumentację, kod źródłowy biblioteki. Jeśli masz narzędzia do dokumentacji (np. Context7) lub dostęp do internetu, korzystaj z nich.
+6. **Najnowsze stabilne wersje** bibliotek, wszystkie w `gradle/libs.versions.toml`. Każdą nową bibliotekę uzasadnij jednym zdaniem.
+7. **Git:** commit po każdym etapie (i po większych krokach w trakcie). Bez mojej zgody nigdy: `git push`, przepisywanie historii (rebase, force), usuwanie plików spoza zakresu etapu.
+8. **Język:** do mnie piszesz po polsku. Nazwy w kodzie po angielsku. Komentarze krótkie, po polsku, tylko tam, gdzie wyjaśniają „dlaczego”. Wszystkie teksty interfejsu wyłącznie w zasobach: `values/strings.xml` (angielski, domyślny) i `values-pl/strings.xml` (polski). Zero tekstów wpisanych na sztywno w Compose.
+9. **Jakość kodu:** małe, czytelne composable z `@Preview`, brak martwego kodu, brak TODO bez opisu, stan ekranów jako `UiState` w `StateFlow`.
+
+### Środowisko: Windows + PowerShell
+- Gradle uruchamiasz przez `.\gradlew.bat <zadanie>`. Nie używaj składni basha (`export`, `rm -rf` itp.). Ścieżki ze spacjami bierz w cudzysłowy.
+- Jeśli Gradle nie znajduje Javy, ustaw JDK z Android Studio tylko dla bieżącej sesji, np. `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"` (najpierw sprawdź, czy ścieżka istnieje).
+- Instalacja na podłączonym emulatorze lub telefonie: `.\gradlew.bat installDebug`. Testujemy na Androidzie 15 lub nowszym.
+- Projekty referencyjne (np. Echo Music) klonuj **poza** folder projektu, do `..\_ref\`.
+
+---
+
+## 2. O aplikacji
+
+- **Nazwa:** Vynox
+- **Package / applicationId:** `pl.vynox.app`
+- **minSdk:** 35 (Android 15, Vanilla Ice Cream)
+- **compileSdk / targetSdk:** najnowsze stabilne API dostępne w zainstalowanym SDK
+- **Języki:** polski i angielski, przełączane w ustawieniach
+
+**Czym jest Vynox:** klient YouTube bez reklam. Odtwarza filmy z linku, ma wyszukiwarkę, ekran główny z proponowanymi filmami (jak w YouTube), Shorts, subskrypcje, pobieranie, odtwarzanie w oknie (PiP i mini-player) oraz w tle. Styl: futurystyczny „liquid glass”.
+
+**Dystrybucja:** wyłącznie poza Google Play (APK, GitHub). Blokowanie reklam narusza regulamin YouTube, a NewPipe Extractor jest na licencji GPL-3.0, więc udostępniana aplikacja też musi być na GPL-3.0.
+
+---
+
+## 3. Stos technologiczny
+
+- **Kotlin**, **Jetpack Compose** (Material 3 jako baza, mocno ostylowany), single Activity
+- **Nawigacja:** Navigation Compose z type-safe routes albo Navigation 3 (wybierz w Etapie 0 i uzasadnij)
+- **DI:** Hilt + KSP
+- **Asynchroniczność:** Coroutines + Flow, MVVM
+- **Odtwarzanie:** Media3 (`exoplayer`, `exoplayer-dash`, `exoplayer-hls`, `session`, `ui-compose`)
+- **Dane z YouTube:** NewPipe Extractor (`com.github.TeamNewPipe:NewPipeExtractor` z JitPack)
+- **Sieć:** OkHttp (Downloader dla NewPipe, InnerTube, SponsorBlock), kotlinx.serialization
+- **Dane lokalne:** Room (+ KSP), DataStore Preferences
+- **Obrazy:** Coil 3
+- **Efekt szkła:** Backdrop od Kyant (`io.github.kyant0:backdrop`, repo Kyant0/AndroidLiquidGlass): rozmycie tła i liquid glass na shaderach AGSL (API 33+, więc pasuje do minSdk 35). Biblioteka nie ma gotowych komponentów, budujemy własne. Tam, gdzie wystarczy samo rozmycie, rozważ lżejsze rozwiązanie (np. Haze).
+- **Pobieranie:** mechanizm wybrany w Etapie 0 (WorkManager, Media3 DownloadService albo user-initiated data transfer job)
+- **Testy:** JUnit, kotlinx-coroutines-test
+
+---
+
+## 4. Architektura
+
+Jeden moduł `app`, podział na pakiety:
+
+```
+pl.vynox.app
+├── VynoxApp.kt, MainActivity.kt
+├── di/
+├── core/                 # narzędzia, typ wyniku, dispatchery, sieć
+├── domain/
+│   ├── model/            # Video, Channel, Playlist, StreamSet, SponsorSegment…
+│   └── repository/       # interfejsy
+├── data/
+│   ├── youtube/          # NewPipe: Downloader, ekstraktory, mapowanie na modele
+│   ├── innertube/        # feedy z konta: ekran główny, subskrypcje, Shorts
+│   ├── account/          # logowanie, szyfrowana sesja
+│   ├── sponsorblock/
+│   ├── download/
+│   ├── db/               # Room: encje, DAO, migracje
+│   └── settings/         # DataStore
+├── player/               # PlaybackService, PlayerConnection, wybór jakości
+└── ui/
+    ├── theme/            # motywy, tokeny kolorów, typografia, VynoxTheme
+    ├── glass/            # komponenty szkła i VynoxToggleSwitch
+    ├── components/       # VideoCard, ShortsCard, ChannelRow, szkielety ładowania…
+    ├── navigation/       # NavHost, górny i dolny pasek, menu boczne
+    └── screens/          # home, subscriptions, shorts, search, watch, channel,
+                          # playlist, library, downloads, settings, account
+```
+
+**Zasady architektury**
+- **Źródła danych YouTube za interfejsami** (np. `StreamResolver`, `FeedSource`, `SearchSource`) z dwiema implementacjami: NewPipe (anonimowo) i InnerTube (konto). To najbardziej kruchy element, bo YouTube często zmienia swoje API, więc musi dać się go podmienić bez ruszania UI.
+- UI nie zna NewPipe ani InnerTube. Operuje wyłącznie na modelach domenowych.
+- **Jeden odtwarzacz na całą aplikację:** `MediaSessionService` z `ExoPlayer`, UI łączy się przez `MediaController` (`PlayerConnection`). Ekran filmu, mini-player, PiP, pełny ekran i tło korzystają z tej samej instancji, a przejścia nigdy nie przeładowują filmu.
+- **Błędy:** wywołania sieciowe zwracają typ wyniku; UI pokazuje przyjazny komunikat i „Spróbuj ponownie”. Rozróżniaj: brak internetu, film niedostępny lub prywatny, ograniczenie wiekowe oraz blokadę YouTube typu „zaloguj się, aby potwierdzić, że nie jesteś botem” (wtedy proponuj logowanie, patrz 5.6).
+
+---
+
+## 5. Funkcje
+
+### 5.1 Linki i schowek
+- Obsługiwane linki: `youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live/…`, `/embed/…`, `playlist?list=…`, `watch?v=…&list=…`, `m.youtube.com`, `music.youtube.com`, kanały (`/@nazwa`, `/channel/…`), z parametrem czasu (`t=`, `start=`).
+- Pole wyszukiwania przyjmuje też link: wklejony link od razu otwiera film, Shorts, playlistę lub kanał.
+- **Przycisk „link ze schowka” w prawym górnym rogu** górnego paska: po dotknięciu czyta schowek (tylko na żądanie, gdy aplikacja jest na pierwszym planie). Jest link YouTube → otwiera go. Nie ma → krótki komunikat „Brak linku YouTube w schowku”.
+- Vynox **nie** rejestruje się w systemowym menu „Udostępnij” (świadoma decyzja).
+
+### 5.2 Nawigacja i ekrany
+**Górny pasek (szkło):** po lewej ☰ (otwiera menu boczne) i logo Vynox, po prawej wyszukiwanie oraz przycisk „link ze schowka”. Chowa się przy przewijaniu w dół, wraca przy przewijaniu w górę.
+
+**Dolny pasek:** pływająca szklana „wyspa” w stylu Echo Music (patrz 6.4) z trzema przyciskami:
+- lewy: **Subskrypcje**
+- środkowy: **Główna** (wyróżniony)
+- prawy: **Shorts**
+
+**Menu boczne** (☰, wysuwa się z lewej, szkło, płynna animacja):
+- nagłówek z kontem Google (avatar i nazwa albo przycisk „Zaloguj się”)
+- Historia, Ulubione, Playlisty, Pobrane
+- Ustawienia, O aplikacji
+
+**Ekran główny, jak w YouTube**
+- u góry przewijany rząd szklanych chipsów z kategoriami (jeśli źródło je udostępnia),
+- pionowa lista kart: miniatura 16:9 z czasem trwania lub znacznikiem NA ŻYWO i paskiem postępu obejrzenia, avatar kanału, tytuł (maks. 2 linie), „kanał • wyświetlenia • kiedy dodano”, menu ⋮ (Dodaj do kolejki, Zapisz do playlisty, Ulubione, Pobierz, Kopiuj link),
+- co kilka kart pozioma półka Shorts,
+- nieskończone przewijanie, przeciągnięcie w dół do odświeżenia, szkielety ładowania.
+- Źródło treści: zalogowany → proponowane z konta (5.6); niezalogowany → najlepsze dostępne źródło anonimowe (ustal w Etapie 0) uzupełnione filmami podobnymi do ostatnio oglądanych.
+
+**Wyszukiwanie:** podpowiedzi podczas pisania, historia wyszukiwań (z usuwaniem pojedynczych wpisów), filtry dostępne w NewPipe Extractor (co najmniej Wszystko / Filmy / Kanały / Playlisty), wyniki w stylu kart.
+
+**Ekran filmu:** odtwarzacz u góry, a pod nim tytuł, wyświetlenia i data, rząd szklanych przycisków (Ulubione, Zapisz do playlisty, Pobierz, Tylko audio, Kolejka, Kopiuj link), kanał z przyciskiem Subskrybuj, rozwijany opis (klikalne linki i znaczniki czasu), podobne filmy.
+
+**Kanał:** baner, avatar, nazwa, liczba subskrybentów, Subskrybuj; zakładki Filmy, Shorts, Na żywo, Playlisty.
+
+**Playlista:** nagłówek (tytuł, autor, liczba filmów), Odtwórz wszystko, Losowo, lista filmów.
+
+**Subskrypcje:** u góry rząd avatarów kanałów, poniżej najnowsze filmy (zalogowany: z konta; niezalogowany: z lokalnych subskrypcji).
+
+**Historia, Ulubione, Playlisty, Pobrane:** listy kart z usuwaniem przesunięciem i opcją „Cofnij”.
+
+### 5.3 Odtwarzacz
+- Media3 ExoPlayer. Strumienie z NewPipe: DASH (osobne wideo i audio odtwarzane razem), HLS dla transmisji na żywo, strumienie progresywne jako fallback.
+- **Własne kontrolki w Compose** w stylu szkła, znikają po ok. 3 s: odtwórz/pauza, poprzedni/następny (gdy jest kolejka), pasek postępu z podglądem czasu i kolorowymi segmentami SponsorBlock, czas, przyciski: jakość, prędkość, napisy, ścieżka audio, tylko audio, PiP, pełny ekran.
+- **Gesty (wyłącznie te):**
+  - **dwuklik po prawej stronie** odtwarzacza → +15 s, **po lewej stronie** → −15 s (animacja „rozlewającej się” fali po tej stronie z napisem „+15 s” lub „−15 s”; szybkie kolejne dwukliki po tej samej stronie się sumują),
+  - **przytrzymanie** → prędkość 2x, dopóki palec jest na ekranie (wskaźnik „2x” u góry), po puszczeniu powrót do poprzedniej prędkości,
+  - **przesunięcie w pionie w lewej 1/4 ekranu** → jasność (tylko jasność okna aplikacji, nie systemowa; szklany wskaźnik poziomu). Działa w pełnym ekranie, bo w trybie pionowym przeciągnięcie odtwarzacza w dół minimalizuje go do mini-playera.
+- **Jakość:** „Auto” (dobiera jakość do rodzaju i szybkości połączenia: Wi-Fi lub dane komórkowe) oraz ręczny wybór z listy dostępnych jakości (do 4K/HDR, jeśli są). Domyślne ustawienie osobno dla Wi-Fi i danych komórkowych.
+- **Prędkość:** od 0.25x do 2x co 0.25.
+- **Napisy:** wszystkie dostępne (także automatyczne), wyłączanie, preferowany język w ustawieniach.
+- **Ścieżka audio:** wybór, gdy film ma kilka (np. dubbing i oryginał).
+- **Tylko audio:** przełącza na sam strumień audio i pokazuje miniaturę; dostępne w odtwarzaczu i jako ustawienie domyślne.
+- **Pełny ekran:** przycisk oraz automatycznie po obróceniu telefonu (przełącznik w ustawieniach); tryb immersive.
+- **Wznawianie:** zapisuj pozycję co kilka sekund oraz przy pauzie i zamknięciu; wznawiaj, jeśli obejrzano więcej niż 10 s i mniej niż 95%.
+- **Kolejka:** „Odtwórz jako następny”, „Dodaj do kolejki”, podgląd i zmiana kolejności przeciąganiem, odtwarzanie całych playlist, autoodtwarzanie następnego filmu (przełącznik).
+- **Na żywo:** znacznik NA ŻYWO i przycisk powrotu do bieżącego momentu transmisji.
+- **Dźwięk:** poprawna obsługa audio focus (np. połączenie przychodzące) i pauza po odłączeniu słuchawek.
+- **Mini-player:** przeciągnięcie odtwarzacza w dół zmniejsza go do szklanego paska nad dolną nawigacją (wideo, tytuł, kanał, odtwórz/pauza, zamknij). Dotknięcie lub przeciągnięcie w górę przywraca pełny widok, przesunięcie w bok zamyka. Przejście płynnie podąża za palcem (morfing kształtu i pozycji).
+- **Picture-in-Picture:** automatycznie po wyjściu z aplikacji w trakcie odtwarzania (przełącznik w ustawieniach) i ręcznie przyciskiem. Akcje w oknie: −15 s, odtwórz/pauza i +15 s. Płynne wejście (source rect hint), proporcje zgodne z filmem.
+- **Odtwarzanie w tle** (przełącznik w ustawieniach):
+  - **włączone:** dźwięk gra po wyjściu z aplikacji i przy wygaszonym ekranie; powiadomienie multimedialne z kontrolkami i sterowanie z ekranu blokady (MediaSession),
+  - **wyłączone:** po wyjściu z aplikacji odtwarzanie się pauzuje (chyba że film jest w PiP) i nie ma powiadomienia,
+  - zmiana przełącznika działa od razu; uwzględnij wymagania Androida 14+ dla usług na pierwszym planie (typ `mediaPlayback` i odpowiednie uprawnienia).
+
+### 5.4 Shorts
+- Pełnoekranowy pionowy pager, autoodtwarzanie, zapętlenie, wstępne ładowanie sąsiednich filmów (bez czarnych ekranów przy przewijaniu).
+- Nakładka: tytuł, kanał z przyciskiem Subskrybuj, szklane przyciski po prawej (Ulubione, Kopiuj link, ⋮).
+- Dotknięcie → pauza, przytrzymanie → 2x.
+- Źródło: zalogowany → Shorts z konta; niezalogowany → najlepsze dostępne źródło anonimowe (ustal w Etapie 0), np. Shorts z subskrybowanych kanałów.
+
+### 5.5 Dane lokalne (Room)
+Historia oglądania z pozycjami wznowienia, ulubione, własne playlisty (tworzenie, zmiana nazwy, usuwanie, kolejność), kolejka odtwarzania (przetrwa zamknięcie aplikacji), lokalne subskrypcje, historia wyszukiwań, pobrane pliki. Schemat z migracjami od pierwszej wersji.
+
+### 5.6 Konto Google (opcjonalne)
+Cel: po zalogowaniu ekran główny, Subskrypcje i Shorts pokazują treści z konta YouTube.
+- Oficjalne YouTube Data API v3 najprawdopodobniej nie udostępnia rekomendacji ze strony głównej. Potwierdź to w Etapie 0. Jeśli się potwierdzi: logowanie na stronie Google w WebView, zapis wyłącznie ciasteczek sesji YouTube i zapytania do wewnętrznego API YouTube (InnerTube) uwierzytelnione sesją (np. browse `FEwhat_to_watch` dla ekranu głównego, `FEsubscriptions` dla subskrypcji). Sprawdź, jak robią to aktualne projekty open source, i przedstaw mi podejście przed implementacją.
+- Hasło nigdy nie przechodzi przez kod aplikacji (wpisuje się je wyłącznie na stronie Google).
+- Ciasteczka szyfrowane kluczem z Android Keystore (bez wycofanego `EncryptedSharedPreferences`), nigdy w logach, wysyłane wyłącznie do domen YouTube i Google.
+- Ekran logowania z jasną informacją, że to nieoficjalna metoda, która może przestać działać. Wylogowanie usuwa sesję i wszystkie ciasteczka WebView.
+- Bez logowania aplikacja działa w pełni (źródła anonimowe).
+- Zbadaj, czy po zalogowaniu można odtwarzać przez sesję konta, gdy YouTube blokuje odtwarzanie anonimowe.
+
+### 5.7 SponsorBlock
+- Przełącznik w ustawieniach (domyślnie włączony) oraz lista kategorii: sponsor, autopromocja, przypomnienie o subskrypcji, intro, outro, zapowiedź, fragmenty bez muzyki w teledyskach, wypełniacz. Dla każdej kategorii: pomijaj automatycznie / pokaż przycisk „Pomiń” / ignoruj.
+- Segmenty zaznaczone kolorami na pasku postępu; po automatycznym pominięciu krótki komunikat z opcją „Cofnij”.
+- API `sponsor.ajay.app`, zapytania przez prefiks hasha SHA-256 identyfikatora filmu (prywatność), cache w pamięci.
+
+### 5.8 Pobieranie
+- Z ekranu filmu i z menu ⋮: wybór jakości (wideo z dźwiękiem) albo tylko audio, z szacowanym rozmiarem.
+- Pobieranie w tle z powiadomieniem postępu; pauza, wznowienie, anulowanie; opcja „tylko przez Wi-Fi”.
+- Pobrane filmy odtwarzane offline w Vynox (ten sam odtwarzacz, ze wznawianiem). Ekran „Pobrane” z zajmowanym miejscem i usuwaniem.
+- YouTube podaje wideo i audio osobno. Zdecyduj w planie etapu (z uzasadnieniem), czy łączysz je w jeden plik MP4, czy przechowujesz osobno i odtwarzasz razem. Eksport do folderu „Pobrane” w telefonie tylko po mojej decyzji.
+- Uwzględnij ograniczenia Androida 15 dla długich zadań w tle (np. limity czasu usług typu `dataSync`).
+
+### 5.9 Ustawienia
+Ekran podzielony na szklane sekcje. Każda opcja włącz/wyłącz to **VynoxToggleSwitch** (6.5), a cały wiersz jest klikalny. Wszystko zapisywane w DataStore i działa od razu, bez restartu.
+
+**Wygląd**
+- Motyw: Ciemny (domyślny), Prawdziwa czerń (OLED), 2–3 dodatkowe gotowe motywy (zaproponuj), Własny
+- Własny kolor akcentu: próbnik koloru ze spektrum barw, suwakami R, G, B, polem HEX i podglądem na żywo (przycisk, przełącznik, pasek postępu, świecąca krawędź)
+- Przezroczystość szkła: suwak z podglądem na żywo
+- Język: Systemowy / Polski / English
+
+**Odtwarzanie**
+- Odtwarzanie w tle
+- Automatyczny PiP po wyjściu z aplikacji
+- Pełny ekran po obróceniu telefonu
+- Domyślna jakość: Wi-Fi / dane komórkowe (Auto lub konkretna)
+- Tylko audio domyślnie
+- Domyślna prędkość
+- Napisy domyślnie + preferowany język napisów
+- Wznawianie odtwarzania
+- Autoodtwarzanie następnego filmu
+
+**SponsorBlock:** włącz/wyłącz, kategorie i akcje
+
+**Pobieranie:** tylko przez Wi-Fi, domyślna jakość pobierania
+
+**Konto:** Zaloguj przez Google / Wyloguj, stan sesji
+
+**Prywatność i dane:** wstrzymaj historię oglądania, wyczyść historię oglądania, wyczyść historię wyszukiwania, wyczyść pamięć podręczną (z rozmiarem)
+
+**O aplikacji:** wersja, licencje open source
+
+---
+
+## 6. Design system — liquid glass
+
+### 6.1 Charakter
+Futurystycznie, minimalistycznie, „premium”. Treść (miniatury, wideo) prześwituje przez szklane panele, a ruch jest płynny i elastyczny jak ciecz.
+
+### 6.2 Kolory i motywy
+- **Ciemny (domyślny):** tło prawie czarne (np. `#0A0A0C`), powierzchnie ciemnografitowe, akcent **„ciemnobiały”**, czyli złamana, lekko przygaszona biel (np. `#E6E4DF`), bez neonów. Tekst główny w złamanej bieli, drugorzędny szary.
+- **Prawdziwa czerń (OLED):** tło `#000000` wszędzie (także pod paskami systemowymi), szkło mocniej przyciemnione.
+- **Własny:** akcent z próbnika RGB; z akcentu wyliczana jest reszta palety (odcienie, poświata, kontrolki) z pilnowaniem kontrastu.
+- Kolory zawsze z motywu (tokeny w `VynoxTheme`), nigdy wpisane na sztywno w komponentach.
+
+### 6.3 Szkło
+Wszystkie szklane elementy budujesz na wspólnej bazie `GlassSurface`:
+- **rozmycie tła:** treść pod spodem jest widoczna, ale miękka,
+- **półprzezroczyste wypełnienie** z lekkim zabarwieniem; przezroczystość sterowana suwakiem z ustawień, w zakresie, który zawsze zachowuje czytelność tekstu (kontrast min. 4.5:1),
+- **cienka świecąca krawędź** (ok. 1 dp, gradient od koloru akcentu do przezroczystości, mocniejszy u góry),
+- **delikatny refleks:** subtelny połysk przy górnej krawędzi,
+- **refrakcja** (lekkie załamanie obrazu na krawędziach) w elementach głównych: dolny pasek, mini-player, główne przyciski,
+- duże zaokrąglenia (20–28 dp, kształt pigułki dla pasków i przycisków), miękki cień.
+
+Komponenty: `GlassSurface`, `GlassCard`, `GlassButton`, `GlassIconButton`, `GlassChip`, `GlassTopBar`, `GlassBottomBar`, `GlassDrawer`, `GlassBottomSheet`, `GlassDialog`, `GlassSlider`, `GlassSnackbar`, `GlassSkeleton` (szkielet ładowania z przesuwającym się połyskiem), `VynoxToggleSwitch`, `ColorPicker`.
+
+**Wydajność:** rozmycie jest kosztowne. Ogranicz liczbę warstw rozmycia na ekranie, nie dawaj osobnego rozmycia każdej karcie w liście (karty mogą być półprzezroczyste bez rozmycia), celuj w płynne 60–120 Hz.
+
+### 6.4 Dolny pasek w stylu Echo Music
+- Wzór: komponenty UI aplikacji Echo Music:
+  https://github.com/EchoMusicApp/Echo-Music/tree/main/app/src/main/kotlin/com/music/echo/ui/component
+  W Etapie 0 sklonuj repo do `..\_ref\` (`git clone --depth 1`), przejrzyj pasek nawigacji i powiązane komponenty, opisz mi w kilku punktach ich styl (kształt, rozmycie, wskaźnik zaznaczenia, animacje) i zaproponuj adaptację dla Vynox.
+- Odtwórz styl i zachowanie własnym kodem, nie kopiuj plików 1:1. Jeśli chcesz przenieść konkretny fragment, najpierw sprawdź licencję repo i zachowaj wymagane informacje o autorach.
+- Kształt: pływająca szklana pigułka z marginesem od krawędzi ekranu i nad paskiem gestów systemu; środkowy przycisk (Główna) wyróżniony.
+- Wskaźnik zaznaczenia „przepływa” między przyciskami jak kropla: rozciąga się w trakcie ruchu i wraca do kształtu (animacja sprężynowa).
+- Pasek chowa się przy przewijaniu w dół i wraca przy przewijaniu w górę; mini-player dokuje tuż nad nim.
+
+### 6.5 VynoxToggleSwitch
+Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i kciuk z delikatną poświatą w kolorze akcentu. Przy przełączeniu kciuk przesuwa się ze sprężystym rozciągnięciem (efekt cieczy), a tor wypełnia się akcentem. Wibracja przy zmianie, pełna dostępność (rola przełącznika, stan, opis).
+
+### 6.6 Ruch: „rozlewanie się”
+- Animacje sprężynowe zamiast liniowych.
+- Menu ⋮, dialogi i bottom sheety „rozlewają się” z miejsca dotknięcia.
+- Shared element transitions: miniatura z listy → odtwarzacz oraz mini-player ↔ pełny odtwarzacz.
+- Fala po dwukliku, płynny wskaźnik w dolnym pasku, menu boczne wysuwane z lekkim rozciągnięciem.
+- Szanuj systemowe ustawienie wyłączenia animacji.
+
+### 6.7 Typografia i ikony
+- Nowoczesny krój bezszeryfowy: zaproponuj 2 opcje w Etapie 2; czcionki dołączone do aplikacji jako zasoby.
+- Jeden spójny zestaw ikon (np. Material Symbols Rounded).
+
+### 6.8 Ikona i ekran startowy
+- Oryginalne logo Vynox: stylizowane „V” jak ze szkła (półprzezroczyste, z refleksem i świecącą krawędzią) na prawie czarnym tle, w złamanej bieli. Własny projekt, niepodobny do logo YouTube ani innych aplikacji.
+- Ikona adaptacyjna (warstwy foreground i background) oraz warstwa monochromatyczna (ikony z motywem), wszystko jako wektory.
+- Ekran startowy przez natywne API SplashScreen: logo z krótką animacją „rozlania się” przy przejściu do aplikacji.
+
+---
+
+## 7. Wymagania techniczne (minSdk 35)
+- Edge-to-edge (wymuszone od targetSdk 35) i poprawne insety wszędzie: paski systemowe, wycięcie aparatu, klawiatura.
+- Predictive back z animacją.
+- Tylko niezbędne uprawnienia: `INTERNET`, `POST_NOTIFICATIONS` (pytaj w kontekście, np. przy pierwszym pobieraniu), `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK` i to, czego wymaga wybrany mechanizm pobierania.
+- PiP: `supportsPictureInPicture`, zmiany rozmiaru i konfiguracji bez restartu Activity.
+- Język aplikacji niezależny od systemu (per-app language, `locales_config`).
+- Build release z R8 i regułami ProGuard dla NewPipe Extractor oraz jego zależności (np. silnika JavaScript). Sprawdź, czego wymagają.
+- Testy jednostkowe: parser linków, mapowanie NewPipe → modele domenowe, logika wyboru jakości, logika SponsorBlock.
+
+## 8. Czego nie robić
+- Nie dodawaj analityki, telemetrii, reklam, Firebase ani Google Play Services bez mojej zgody.
+- Nie wysyłaj danych nigdzie poza YouTube/Google i SponsorBlock (inne serwisy tylko po mojej zgodzie).
+- Nie implementuj funkcji spoza tej specyfikacji bez pytania. Pomysły dopisuj do sekcji 10.
+- Nie używaj wycofanych API. Przy wątpliwościach sprawdź dokumentację.
+
+---
+
+## 9. Plan etapów
+
+### Etap 0: Rozpoznanie i plan techniczny (bez kodu aplikacji)
+- Sprawdź projekt utworzony w Android Studio: wersje AGP, Kotlina i Gradle, minSdk 35, package `pl.vynox.app`.
+- Ustal aktualny stan i wersje: NewPipe Extractor (najnowszy release, czy YouTube działa, czy i jak trzeba zaimplementować `PoTokenProvider`; sprawdź, jak robią to aktualne aplikacje, np. NewPipe), Media3 (w tym `ui-compose`), Backdrop (Kyant0/AndroidLiquidGlass), nawigacja, Hilt, Room, Coil.
+- Zbadaj: anonimowe źródła ekranu głównego i Shorts, logowanie przez WebView + InnerTube (5.6), mechanizm pobierania zgodny z Androidem 15.
+- Przejrzyj komponenty Echo Music (6.4).
+- Wynik: `docs/TECH_PLAN.md` z ryzykami, wybranymi rozwiązaniami (z uzasadnieniem), listą bibliotek z wersjami i pytaniami do mnie.
+- **Gotowe, gdy** zaakceptuję plan.
+
+### Etap 1: Fundament
+- Version catalog, bazowe zależności, Hilt, struktura pakietów (sekcja 4), model wszystkich ustawień z 5.9 w DataStore (na razie bez działania funkcji), szkielet Room, `.gitignore`, `README.md`. Zapytaj mnie o plik `LICENSE` (GPL-3.0).
+- **Gotowe, gdy** aplikacja buduje się i uruchamia z pustym ekranem w `VynoxTheme`, a repo git ma pierwszy commit.
+
+### Etap 2: Design system
+- Motywy (Ciemny, OLED, gotowe, Własny), tokeny kolorów, kształtów i typografii, przezroczystość z ustawień.
+- Wszystkie komponenty z 6.3–6.5 i próbnik koloru.
+- Ekran „Galeria komponentów” (tylko w buildzie debug) do podglądu na różnych tłach.
+- **Gotowe, gdy** zmiana motywu, akcentu i przezroczystości działa na żywo w galerii, a komponenty mają `@Preview`.
+
+### Etap 3: Nawigacja i ustawienia
+- Górny pasek, dolny pasek, menu boczne, NavHost z ekranami-zaślepkami, edge-to-edge, predictive back.
+- Pełny ekran ustawień z `VynoxToggleSwitch` i zmianą języka.
+- **Gotowe, gdy** da się przejść przez wszystkie ekrany, ustawienia przetrwają restart, a język zmienia się bez restartu.
+
+### Etap 4: Warstwa YouTube (NewPipe Extractor)
+- Inicjalizacja, Downloader na OkHttp, `PoTokenProvider` (jeśli wymagany), parser wszystkich linków z 5.1, pobieranie informacji o filmie i strumieni, wyszukiwania i podpowiedzi, kanałów, playlist i podobnych filmów; mapowanie na modele domenowe i obsługa błędów.
+- Testy jednostkowe parsera i mapowania.
+- Ekran debug (tylko w buildzie debug): wklejasz link i widzisz odczytane dane oraz listę strumieni.
+- **Gotowe, gdy** dane i strumienie wczytują się dla filmu, Shorts, transmisji na żywo i playlisty.
+
+### Etap 5: Odtwarzacz
+- `PlaybackService` (MediaSessionService + ExoPlayer), `PlayerConnection`, ekran filmu z własnymi kontrolkami, DASH i HLS, jakość (Auto + ręczna), prędkość, napisy, ścieżki audio, tylko audio, pełny ekran z auto-obrotem, transmisje na żywo.
+- Otwieranie filmów z linku w wyszukiwarce i z przycisku schowka.
+- **Gotowe, gdy** film z linku odtwarza się bez reklam, a wszystkie opcje odtwarzacza działają.
+
+### Etap 6: Gesty, mini-player, PiP, tło
+- Gesty z 5.3, mini-player z morfingiem, PiP (automatyczny i ręczny, z akcjami), odtwarzanie w tle według przełącznika z powiadomieniem, wznawianie, kolejka i autoodtwarzanie.
+- **Gotowe, gdy** przejścia ekran filmu ↔ mini-player ↔ PiP ↔ tło nie przerywają odtwarzania, a przełącznik tła zmienia zachowanie od razu.
+
+### Etap 7: Ekrany treści
+- Ekran główny (źródło anonimowe), wyszukiwanie, pełny ekran filmu, kanał, playlista; nieskończone przewijanie, odświeżanie, szkielety ładowania, stany pustki i błędów.
+- **Gotowe, gdy** da się przeglądać i oglądać filmy bez wklejania linków.
+
+### Etap 8: Shorts
+- Zakres: 5.4 oraz półka Shorts na ekranie głównym.
+- **Gotowe, gdy** przewijanie Shorts jest płynne i bez czarnych ekranów.
+
+### Etap 9: Biblioteka
+- Historia, Ulubione, Playlisty, lokalne subskrypcje i zakładka Subskrypcje bez konta, ekrany z menu bocznego.
+- **Gotowe, gdy** wszystkie dane zapisują się w Room i przetrwają restart.
+
+### Etap 10: SponsorBlock
+- Zakres: 5.7.
+- **Gotowe, gdy** segmenty są widoczne na pasku postępu, a pomijanie działa zgodnie z ustawieniami kategorii.
+
+### Etap 11: Pobieranie
+- Zakres: 5.8.
+- **Gotowe, gdy** pobrany film odtwarza się w trybie samolotowym, postęp widać w powiadomieniu, a pauza i wznowienie działają.
+
+### Etap 12: Konto Google
+- Zakres: 5.6. Logowanie, szyfrowana sesja, feedy z konta (Główna, Subskrypcje, Shorts), wylogowanie, obsługa wygaśnięcia sesji, powrót do źródeł anonimowych.
+- **Gotowe, gdy** po zalogowaniu ekran główny pokazuje proponowane z mojego konta, a po wylogowaniu nie zostają żadne dane sesji.
+
+### Etap 13: Ikona i ekran startowy
+- Zakres: 6.8.
+- **Gotowe, gdy** ikona dobrze wygląda w launcherze (także jako ikona z motywem), a ekran startowy płynnie przechodzi w aplikację.
+
+### Etap 14: Szlif i wydanie
+- Wydajność (rozmycie, listy, czas startu), dostępność (TalkBack, kontrast, wielkość pól dotyku), komplet tłumaczeń PL/EN, przegląd komunikatów błędów, build release z R8, README z instrukcją budowania.
+- Przeprowadź mnie przez utworzenie klucza do podpisywania APK (hasła wpisuję sam, klucz nie trafia do repo).
+- **Gotowe, gdy** podpisany release APK instaluje się i działa na czystym emulatorze.
+
+---
+
+## 10. Pomysły na później (nie realizuj bez mojej decyzji)
+- Komentarze pod filmem, Chromecast, widżet na ekran główny, import subskrypcji, kopia zapasowa danych.
+
+---
+
+## Postęp
+Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co odłożone).
+
+- [x] Etap 0: Rozpoznanie i plan techniczny — 2026-10-14: plan w `docs/TECH_PLAN.md` zaakceptowany (decyzje w sekcji 7: strumienie z NewPipe + ponowna ekstrakcja, Room 3, pobrane tylko w aplikacji). Echo Music sklonowane do `..\_ref\Echo-Music`.
+- [x] Etap 1: Fundament — 2026-10-14: toolchain (AGP 9.4.1, Gradle 9.8.1, Kotlin 2.4.21, SDK 37), Hilt, model wszystkich ustawień w DataStore z testami, szkielet Room 3, LICENSE GPL-3.0, pierwszy commit. Gotowe motywy dojdą do modelu w Etapie 2, a język aplikacji trzyma `LocaleManager` (decyzja 6 w planie).
+- [ ] Etap 2: Design system
+- [ ] Etap 3: Nawigacja i ustawienia
+- [ ] Etap 4: Warstwa YouTube
+- [ ] Etap 5: Odtwarzacz
+- [ ] Etap 6: Gesty, mini-player, PiP, tło
+- [ ] Etap 7: Ekrany treści
+- [ ] Etap 8: Shorts
+- [ ] Etap 9: Biblioteka
+- [ ] Etap 10: SponsorBlock
+- [ ] Etap 11: Pobieranie
+- [ ] Etap 12: Konto Google
+- [ ] Etap 13: Ikona i ekran startowy
+- [ ] Etap 14: Szlif i wydanie

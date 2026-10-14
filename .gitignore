@@ -1,0 +1,18 @@
+# Gradle i build
+.gradle/
+.kotlin/
+build/
+local.properties
+
+# Android Studio
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Klucze do podpisywania nigdy nie trafiają do repozytorium
+*.jks
+*.keystore
+
+.DS_Store
