@@ -38,7 +38,7 @@ class SettingsRepository @Inject constructor(
 private object Keys {
     val theme = stringPreferencesKey("theme")
     val customAccent = intPreferencesKey("custom_accent")
-    val glassOpacity = floatPreferencesKey("glass_opacity")
+    val glassTransparency = floatPreferencesKey("glass_transparency")
     val backgroundPlayback = booleanPreferencesKey("background_playback")
     val autoPip = booleanPreferencesKey("auto_pip")
     val fullscreenOnRotate = booleanPreferencesKey("fullscreen_on_rotate")
@@ -64,7 +64,7 @@ private fun Preferences.toSettings(): AppSettings {
     return AppSettings(
         theme = enumOr(this[Keys.theme], d.theme),
         customAccent = this[Keys.customAccent] ?: d.customAccent,
-        glassOpacity = (this[Keys.glassOpacity] ?: d.glassOpacity).coerceIn(0f, 1f),
+        glassTransparency = (this[Keys.glassTransparency] ?: d.glassTransparency).coerceIn(0f, 1f),
         backgroundPlayback = this[Keys.backgroundPlayback] ?: d.backgroundPlayback,
         autoPip = this[Keys.autoPip] ?: d.autoPip,
         fullscreenOnRotate = this[Keys.fullscreenOnRotate] ?: d.fullscreenOnRotate,
@@ -90,7 +90,7 @@ private fun Preferences.toSettings(): AppSettings {
 private fun MutablePreferences.write(old: AppSettings, new: AppSettings) {
     put(Keys.theme, old.theme.name, new.theme.name)
     put(Keys.customAccent, old.customAccent, new.customAccent)
-    put(Keys.glassOpacity, old.glassOpacity, new.glassOpacity)
+    put(Keys.glassTransparency, old.glassTransparency, new.glassTransparency)
     put(Keys.backgroundPlayback, old.backgroundPlayback, new.backgroundPlayback)
     put(Keys.autoPip, old.autoPip, new.autoPip)
     put(Keys.fullscreenOnRotate, old.fullscreenOnRotate, new.fullscreenOnRotate)

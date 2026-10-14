@@ -1,0 +1,27 @@
+<resources>
+    <string name="nav_subscriptions">Subskrypcje</string>
+    <string name="nav_home">Główna</string>
+    <string name="nav_shorts">Shorts</string>
+
+    <string name="action_menu">Menu</string>
+    <string name="action_search">Szukaj</string>
+    <string name="action_paste_link">Otwórz link ze schowka</string>
+    <string name="action_close">Zamknij</string>
+    <string name="action_undo">Cofnij</string>
+
+    <string name="theme_dark">Ciemny</string>
+    <string name="theme_oled">Prawdziwa czerń</string>
+    <string name="theme_midnight">Północ</string>
+    <string name="theme_amber">Bursztyn</string>
+    <string name="theme_sage">Szałwia</string>
+    <string name="theme_amethyst">Ametyst</string>
+    <string name="theme_custom">Własny</string>
+
+    <string name="color_picker_spectrum">Spektrum barw</string>
+    <string name="color_picker_hex_error">Wpisz 6 cyfr szesnastkowych, np. #E6E4DF</string>
+    <string name="color_picker_red">Czerwony</string>
+    <string name="color_picker_green">Zielony</string>
+    <string name="color_picker_blue">Niebieski</string>
+    <string name="color_picker_preview">Podgląd</string>
+    <string name="color_picker_preview_button">Przycisk</string>
+</resources>

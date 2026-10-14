@@ -384,7 +384,7 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 
 - [x] Etap 0: Rozpoznanie i plan techniczny — 2026-10-14: plan w `docs/TECH_PLAN.md` zaakceptowany (decyzje w sekcji 7: strumienie z NewPipe + ponowna ekstrakcja, Room 3, pobrane tylko w aplikacji). Echo Music sklonowane do `..\_ref\Echo-Music`.
 - [x] Etap 1: Fundament — 2026-10-14: toolchain (AGP 9.4.1, Gradle 9.8.1, Kotlin 2.4.21, SDK 37), Hilt, model wszystkich ustawień w DataStore z testami, szkielet Room 3, LICENSE GPL-3.0, pierwszy commit. Gotowe motywy dojdą do modelu w Etapie 2, a język aplikacji trzyma `LocaleManager` (decyzja 6 w planie).
-- [ ] Etap 2: Design system
+- [x] Etap 2: Design system — 2026-10-14: 7 motywów (Ciemny, OLED, Północ, Bursztyn, Szałwia, Ametyst, Własny) z paletą liczoną z akcentu i testami kontrastu, Manrope, komponenty szkła na Backdrop z hostem nakładek, galeria tylko w debug. Predictive back dla nakładek odłożony do Etapu 3.
 - [ ] Etap 3: Nawigacja i ustawienia
 - [ ] Etap 4: Warstwa YouTube
 - [ ] Etap 5: Odtwarzacz

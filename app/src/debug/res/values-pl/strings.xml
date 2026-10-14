@@ -1,0 +1,48 @@
+<resources>
+    <string name="gallery_label">Vynox Galeria</string>
+    <string name="gallery_title">Galeria komponentów</string>
+
+    <string name="gallery_section_theme">Motyw</string>
+    <string name="gallery_section_transparency">Przezroczystość szkła</string>
+    <string name="gallery_section_accent">Własny akcent</string>
+    <string name="gallery_section_background">Tło podglądu</string>
+    <string name="gallery_section_buttons">Przyciski</string>
+    <string name="gallery_section_switches">Przełączniki</string>
+    <string name="gallery_section_overlays">Nakładki</string>
+
+    <string name="gallery_background_colorful">Kolorowe</string>
+    <string name="gallery_background_gradient">Gradient</string>
+    <string name="gallery_background_plain">Gładkie</string>
+    <string name="gallery_background_white">Białe</string>
+
+    <string name="gallery_button_glass">Szkło</string>
+    <string name="gallery_button_prominent">Akcent</string>
+    <string name="gallery_favorite">Ulubione</string>
+    <string name="gallery_more">Więcej opcji</string>
+
+    <string name="gallery_switch_background">Odtwarzanie w tle</string>
+    <string name="gallery_switch_pip">Automatyczny PiP</string>
+    <string name="gallery_switch_pip_subtitle">Po wyjściu z aplikacji w trakcie odtwarzania</string>
+
+    <string name="gallery_card_title">Płynne szkło w Jetpack Compose: od rozmycia do refrakcji</string>
+    <string name="gallery_card_meta">Vynox Lab • 12 tys. wyświetleń • 2 dni temu</string>
+
+    <string name="gallery_open_dialog">Dialog</string>
+    <string name="gallery_open_sheet">Arkusz</string>
+    <string name="gallery_open_snackbar">Komunikat</string>
+    <string name="gallery_dialog_title">Wyczyścić historię oglądania?</string>
+    <string name="gallery_dialog_text">Usuniesz wszystkie obejrzane filmy i pozycje wznowienia.</string>
+    <string name="gallery_dialog_confirm">Wyczyść</string>
+    <string name="gallery_dialog_cancel">Anuluj</string>
+    <string name="gallery_sheet_queue">Odtwórz jako następny</string>
+    <string name="gallery_sheet_playlist">Zapisz do playlisty</string>
+    <string name="gallery_sheet_download">Pobierz</string>
+    <string name="gallery_sheet_copy">Kopiuj link</string>
+    <string name="gallery_snackbar_message">Pominięto segment sponsora</string>
+
+    <string name="gallery_drawer_history">Historia</string>
+    <string name="gallery_drawer_favorites">Ulubione</string>
+    <string name="gallery_drawer_playlists">Playlisty</string>
+    <string name="gallery_drawer_downloads">Pobrane</string>
+    <string name="gallery_drawer_settings">Ustawienia</string>
+</resources>

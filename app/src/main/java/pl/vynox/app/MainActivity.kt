@@ -1,41 +1,42 @@
 package pl.vynox.app
 
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import pl.vynox.app.data.settings.SettingsRepository
 import pl.vynox.app.ui.theme.VynoxTheme
+import pl.vynox.app.ui.theme.enableDarkEdgeToEdge
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Aplikacja jest zawsze ciemna, więc jasne ikony pasków niezależnie od trybu systemu
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+        enableDarkEdgeToEdge()
         setContent {
-            VynoxTheme {
-                VynoxRoot()
-            }
+            // Do pierwszego odczytu ustawień widać tło okna, więc nie mignie zły motyw
+            val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
+            settings?.let { VynoxTheme(it) { VynoxRoot() } }
         }
     }
 }
 
 @Composable
 private fun VynoxRoot() {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+    Box(Modifier.fillMaxSize().background(VynoxTheme.colors.background))
 }
 
 @Preview

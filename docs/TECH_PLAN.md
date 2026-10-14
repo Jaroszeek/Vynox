@@ -365,6 +365,7 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 | `kotlinx-coroutines-android` / `kotlinx-coroutines-test` | 1.11.0 | korutyny i ich testy | 1 |
 | JUnit | 4.13.2 | testy jednostkowe | 1 |
 | Backdrop `io.github.kyant0:backdrop` | 2.0.1 | rozmycie i refrakcja szkła | 2 |
+| Kształty `io.github.kyant0:shapes` | 1.2.1 | narożniki o ciągłej krzywiźnie (zależność Backdrop używana bezpośrednio) | 2 |
 | `androidx.navigation3` (runtime, ui) | 1.2.0 | nawigacja (3.2) | 3 |
 | `androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.0 | ViewModel dla każdego wpisu back stacku | 3 |
 | OkHttp | 5.5.0 | jeden klient HTTP dla wszystkiego | 4 |

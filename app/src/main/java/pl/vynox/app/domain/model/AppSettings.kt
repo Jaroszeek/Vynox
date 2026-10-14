@@ -4,7 +4,8 @@ package pl.vynox.app.domain.model
 data class AppSettings(
     val theme: AppTheme = AppTheme.DARK,
     val customAccent: Int = DEFAULT_ACCENT,
-    val glassOpacity: Float = 0.6f,
+    /** 0 = najmocniejsze zabarwienie szkła, 1 = największa przezroczystość, przy której tekst zostaje czytelny. */
+    val glassTransparency: Float = 0.5f,
     val backgroundPlayback: Boolean = true,
     val autoPip: Boolean = true,
     val fullscreenOnRotate: Boolean = true,
@@ -32,7 +33,7 @@ data class AppSettings(
     }
 }
 
-enum class AppTheme { DARK, OLED, CUSTOM }
+enum class AppTheme { DARK, OLED, MIDNIGHT, AMBER, SAGE, AMETHYST, CUSTOM }
 
 /** Docelowa wysokość obrazu; [AUTO] dobiera jakość do rodzaju i szybkości połączenia. */
 enum class VideoQuality(val height: Int?) {

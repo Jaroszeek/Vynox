@@ -1,0 +1,49 @@
+<resources>
+    <string name="gallery_label">Vynox Gallery</string>
+    <string name="gallery_title">Component gallery</string>
+
+    <string name="gallery_section_theme">Theme</string>
+    <string name="gallery_section_transparency">Glass transparency</string>
+    <string name="gallery_section_accent">Custom accent</string>
+    <string name="gallery_section_background">Preview background</string>
+    <string name="gallery_section_buttons">Buttons</string>
+    <string name="gallery_section_switches">Switches</string>
+    <string name="gallery_section_overlays">Overlays</string>
+
+    <string name="gallery_background_colorful">Colorful</string>
+    <string name="gallery_background_gradient">Gradient</string>
+    <string name="gallery_background_plain">Plain</string>
+    <string name="gallery_background_white">White</string>
+
+    <string name="gallery_button_glass">Glass</string>
+    <string name="gallery_button_prominent">Accent</string>
+    <string name="gallery_favorite">Favorite</string>
+    <string name="gallery_more">More options</string>
+
+    <string name="gallery_switch_background">Background playback</string>
+    <string name="gallery_switch_pip">Auto picture-in-picture</string>
+    <string name="gallery_switch_pip_subtitle">When you leave the app during playback</string>
+
+    <string name="gallery_card_title">Liquid glass in Jetpack Compose: from blur to refraction</string>
+    <string name="gallery_card_meta">Vynox Lab • 12K views • 2 days ago</string>
+    <string name="gallery_card_duration" translatable="false">12:34</string>
+
+    <string name="gallery_open_dialog">Dialog</string>
+    <string name="gallery_open_sheet">Sheet</string>
+    <string name="gallery_open_snackbar">Snackbar</string>
+    <string name="gallery_dialog_title">Clear watch history?</string>
+    <string name="gallery_dialog_text">This removes all watched videos and resume positions.</string>
+    <string name="gallery_dialog_confirm">Clear</string>
+    <string name="gallery_dialog_cancel">Cancel</string>
+    <string name="gallery_sheet_queue">Play next</string>
+    <string name="gallery_sheet_playlist">Save to playlist</string>
+    <string name="gallery_sheet_download">Download</string>
+    <string name="gallery_sheet_copy">Copy link</string>
+    <string name="gallery_snackbar_message">Skipped sponsor segment</string>
+
+    <string name="gallery_drawer_history">History</string>
+    <string name="gallery_drawer_favorites">Favorites</string>
+    <string name="gallery_drawer_playlists">Playlists</string>
+    <string name="gallery_drawer_downloads">Downloads</string>
+    <string name="gallery_drawer_settings">Settings</string>
+</resources>
