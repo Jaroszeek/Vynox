@@ -387,7 +387,7 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - [x] Etap 2: Design system — 2026-10-14: 7 motywów (Ciemny, OLED, Północ, Bursztyn, Szałwia, Ametyst, Własny) z paletą liczoną z akcentu i testami kontrastu, Manrope, komponenty szkła na Backdrop z hostem nakładek, galeria tylko w debug. Predictive back dla nakładek odłożony do Etapu 3.
 - [x] Etap 3: Nawigacja i ustawienia — 2026-10-14: Navigation 3 z osobnymi stosami zakładek i predictive back, paski chowane przy przewijaniu, menu boczne, pełny ekran ustawień (5.9), język przez LocaleManager bez restartu, zaślepki ekranów. Odłożone: czyszczenie historii oglądania (Etap 9), otwieranie linków ze schowka (Etap 5).
 - [x] Etap 4: Warstwa YouTube — 2026-10-14: NewPipe Extractor v0.26.5 za interfejsami (StreamResolver, SearchSource, ChannelSource, PlaylistSource), parser linków z 5.1, mapowanie i błędy z testami, zapytania do googlevideo jak w NewPipe, ekran debug z testem trwałości (na emulatorze bez 403). PoTokenProvider niepotrzebny w v0.26.5.
-- [ ] Etap 5: Odtwarzacz
+- [x] Etap 5: Odtwarzacz — 2026-10-14: `PlaybackService` (Media3 1.11.1) z MediaController, jeden manifest DASH ze wszystkimi jakościami (Auto z adaptacją, ręczna, domyślna osobno dla Wi-Fi i komórki), HLS dla transmisji, napisy, ścieżki audio, prędkość, tylko audio, pełny ekran z auto-obrotem, odświeżanie adresu po 403 bez przerwy. Ekran filmu jako globalna nakładka, linki z wyszukiwarki i schowka. Odłożone: opis, podobne i pozostałe przyciski ekranu filmu (Etap 7), przełącznik tła i PiP (Etap 6).
 - [ ] Etap 6: Gesty, mini-player, PiP, tło
 - [ ] Etap 7: Ekrany treści
 - [ ] Etap 8: Shorts

@@ -150,6 +150,7 @@ UI widzi tylko interfejsy z `domain/repository`. Dwie implementacje będą miał
   - implementacja na NewPipe Extractor,
   - własny `DataSource` dla serwerów wideo (kawałki przez `range`),
   - przy 403 ponowna ekstrakcja i wznowienie od bieżącej pozycji (1–2 próby). Użytkownik zobaczy tylko krótkie buforowanie.
+  - *Zrealizowane w Etapie 5 inaczej, lepiej:* odświeżenie odbywa się w źródle danych odtwarzacza (`StreamUrls`, `YouTubeDataSource`). Odrzucony fragment jest pobierany ponownie spod nowego adresu tej samej ścieżki, więc odtwarzacz nie traci bufora i nie przeładowuje filmu. Kolejne odświeżenie tego samego filmu jest możliwe po 10 s, a wcześniejsze kończy się zwykłym błędem z przyciskiem „Spróbuj ponownie”.
 - **Etap 4:** na ekranie debug test trwałości strumienia: pobieramy fragment teraz i drugi po 70 s. Tak sprawdzimy, czy problem występuje na Twoim telefonie i w Twojej sieci.
 - **Jeśli problem zostanie mimo ponownej ekstrakcji: Etap 5b, SABR + PoToken.** Zakres to port rozwiązania LibreTube na Media3 oraz PoToken z WebView/BotGuard z `EVENT_ID`, jak w PipePipe. Oba projekty są na GPL-3.0, więc licencyjnie to zgodne. Szacunek: 4–8 tygodni plus stałe utrzymanie.
 

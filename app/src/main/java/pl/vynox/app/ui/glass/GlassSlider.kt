@@ -33,6 +33,8 @@ import pl.vynox.app.ui.theme.VynoxTheme
 /**
  * Suwak na bazie Slider z Material 3 (dostępność i obsługa klawiatury w gratisie)
  * z własnym torem i kciukiem: akcent z poświatą, kciuk powiększa się przy przeciąganiu.
+ *
+ * @param secondaryFraction druga, jaśniejsza część toru (0..1), np. bufor w pasku postępu filmu
  */
 // Wariant Slider z własnym torem i kciukiem jest w Material 3 nadal oznaczony jako eksperymentalny
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,6 +46,7 @@ fun GlassSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
+    secondaryFraction: Float? = null,
 ) {
     val colors = VynoxTheme.colors
     val interaction = remember { MutableInteractionSource() }
@@ -85,6 +88,9 @@ fun GlassSlider(
             Canvas(Modifier.fillMaxWidth().height(8.dp)) {
                 val radius = CornerRadius(size.height / 2)
                 drawRoundRect(colors.textPrimary.copy(alpha = 0.14f), cornerRadius = radius)
+                secondaryFraction?.let {
+                    drawRoundRect(colors.textPrimary.copy(alpha = 0.3f), size = Size(size.width * it.coerceIn(0f, 1f), size.height), cornerRadius = radius)
+                }
                 drawRoundRect(colors.accent, size = Size(size.width * fraction, size.height), cornerRadius = radius)
             }
         },

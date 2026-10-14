@@ -31,10 +31,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import pl.vynox.app.ui.theme.DenseGlass
 import pl.vynox.app.ui.theme.VynoxTheme
 
 /** Tło do rozmycia; null wewnątrz treści, bo szkło nie może próbkować warstwy, w której samo leży. */
@@ -47,6 +49,9 @@ internal class OverlayHost {
 
     /** Ostatnie dotknięcie ekranu: z tego miejsca „rozlewają się” dialogi i arkusze. */
     var lastPress by mutableStateOf(Offset.Unspecified)
+
+    /** Ekran zasłania [OpaquePanel], więc nakładki nie mają czego rozmywać. */
+    var flatGlass by mutableStateOf(false)
 }
 
 /**
@@ -66,16 +71,27 @@ fun GlassScaffold(
             Modifier
                 .fillMaxSize()
                 .layerBackdrop(backdrop)
-                .background(VynoxTheme.colors.background),
+                .background(VynoxTheme.colors.background)
+                // Zasłoniętej treści TalkBack nie może czytać
+                .then(if (host.flatGlass) Modifier.clearAndSetSemantics { } else Modifier),
         ) {
             CompositionLocalProvider(LocalBackdrop provides null, LocalOverlayHost provides host, content = content)
         }
         StatusBarScrim()
         CompositionLocalProvider(LocalBackdrop provides backdrop, LocalOverlayHost provides host) {
             chrome()
-            host.entries.forEach { entry -> key(entry) { entry.value() } }
+            if (host.flatGlass) {
+                CompositionLocalProvider(LocalBackdrop provides null) { DenseGlass { OverlayEntries(host) } }
+            } else {
+                OverlayEntries(host)
+            }
         }
     }
+}
+
+@Composable
+private fun OverlayEntries(host: OverlayHost) {
+    host.entries.forEach { entry -> key(entry) { entry.value() } }
 }
 
 // Treść przewijana pod paskiem stanu nie może zlewać się z zegarem i ikonami systemu
@@ -93,6 +109,21 @@ private fun StatusBarScrim() {
 /** Paski systemowe i wycięcie aparatu, ale bez klawiatury: paski i menu nie podskakują nad nią. */
 internal val BarInsets: WindowInsets
     @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/**
+ * Nieprzezroczysty panel nad całym ekranem (np. ekran filmu). Szkło w nim i w nakładkach otwartych
+ * nad nim jest płaskie: rozmycie pokazałoby ekran spod panelu, którego użytkownik nie widzi.
+ * Panel z wideo nie może też sam być tłem do rozmycia, bo SurfaceView rysowane w kilku miejscach skacze.
+ */
+@Composable
+fun OpaquePanel(content: @Composable () -> Unit) {
+    val host = LocalOverlayHost.current
+    DisposableEffect(host) {
+        host?.flatGlass = true
+        onDispose { host?.flatGlass = false }
+    }
+    CompositionLocalProvider(LocalBackdrop provides null, content = content)
+}
 
 /** Wyświetla [content] na poziomie [GlassScaffold], nad paskami, dopóki ten composable jest w kompozycji. */
 @Composable

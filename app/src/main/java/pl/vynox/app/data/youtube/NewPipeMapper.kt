@@ -9,6 +9,7 @@ import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.services.youtube.ItagItem
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
@@ -30,6 +31,7 @@ import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
 import pl.vynox.app.domain.model.PlaylistDetails
 import pl.vynox.app.domain.model.PlaylistSummary
+import pl.vynox.app.domain.model.SegmentIndex
 import pl.vynox.app.domain.model.StreamSet
 import pl.vynox.app.domain.model.SubtitleTrack
 import pl.vynox.app.domain.model.Video
@@ -99,7 +101,8 @@ internal fun StreamInfo.toDetails(): VideoDetails = VideoDetails(
 
 internal fun StreamInfo.toStreamSet(): StreamSet {
     val videoOnly = videoOnlyStreams.filter { it.isPlayable() }.map { it.toTrack() }
-    val audio = audioStreams.filter { it.isPlayable() }.map { it.toTrack() }
+    // Wersje DRC („stała głośność”) dublują zwykłe ścieżki
+    val audio = audioStreams.filter { it.isPlayable() && it.itagItem?.isDrc != true }.map { it.toTrack() }
     val muxed = videoStreams.filter { it.isPlayable() }.map { it.toTrack() }
     return StreamSet(
         videoOnly = videoOnly,
@@ -109,6 +112,8 @@ internal fun StreamInfo.toStreamSet(): StreamSet {
         dashManifestUrl = dashMpdUrl?.takeIf { it.isNotBlank() },
         subtitles = subtitles.filter { it.isUrl }.map { it.toTrack() },
         expiresAt = (videoOnly + muxed).map { it.url }.plus(audio.map { it.url }).firstNotNullOfOrNull { expiry(it) },
+        durationMs = (videoOnlyStreams + audioStreams).mapNotNull { it.itagItem?.approxDurationMs?.takeIf { ms -> ms > 0 } }.maxOrNull()
+            ?: (duration * 1000).takeIf { it > 0 },
     )
 }
 
@@ -165,6 +170,7 @@ private fun VideoStream.toTrack() = VideoTrack(
     bitrate = bitrate,
     // Jawny getter: Kotlin wybrałby przestarzałe publiczne pole o tej samej nazwie
     quality = getResolution(),
+    segmentIndex = itagItem?.segmentIndex(),
 )
 
 private fun AudioStream.toTrack() = AudioTrack(
@@ -182,7 +188,16 @@ private fun AudioStream.toTrack() = AudioTrack(
         AudioTrackType.SECONDARY -> AudioTrackKind.SECONDARY
         else -> null
     },
+    sampleRate = itagItem?.sampleRate?.takeIf { it > 0 },
+    channels = itagItem?.audioChannels?.takeIf { it > 0 },
+    segmentIndex = itagItem?.segmentIndex(),
 )
+
+// NewPipe oznacza brak zakresu wartością -1
+private fun ItagItem.segmentIndex(): SegmentIndex? {
+    if (initStart < 0 || initEnd < initStart || indexStart <= initEnd || indexEnd < indexStart) return null
+    return SegmentIndex(init = initStart.toLong()..initEnd.toLong(), index = indexStart.toLong()..indexEnd.toLong())
+}
 
 private fun SubtitlesStream.toTrack() = SubtitleTrack(
     url = content,

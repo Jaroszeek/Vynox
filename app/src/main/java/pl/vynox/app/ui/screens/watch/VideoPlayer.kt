@@ -1,0 +1,278 @@
+package pl.vynox.app.ui.screens.watch
+
+import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.mandatorySystemGestures
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.text.Cue
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.ui.compose.ContentFrame
+import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
+import pl.vynox.app.R
+import pl.vynox.app.player.QualityOption
+import pl.vynox.app.player.TrackOption
+import pl.vynox.app.player.audioOptions
+import pl.vynox.app.player.qualityOptions
+import pl.vynox.app.player.selectAudio
+import pl.vynox.app.player.selectQuality
+import pl.vynox.app.player.selectSubtitles
+import pl.vynox.app.player.setAudioOnly
+import pl.vynox.app.player.subtitleOptions
+import pl.vynox.app.ui.components.ChoiceSheet
+import pl.vynox.app.ui.components.PlaybackSpeeds
+import pl.vynox.app.ui.components.languageName
+import pl.vynox.app.ui.components.messageRes
+import pl.vynox.app.ui.components.speedLabel
+import pl.vynox.app.ui.glass.GlassButton
+import pl.vynox.app.ui.theme.VynoxShapes
+import pl.vynox.app.ui.theme.VynoxTheme
+
+private const val CONTROLS_TIMEOUT_MS = 3_000L
+
+private val FullscreenControlsInsets: WindowInsets
+    @Composable get() = WindowInsets.safeDrawing.union(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom))
+private const val PROGRESS_TICK_MS = 250L
+
+/** Obraz filmu z kontrolkami, napisami i menu; w trybie „tylko audio” zamiast obrazu miniatura. */
+@OptIn(UnstableApi::class)
+@Composable
+fun VideoPlayer(
+    player: Player,
+    state: PlayerState,
+    thumbnailUrl: String?,
+    fullscreen: Boolean,
+    onToggleFullscreen: () -> Unit,
+    onCollapse: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val progress = rememberProgressStateWithTickInterval(player, PROGRESS_TICK_MS)
+    var controlsVisible by remember { mutableStateOf(true) }
+    var interactions by remember { mutableIntStateOf(0) }
+    var menu by remember { mutableStateOf<PlayerMenu?>(null) }
+    LaunchedEffect(controlsVisible, state.isPlaying, interactions, menu) {
+        if (controlsVisible && state.isPlaying && menu == null) {
+            delay(CONTROLS_TIMEOUT_MS)
+            controlsVisible = false
+        }
+    }
+    KeepScreenOn(state.isPlaying)
+
+    val subtitles = state.tracks.subtitleOptions()
+    val audioTracks = state.tracks.audioOptions()
+    val model = ControlsModel(
+        showPlay = state.showPlay,
+        ended = state.playbackState == Player.STATE_ENDED,
+        buffering = state.isBuffering,
+        positionMs = progress.currentPositionMs,
+        durationMs = progress.durationMs.coerceAtLeast(0),
+        bufferedMs = progress.bufferedPositionMs,
+        seekable = state.seekable,
+        isLive = state.isLive,
+        atLiveEdge = state.atLiveEdge,
+        audioOnly = state.audioOnly,
+        hasSubtitles = subtitles.isNotEmpty(),
+        subtitlesOn = subtitles.any { it.selected },
+        hasAudioTracks = audioTracks.size > 1,
+        fullscreen = fullscreen,
+    )
+    // Każde dotknięcie kontrolek odsuwa ich schowanie
+    fun interacted(action: () -> Unit): () -> Unit = {
+        interactions++
+        action()
+    }
+
+    Box(modifier.background(Color.Black)) {
+        ContentFrame(player, Modifier.fillMaxSize(), shutter = { Artwork(thumbnailUrl) })
+        if (state.audioOnly) Artwork(thumbnailUrl)
+        Subtitles(
+            cues = state.cues,
+            large = fullscreen,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (controlsVisible) 72.dp else 12.dp),
+        )
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { controlsVisible = !controlsVisible } })
+        AnimatedVisibility(controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+            PlayerControls(
+                model = model,
+                onPlayPause = interacted { Util.handlePlayPauseButtonAction(player) },
+                onSeek = { position ->
+                    interactions++
+                    player.seekTo(position)
+                },
+                onMenu = { selected ->
+                    interactions++
+                    menu = selected
+                },
+                onToggleAudioOnly = interacted { player.setAudioOnly(!state.audioOnly) },
+                onToggleFullscreen = interacted(onToggleFullscreen),
+                onCollapse = onCollapse,
+                onGoLive = interacted { player.seekToDefaultPosition() },
+                onInteraction = { interactions++ },
+                // Pasek przewijania nie może leżeć w strefie gestu „do ekranu głównego”
+                contentPadding = if (fullscreen) FullscreenControlsInsets.asPaddingValues() else PaddingValues(),
+            )
+        }
+        if (state.isBuffering && state.error == null) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center), color = VynoxTheme.colors.accent)
+        }
+        state.error?.let { PlaybackError(it, onRetry) }
+    }
+    PlayerMenus(menu, player, state, subtitles, audioTracks, onDismiss = { menu = null })
+}
+
+@Composable
+private fun PlayerMenus(
+    menu: PlayerMenu?,
+    player: Player,
+    state: PlayerState,
+    subtitles: List<TrackOption>,
+    audioTracks: List<TrackOption>,
+    onDismiss: () -> Unit,
+) {
+    val autoLabel = stringResource(R.string.quality_auto)
+    // W trybie Auto pokazujemy jakość, którą odtwarzacz właśnie gra
+    val playing = state.videoSize.takeIf { it.width > 0 && it.height > 0 }?.let { QualityOption(minOf(it.width, it.height), 0, false) }
+    ChoiceSheet(
+        visible = menu == PlayerMenu.QUALITY,
+        title = stringResource(R.string.player_quality),
+        options = listOf<QualityOption?>(null) + state.tracks.qualityOptions(),
+        selected = state.manualQuality,
+        optionLabel = { option ->
+            option?.let { qualityLabel(it) } ?: playing?.let { stringResource(R.string.player_quality_auto_current, qualityLabel(it)) } ?: autoLabel
+        },
+        onSelect = player::selectQuality,
+        onDismiss = onDismiss,
+    )
+    ChoiceSheet(
+        visible = menu == PlayerMenu.SPEED,
+        title = stringResource(R.string.player_speed),
+        options = PlaybackSpeeds,
+        selected = state.speed,
+        optionLabel = { speedLabel(it) },
+        onSelect = player::setPlaybackSpeed,
+        onDismiss = onDismiss,
+    )
+    ChoiceSheet(
+        visible = menu == PlayerMenu.SUBTITLES,
+        title = stringResource(R.string.player_subtitles),
+        options = listOf<TrackOption?>(null) + subtitles,
+        selected = subtitles.firstOrNull { it.selected },
+        optionLabel = { option -> option?.let { trackLabel(it) } ?: stringResource(R.string.player_subtitles_off) },
+        onSelect = player::selectSubtitles,
+        onDismiss = onDismiss,
+    )
+    ChoiceSheet(
+        visible = menu == PlayerMenu.AUDIO,
+        title = stringResource(R.string.player_audio_track),
+        options = audioTracks,
+        selected = audioTracks.firstOrNull { it.selected },
+        optionLabel = { trackLabel(it) },
+        onSelect = player::selectAudio,
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+private fun qualityLabel(option: QualityOption): String = buildString {
+    append(stringResource(R.string.quality_value, option.height))
+    if (option.fps > 0) append(option.fps)
+    if (option.hdr) append(" HDR")
+}
+
+@Composable
+private fun trackLabel(option: TrackOption): String =
+    option.label ?: option.language?.let { languageName(it) } ?: stringResource(R.string.player_track_default)
+
+@Composable
+private fun Artwork(url: String?) {
+    AsyncImage(url, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+}
+
+@Composable
+private fun Subtitles(cues: List<Cue>, large: Boolean, modifier: Modifier = Modifier) {
+    val lines = cues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) }
+    if (lines.isEmpty()) return
+    Column(modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        lines.forEach { line ->
+            Text(
+                line,
+                Modifier.background(Color.Black.copy(alpha = 0.65f), VynoxShapes.Small).padding(horizontal = 8.dp, vertical = 2.dp),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaybackError(error: PlaybackException, onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.75f)).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(error.messageRes()), color = Color.White, textAlign = TextAlign.Center)
+        GlassButton(onClick = onRetry, prominent = true) { Text(stringResource(R.string.action_retry)) }
+    }
+}
+
+/** Ekran nie gaśnie, dopóki film gra. */
+@Composable
+private fun KeepScreenOn(enabled: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, enabled) {
+        view.keepScreenOn = enabled
+        onDispose { view.keepScreenOn = false }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Preview(backgroundColor = 0xFF000000, showBackground = true, widthDp = 400, heightDp = 225)
+@Composable
+private fun PlaybackErrorPreview() {
+    VynoxTheme {
+        Box { PlaybackError(PlaybackException(null, null, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED), onRetry = {}) }
+    }
+}

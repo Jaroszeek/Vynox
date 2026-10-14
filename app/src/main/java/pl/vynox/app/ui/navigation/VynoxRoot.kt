@@ -51,14 +51,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
 import pl.vynox.app.R
+import pl.vynox.app.domain.link.LinkMatch
+import pl.vynox.app.domain.link.YouTubeLink
 import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.ui.components.MenuRow
 import pl.vynox.app.ui.glass.BarInsets
@@ -74,6 +79,8 @@ import pl.vynox.app.ui.screens.about.AboutScreen
 import pl.vynox.app.ui.screens.placeholder.PlaceholderScreen
 import pl.vynox.app.ui.screens.search.SearchScreen
 import pl.vynox.app.ui.screens.settings.SettingsRoute
+import pl.vynox.app.ui.screens.watch.WatchPanel
+import pl.vynox.app.ui.screens.watch.WatchViewModel
 import pl.vynox.app.ui.theme.VynoxTheme
 
 // Miejsce zajmowane przez pływające paski: wysokość + marginesy + oddech dla treści
@@ -83,10 +90,18 @@ private val BottomBarSpace = 104.dp
 private const val TAB_ROOT = "vynox.tabRoot"
 private val TabRootMetadata = mapOf(TAB_ROOT to true)
 
-/** Korzeń interfejsu: paski, menu boczne i ekrany w Navigation 3. */
+/**
+ * Korzeń interfejsu: paski, menu boczne, ekrany w Navigation 3 i ekran filmu nad nimi.
+ * @param fullscreenOnRotate ustawienie „Pełny ekran po obróceniu telefonu”
+ */
 @Composable
-fun VynoxRoot() {
+fun VynoxRoot(fullscreenOnRotate: Boolean) {
     val navigator = rememberNavigator()
+    val watch: WatchViewModel = hiltViewModel()
+    val watchState by watch.uiState.collectAsStateWithLifecycle()
+    val player by watch.player.collectAsStateWithLifecycle()
+    // Paski pod ekranem filmu są niewidoczne, więc znikają też dla TalkBack
+    val hiddenUnderWatch = if (watchState.videoId != null) Modifier.clearAndSetSemantics { } else Modifier
     val snackbarHostState = remember { SnackbarHostState() }
     val density = LocalDensity.current
     val hideOnScroll = remember(density) { HideOnScrollState(threshold = with(density) { 48.dp.toPx() }) }
@@ -102,17 +117,22 @@ fun VynoxRoot() {
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "barsHidden",
     )
-    val onPasteLink = rememberPasteLinkAction(
-        onLink = { navigator.navigate(SearchRoute(it)) },
-        snackbarHostState = snackbarHostState,
-    )
+    // Film i Shorts otwierają się od razu; playlisty i kanały na razie trafiają do wyszukiwarki
+    val openLink: (LinkMatch) -> Unit = { match ->
+        when (val link = match.link) {
+            is YouTubeLink.Video -> watch.open(link.id, link.startSeconds)
+            is YouTubeLink.Short -> watch.open(link.id)
+            else -> navigator.navigate(SearchRoute(match.url))
+        }
+    }
+    val onPasteLink = rememberPasteLinkAction(onLink = openLink, snackbarHostState = snackbarHostState)
     val entryProvider = entryProvider {
         entry<HomeRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_home, R.drawable.ic_home, screenPadding(it)) }
         entry<SubscriptionsRoute>(metadata = TabRootMetadata) {
             PlaceholderScreen(R.string.nav_subscriptions, R.drawable.ic_subscriptions, screenPadding(it))
         }
         entry<ShortsRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_shorts, R.drawable.ic_shorts, screenPadding(it)) }
-        entry<SearchRoute> { SearchScreen(it.query, screenPadding(it)) }
+        entry<SearchRoute> { SearchScreen(it.query, screenPadding(it), onOpenLink = openLink) }
         entry<HistoryRoute> { PlaceholderScreen(R.string.title_history, R.drawable.ic_history, screenPadding(it)) }
         entry<FavoritesRoute> { PlaceholderScreen(R.string.title_favorites, R.drawable.ic_favorite, screenPadding(it)) }
         entry<PlaylistsRoute> { PlaceholderScreen(R.string.title_playlists, R.drawable.ic_playlists, screenPadding(it)) }
@@ -140,12 +160,14 @@ fun VynoxRoot() {
                     onPasteLink = onPasteLink,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .graphicsLayer { translationY = -size.height * barsHidden },
+                        .graphicsLayer { translationY = -size.height * barsHidden }
+                        .then(hiddenUnderWatch),
                 )
                 Column(
                     Modifier
                         .align(Alignment.BottomCenter)
-                        .graphicsLayer { translationY = if (showBottomBar) bottomBarHeight * barsHidden else 0f },
+                        .graphicsLayer { translationY = if (showBottomBar) bottomBarHeight * barsHidden else 0f }
+                        .then(hiddenUnderWatch),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     GlassSnackbarHost(snackbarHostState)
@@ -162,6 +184,13 @@ fun VynoxRoot() {
                         )
                     }
                 }
+                WatchPanel(
+                    state = watchState,
+                    player = player,
+                    autoRotate = fullscreenOnRotate,
+                    onClose = watch::close,
+                    onRetry = watch::retry,
+                )
             },
         ) {
             NavDisplay(
@@ -235,9 +264,9 @@ private fun VynoxTopBar(
     }
 }
 
-/** Czyta schowek tylko po dotknięciu przycisku: link YouTube trafia do wyszukiwarki, inaczej krótki komunikat. */
+/** Czyta schowek tylko po dotknięciu przycisku: link YouTube się otwiera, inaczej krótki komunikat. */
 @Composable
-private fun rememberPasteLinkAction(onLink: (String) -> Unit, snackbarHostState: SnackbarHostState): () -> Unit {
+private fun rememberPasteLinkAction(onLink: (LinkMatch) -> Unit, snackbarHostState: SnackbarHostState): () -> Unit {
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -246,7 +275,7 @@ private fun rememberPasteLinkAction(onLink: (String) -> Unit, snackbarHostState:
         scope.launch {
             val clip = clipboard.getClipEntry()?.clipData
             val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-            val link = YouTubeLinkParser.find(text)?.url
+            val link = YouTubeLinkParser.find(text)
             if (link != null) onLink(link) else snackbarHostState.showSnackbar(noLinkMessage)
         }
     }

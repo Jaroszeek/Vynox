@@ -17,8 +17,8 @@ android {
         applicationId = "pl.vynox.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
 
     buildTypes {
@@ -62,9 +62,17 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.sqlite.framework)
     implementation(libs.backdrop)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     implementation(libs.hilt.android)
     implementation(libs.kyant.shapes)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.media3.datasource.okhttp)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.dash)
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.session)
+    implementation(libs.media3.ui.compose)
     implementation(libs.newpipe.extractor)
     implementation(libs.okhttp)
     ksp(libs.androidx.room.compiler)

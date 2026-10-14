@@ -109,4 +109,43 @@
     <string name="quality_value" translatable="false">%1$dp</string>
     <string name="speed_value" translatable="false">%1$sx</string>
     <string name="settings_sponsorblock" translatable="false">SponsorBlock</string>
+
+    <string name="action_retry">Try again</string>
+    <string name="action_copy_link">Copy link</string>
+    <string name="error_no_internet">No internet connection</string>
+    <string name="error_unavailable">This video is unavailable</string>
+    <string name="error_age_restricted">This video is age-restricted</string>
+    <string name="error_bot_check">YouTube wants to confirm you\'re not a bot. Try again later or on a different network.</string>
+    <string name="error_unknown">Something went wrong</string>
+    <string name="error_playback">Can\'t play this video</string>
+    <string name="subtitles_auto_generated">%1$s (auto-generated)</string>
+    <string name="player_quality">Quality</string>
+    <string name="player_quality_auto_current">Auto (%1$s)</string>
+    <string name="player_speed">Playback speed</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_subtitles_off">Off</string>
+    <string name="player_audio_track">Audio track</string>
+    <string name="player_track_default">Default</string>
+    <string name="player_audio_only">Audio only</string>
+    <string name="player_fullscreen">Full screen</string>
+    <string name="player_exit_fullscreen">Exit full screen</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_replay">Watch again</string>
+    <string name="player_live">LIVE</string>
+    <string name="player_go_live">Go to live</string>
+    <string name="player_seek">Playback position</string>
+    <string name="player_collapse">Close video</string>
+    <plurals name="view_count">
+        <item quantity="one">%1$s view</item>
+        <item quantity="other">%1$s views</item>
+    </plurals>
+    <plurals name="subscriber_count">
+        <item quantity="one">%1$s subscriber</item>
+        <item quantity="other">%1$s subscribers</item>
+    </plurals>
+    <plurals name="watching_count">
+        <item quantity="one">%1$s watching</item>
+        <item quantity="other">%1$s watching</item>
+    </plurals>
 </resources>

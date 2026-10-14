@@ -57,6 +57,16 @@ fun VynoxTheme(settings: AppSettings, content: @Composable () -> Unit) {
     VynoxTheme(settings.theme, Color(settings.customAccent), settings.glassTransparency, content)
 }
 
+/**
+ * Szkło bez rozmycia nad ruchomą, wyraźną treścią (np. arkusz nad ekranem filmu): prawie kryjące,
+ * bo bez rozmycia tekst spod spodu nakładałby się na tekst panelu.
+ */
+@Composable
+internal fun DenseGlass(content: @Composable () -> Unit) {
+    val glass = LocalGlassStyle.current
+    CompositionLocalProvider(LocalGlassStyle provides glass.copy(tint = glass.tint.copy(alpha = MAX_GLASS_ALPHA)), content = content)
+}
+
 object VynoxTheme {
     val colors: VynoxColors
         @Composable @ReadOnlyComposable get() = LocalVynoxColors.current

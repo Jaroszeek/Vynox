@@ -14,7 +14,15 @@ data class StreamSet(
     val dashManifestUrl: String?,
     val subtitles: List<SubtitleTrack>,
     val expiresAt: Instant?,
+    /** Dokładniejszy niż czas filmu w sekundach; potrzebny do manifestu DASH. */
+    val durationMs: Long?,
 )
+
+/**
+ * Położenie nagłówka i indeksu w pliku strumienia. Z nimi odtwarzacz pobiera tylko potrzebne fragmenty
+ * i przewija bez czytania całości; bez nich (rzadkie strumienie OTF) ścieżka nie trafia do manifestu.
+ */
+data class SegmentIndex(val init: LongRange, val index: LongRange)
 
 data class VideoTrack(
     val url: String,
@@ -27,6 +35,7 @@ data class VideoTrack(
     val bitrate: Int,
     /** Etykieta jakości z YouTube, np. „1080p60”. */
     val quality: String,
+    val segmentIndex: SegmentIndex?,
 )
 
 data class AudioTrack(
@@ -38,6 +47,9 @@ data class AudioTrack(
     val languageTag: String?,
     val trackName: String?,
     val kind: AudioTrackKind?,
+    val sampleRate: Int?,
+    val channels: Int?,
+    val segmentIndex: SegmentIndex?,
 )
 
 enum class AudioTrackKind { ORIGINAL, DUBBED, DESCRIPTIVE, SECONDARY }

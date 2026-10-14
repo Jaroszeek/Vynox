@@ -7,12 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,11 +22,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.vynox.app.R
-import pl.vynox.app.ui.glass.GlassBottomSheet
+import pl.vynox.app.ui.components.ChoiceSheet
 import pl.vynox.app.ui.glass.GlassButton
 import pl.vynox.app.ui.glass.GlassCard
 import pl.vynox.app.ui.glass.GlassDialog
@@ -88,29 +82,9 @@ fun <T> ChoiceRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val colors = VynoxTheme.colors
     var open by rememberSaveable { mutableStateOf(false) }
     SettingsRow(title, onClick = { open = true }, modifier = modifier, subtitle = optionLabel(selected), enabled = enabled)
-    GlassBottomSheet(visible = open, onDismiss = { open = false }) {
-        Text(title, Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
-        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).selectableGroup()) {
-            options.forEach { option ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .selectable(option == selected, role = Role.RadioButton) {
-                            onSelect(option)
-                            open = false
-                        }
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(optionLabel(option), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    if (option == selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.accent)
-                }
-            }
-        }
-    }
+    ChoiceSheet(open, title, options, selected, optionLabel, onSelect, onDismiss = { open = false })
 }
 
 /** Akcja nieodwracalna (np. czyszczenie danych) z potwierdzeniem w dialogu. */

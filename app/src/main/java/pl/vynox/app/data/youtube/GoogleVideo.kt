@@ -12,30 +12,34 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 internal object GoogleVideo {
 
     private const val YOUTUBE_ORIGIN = "https://www.youtube.com"
-    private val PostBody = byteArrayOf(0x78, 0)
+    val PostBody = byteArrayOf(0x78, 0)
 
-    fun request(url: String, range: LongRange, requestNumber: Int): Request {
-        val fullUrl = buildString {
-            append(url)
-            if ("&rn=" !in url) append("&rn=").append(requestNumber)
-            append("&range=").append(range.first).append('-').append(range.last)
+    /** Strumienie wskazane w zapytaniu (`/videoplayback?…`); fragmenty transmisji HLS mają parametry w ścieżce. */
+    fun isStreamUrl(url: String): Boolean = url.substringBefore('?').endsWith("/videoplayback")
+
+    /** [length] null oznacza „do końca pliku”. */
+    fun url(url: String, position: Long, length: Long?, requestNumber: Int): String = buildString {
+        append(url)
+        if ("&rn=" !in url) append("&rn=").append(requestNumber)
+        if (position != 0L || length != null) {
+            append("&range=").append(position).append('-')
+            if (length != null) append(position + length - 1)
         }
-        val userAgent = if (YoutubeParsingHelper.isVisionOsStreamingUrl(url)) {
-            YoutubeParsingHelper.getVisionOsUserAgent(null)
-        } else {
-            DESKTOP_USER_AGENT
-        }
-        return Request.Builder()
-            .url(fullUrl)
-            .post(PostBody.toRequestBody())
-            .header("User-Agent", userAgent)
-            .header("Accept-Encoding", "identity")
-            .apply {
-                if (YoutubeParsingHelper.isWebStreamingUrl(url)) {
-                    header("Origin", YOUTUBE_ORIGIN)
-                    header("Referer", "$YOUTUBE_ORIGIN/")
-                }
-            }
-            .build()
     }
+
+    fun headers(url: String): Map<String, String> = buildMap {
+        put("User-Agent", if (YoutubeParsingHelper.isVisionOsStreamingUrl(url)) YoutubeParsingHelper.getVisionOsUserAgent(null) else DESKTOP_USER_AGENT)
+        // Bez kompresji: odtwarzacz liczy bajty według długości z odpowiedzi
+        put("Accept-Encoding", "identity")
+        if (YoutubeParsingHelper.isWebStreamingUrl(url)) {
+            put("Origin", YOUTUBE_ORIGIN)
+            put("Referer", "$YOUTUBE_ORIGIN/")
+        }
+    }
+
+    fun request(url: String, range: LongRange, requestNumber: Int): Request = Request.Builder()
+        .url(url(url, range.first, range.last - range.first + 1, requestNumber))
+        .post(PostBody.toRequestBody())
+        .apply { headers(url).forEach { (name, value) -> header(name, value) } }
+        .build()
 }

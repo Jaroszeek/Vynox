@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -32,6 +31,9 @@ import pl.vynox.app.domain.model.AppTheme
 import pl.vynox.app.domain.model.SegmentAction
 import pl.vynox.app.domain.model.SponsorCategory
 import pl.vynox.app.domain.model.VideoQuality
+import pl.vynox.app.ui.components.PlaybackSpeeds
+import pl.vynox.app.ui.components.languageName
+import pl.vynox.app.ui.components.speedLabel
 import pl.vynox.app.ui.glass.ColorPicker
 import pl.vynox.app.ui.glass.GlassChip
 import pl.vynox.app.ui.glass.GlassSlider
@@ -39,10 +41,7 @@ import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.glass.VynoxSwitchRow
 import pl.vynox.app.ui.theme.VynoxTheme
 import pl.vynox.app.ui.theme.labelRes
-import java.text.NumberFormat
-import java.util.Locale
 
-private val Speeds = (1..8).map { it * 0.25f }
 private val SubtitleLanguages = listOf("", "pl", "en", "de", "es", "fr", "it", "uk", "pt", "ja")
 
 @Composable
@@ -164,7 +163,7 @@ private fun PlaybackSection(settings: AppSettings, update: ((AppSettings) -> App
         VynoxSwitchRow(stringResource(R.string.settings_audio_only), settings.audioOnlyByDefault, { value -> update { it.copy(audioOnlyByDefault = value) } })
         ChoiceRow(
             title = stringResource(R.string.settings_speed),
-            options = Speeds,
+            options = PlaybackSpeeds,
             selected = settings.playbackSpeed,
             optionLabel = { speedLabel(it) },
             onSelect = { value -> update { it.copy(playbackSpeed = value) } },
@@ -174,7 +173,7 @@ private fun PlaybackSection(settings: AppSettings, update: ((AppSettings) -> App
             title = stringResource(R.string.settings_subtitle_language),
             options = SubtitleLanguages,
             selected = settings.subtitleLanguage,
-            optionLabel = { languageName(it) },
+            optionLabel = { subtitleLanguageLabel(it) },
             onSelect = { value -> update { it.copy(subtitleLanguage = value) } },
         )
         VynoxSwitchRow(
@@ -264,18 +263,8 @@ private fun qualityLabel(quality: VideoQuality): String =
     quality.height?.let { stringResource(R.string.quality_value, it) } ?: stringResource(R.string.quality_auto)
 
 @Composable
-private fun speedLabel(speed: Float): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return stringResource(R.string.speed_value, NumberFormat.getInstance(locale).format(speed))
-}
-
-// Nazwy języków podaje system w języku interfejsu, więc nie trzeba ich tłumaczyć
-@Composable
-private fun languageName(tag: String): String {
-    if (tag.isEmpty()) return stringResource(R.string.subtitle_language_app)
-    val locale = LocalConfiguration.current.locales[0]
-    return Locale.forLanguageTag(tag).getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
-}
+private fun subtitleLanguageLabel(tag: String): String =
+    if (tag.isEmpty()) stringResource(R.string.subtitle_language_app) else languageName(tag)
 
 @StringRes
 private fun AppLanguage.labelRes(): Int = when (this) {

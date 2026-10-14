@@ -1,8 +1,10 @@
 package pl.vynox.app.data.youtube
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GoogleVideoTest {
@@ -27,5 +29,19 @@ class GoogleVideoTest {
 
         assertNotEquals(DESKTOP_USER_AGENT, visionOs.header("User-Agent"))
         assertEquals("https://www.youtube.com", web.header("Origin"))
+    }
+
+    @Test
+    fun rangeIsOpenEndedWhenLengthUnknown() {
+        assertEquals("$base&rn=1&range=500-", GoogleVideo.url(base, position = 500, length = null, requestNumber = 1))
+        assertEquals("$base&rn=1", GoogleVideo.url(base, position = 0, length = null, requestNumber = 1))
+        assertEquals("$base&rn=7&range=0-99", GoogleVideo.url("$base&rn=7", position = 0, length = 100, requestNumber = 1))
+    }
+
+    @Test
+    fun onlyQueryStyleStreamUrlsAreRewritten() {
+        assertTrue(GoogleVideo.isStreamUrl(base))
+        assertFalse(GoogleVideo.isStreamUrl("https://rr1---sn-abc.googlevideo.com/videoplayback/id/abc/itag/96/sq/12/file/seg.ts"))
+        assertFalse(GoogleVideo.isStreamUrl("https://www.youtube.com/api/timedtext?v=abc&fmt=vtt"))
     }
 }

@@ -98,4 +98,49 @@
     <string name="about_license">Vynox to wolne oprogramowanie na licencji GNU GPL v3.0.</string>
     <string name="about_disclaimer">Niepowiązany z YouTube ani Google.</string>
     <string name="about_open_source">Licencje open source</string>
+
+    <string name="action_retry">Spróbuj ponownie</string>
+    <string name="action_copy_link">Kopiuj link</string>
+    <string name="error_no_internet">Brak połączenia z internetem</string>
+    <string name="error_unavailable">Ten film jest niedostępny</string>
+    <string name="error_age_restricted">Ten film ma ograniczenie wiekowe</string>
+    <string name="error_bot_check">YouTube chce potwierdzić, że nie jesteś botem. Spróbuj później albo w innej sieci.</string>
+    <string name="error_unknown">Coś poszło nie tak</string>
+    <string name="error_playback">Nie udało się odtworzyć filmu</string>
+    <string name="subtitles_auto_generated">%1$s (wygenerowane automatycznie)</string>
+    <string name="player_quality">Jakość</string>
+    <string name="player_quality_auto_current">Automatyczna (%1$s)</string>
+    <string name="player_speed">Prędkość odtwarzania</string>
+    <string name="player_subtitles">Napisy</string>
+    <string name="player_subtitles_off">Wyłączone</string>
+    <string name="player_audio_track">Ścieżka dźwiękowa</string>
+    <string name="player_track_default">Domyślna</string>
+    <string name="player_audio_only">Tylko audio</string>
+    <string name="player_fullscreen">Pełny ekran</string>
+    <string name="player_exit_fullscreen">Zamknij pełny ekran</string>
+    <string name="player_play">Odtwórz</string>
+    <string name="player_pause">Wstrzymaj</string>
+    <string name="player_replay">Obejrzyj ponownie</string>
+    <string name="player_live">NA ŻYWO</string>
+    <string name="player_go_live">Przejdź do transmisji na żywo</string>
+    <string name="player_seek">Pozycja odtwarzania</string>
+    <string name="player_collapse">Zamknij film</string>
+    <plurals name="view_count">
+        <item quantity="one">%1$s wyświetlenie</item>
+        <item quantity="few">%1$s wyświetlenia</item>
+        <item quantity="many">%1$s wyświetleń</item>
+        <item quantity="other">%1$s wyświetlenia</item>
+    </plurals>
+    <plurals name="subscriber_count">
+        <item quantity="one">%1$s subskrybent</item>
+        <item quantity="few">%1$s subskrybentów</item>
+        <item quantity="many">%1$s subskrybentów</item>
+        <item quantity="other">%1$s subskrybentów</item>
+    </plurals>
+    <plurals name="watching_count">
+        <item quantity="one">%1$s oglądający</item>
+        <item quantity="few">%1$s oglądających</item>
+        <item quantity="many">%1$s oglądających</item>
+        <item quantity="other">%1$s oglądających</item>
+    </plurals>
 </resources>
