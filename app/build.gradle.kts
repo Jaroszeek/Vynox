@@ -17,8 +17,8 @@ android {
         applicationId = "pl.vynox.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.8.3"
+        versionCode = 9
+        versionName = "0.9.0"
     }
 
     buildTypes {

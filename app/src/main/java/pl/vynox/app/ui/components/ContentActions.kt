@@ -3,6 +3,7 @@ package pl.vynox.app.ui.components
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import pl.vynox.app.domain.model.ChannelSummary
 import pl.vynox.app.domain.model.Video
 
 /**
@@ -18,9 +19,13 @@ class ContentActions(
     val addToQueue: (Video) -> Unit,
     val openChannel: (String) -> Unit,
     val openPlaylist: (String) -> Unit,
+    val toggleFavorite: (Video) -> Unit,
+    val toggleSubscription: (ChannelSummary) -> Unit,
+    /** Arkusz „Zapisz do playlisty” dla filmu. */
+    val saveToPlaylist: (Video) -> Unit,
 )
 
-val LocalContentActions = staticCompositionLocalOf { ContentActions({}, { _, _ -> }, {}, {}, {}, {}) }
+val LocalContentActions = staticCompositionLocalOf { ContentActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}) }
 
 /** Ułamek obejrzanej części filmów (identyfikator → 0..1) dla paska postępu na kartach. */
 val LocalWatchProgress = compositionLocalOf { emptyMap<String, Float>() }

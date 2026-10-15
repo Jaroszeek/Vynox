@@ -39,6 +39,10 @@ data object FavoritesRoute : NavKey
 @Serializable
 data object PlaylistsRoute : NavKey
 
+/** Własna playlista z bazy (w odróżnieniu od playlisty YouTube, [PlaylistRoute]). */
+@Serializable
+data class LocalPlaylistRoute(val playlistId: Long) : NavKey
+
 @Serializable
 data object DownloadsRoute : NavKey
 
@@ -63,7 +67,7 @@ enum class Tab(val root: NavKey, val barItem: GlassBarItem) {
 internal fun NavKey.titleRes(): Int? = when (this) {
     is SearchRoute -> R.string.title_search
     is ChannelRoute -> R.string.title_channel
-    is PlaylistRoute -> R.string.title_playlist
+    is PlaylistRoute, is LocalPlaylistRoute -> R.string.title_playlist
     is ShortsPlayerRoute -> R.string.nav_shorts
     HistoryRoute -> R.string.title_history
     FavoritesRoute -> R.string.title_favorites

@@ -6,9 +6,17 @@ import androidx.room3.RoomDatabase
 
 // Kolejne tabele dochodzą w etapach, które ich potrzebują, zawsze przez migrację
 @Database(
-    entities = [SearchHistoryEntity::class, WatchHistoryEntity::class, QueueItemEntity::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [
+        SearchHistoryEntity::class,
+        WatchHistoryEntity::class,
+        QueueItemEntity::class,
+        FavoriteEntity::class,
+        PlaylistEntity::class,
+        PlaylistItemEntity::class,
+        SubscriptionEntity::class,
+    ],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class VynoxDatabase : RoomDatabase() {
     abstract fun searchHistoryDao(): SearchHistoryDao
@@ -16,4 +24,10 @@ abstract class VynoxDatabase : RoomDatabase() {
     abstract fun watchHistoryDao(): WatchHistoryDao
 
     abstract fun queueDao(): QueueDao
+
+    abstract fun favoritesDao(): FavoritesDao
+
+    abstract fun playlistDao(): PlaylistDao
+
+    abstract fun subscriptionDao(): SubscriptionDao
 }

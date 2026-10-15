@@ -48,6 +48,12 @@ interface ShortsSource {
     suspend fun shorts(page: PageToken? = null): Result<Paged<Video>>
 }
 
+/** Najnowsze filmy z subskrybowanych kanałów, od najnowszego ([channelIds] to „UC…”). */
+interface SubscriptionFeedSource {
+    /** [refresh]: pomija pamięć podręczną (odświeżenie przeciągnięciem). */
+    suspend fun latest(channelIds: List<String>, refresh: Boolean = false): Result<List<Video>>
+}
+
 /** Ekran główny: proponowane z konta albo (bez konta) złożone z podobnych i stron tematycznych. */
 interface HomeFeedSource {
     /** Kategorie do chipsów; „Dla Ciebie” jest zawsze pierwsza. */

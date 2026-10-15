@@ -199,4 +199,27 @@
     <string name="shorts_empty">Na razie brak Shorts do pokazania</string>
     <string name="player_play_pause">Odtwórz lub wstrzymaj</string>
     <string name="action_show_bar">Pokaż górny pasek</string>
+
+    <string name="channel_subscribe">Subskrybuj</string>
+    <string name="channel_subscribed">Subskrybujesz</string>
+    <string name="favorite_add">Dodaj do ulubionych</string>
+    <string name="favorite_remove">Usuń z ulubionych</string>
+    <string name="action_save_to_playlist">Zapisz do playlisty</string>
+    <string name="action_save">Zapisz</string>
+    <string name="action_create">Utwórz</string>
+    <string name="action_delete">Usuń</string>
+    <string name="playlist_new">Nowa playlista</string>
+    <string name="playlist_name">Nazwa playlisty</string>
+    <string name="playlist_rename">Zmień nazwę playlisty</string>
+    <string name="playlist_delete">Usuń playlistę</string>
+    <string name="playlist_delete_confirm">Usunąć playlistę „%1$s”? Tego nie da się cofnąć.</string>
+    <string name="playlist_deleted">Usunięto playlistę</string>
+    <string name="playlists_empty">Nie masz jeszcze playlist. Utwórz nową albo zapisz do niej film.</string>
+    <string name="removed_from_history">Usunięto z historii</string>
+    <string name="removed_from_favorites">Usunięto z ulubionych</string>
+    <string name="removed_from_playlist">Usunięto z playlisty</string>
+    <string name="history_empty">Tu pojawią się obejrzane filmy</string>
+    <string name="favorites_empty">Dodaj filmy do ulubionych, a pojawią się tutaj</string>
+    <string name="subscriptions_empty">Subskrybuj kanały, a ich nowe filmy pojawią się tutaj</string>
+    <string name="subscriptions_no_videos">Brak nowych filmów</string>
 </resources>

@@ -83,6 +83,7 @@ import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.ui.components.ContentActions
 import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.LocalLibraryState
 import pl.vynox.app.ui.components.LocalTopBarSlot
 import pl.vynox.app.ui.components.LocalWatchProgress
 import pl.vynox.app.ui.components.MenuRow
@@ -99,11 +100,18 @@ import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.screens.about.AboutScreen
 import pl.vynox.app.ui.screens.channel.ChannelScreenRoute
 import pl.vynox.app.ui.screens.home.HomeRoute
+import pl.vynox.app.ui.screens.library.FavoritesScreenRoute
+import pl.vynox.app.ui.screens.library.HistoryScreenRoute
+import pl.vynox.app.ui.screens.library.LibraryViewModel
+import pl.vynox.app.ui.screens.library.LocalPlaylistScreenRoute
+import pl.vynox.app.ui.screens.library.PlaylistsScreenRoute
+import pl.vynox.app.ui.screens.library.SaveToPlaylistSheet
 import pl.vynox.app.ui.screens.placeholder.PlaceholderScreen
 import pl.vynox.app.ui.screens.playlist.PlaylistScreenRoute
 import pl.vynox.app.ui.screens.search.SearchScreenRoute
 import pl.vynox.app.ui.screens.settings.SettingsRoute
 import pl.vynox.app.ui.screens.shorts.ShortsScreenRoute
+import pl.vynox.app.ui.screens.subscriptions.SubscriptionsScreenRoute
 import pl.vynox.app.ui.screens.watch.MiniPlayerGap
 import pl.vynox.app.ui.screens.watch.MiniPlayerHeight
 import pl.vynox.app.ui.screens.watch.WatchActions
@@ -131,6 +139,9 @@ private val TabRootMetadata = mapOf(TAB_ROOT to true)
 fun VynoxRoot(settings: AppSettings) {
     val navigator = rememberNavigator()
     val watch: WatchViewModel = hiltViewModel()
+    val library: LibraryViewModel = hiltViewModel()
+    val libraryState by library.state.collectAsStateWithLifecycle()
+    val saveTarget by library.saveTarget.collectAsStateWithLifecycle()
     val watchState by watch.uiState.collectAsStateWithLifecycle()
     val player by watch.player.collectAsStateWithLifecycle()
     val queue by watch.queue.collectAsStateWithLifecycle()
@@ -173,7 +184,7 @@ fun VynoxRoot(settings: AppSettings) {
             is YouTubeLink.Channel -> navigateFromWatch(ChannelRoute(link.id))
         }
     }
-    val contentActions = remember(watch, navigateFromWatch) {
+    val contentActions = remember(watch, library, navigateFromWatch) {
         ContentActions(
             openVideo = { video -> if (video.isShort) navigateFromWatch(ShortsPlayerRoute(video.id)) else watch.play(video) },
             playList = watch::playList,
@@ -181,15 +192,16 @@ fun VynoxRoot(settings: AppSettings) {
             addToQueue = watch::addToQueue,
             openChannel = { id -> navigateFromWatch(ChannelRoute(id)) },
             openPlaylist = { id -> navigateFromWatch(PlaylistRoute(id)) },
+            toggleFavorite = library::toggleFavorite,
+            toggleSubscription = library::toggleSubscription,
+            saveToPlaylist = library::openSave,
         )
     }
     val watchProgress by watch.progress.collectAsStateWithLifecycle()
     val onPasteLink = rememberPasteLinkAction(onLink = openLink, snackbarHostState = snackbarHostState)
     val entryProvider = entryProvider {
         entry<HomeRoute>(metadata = TabRootMetadata) { HomeRoute(screenPadding(it, miniPlayerShown)) }
-        entry<SubscriptionsRoute>(metadata = TabRootMetadata) {
-            PlaceholderScreen(R.string.nav_subscriptions, R.drawable.ic_subscriptions, screenPadding(it, miniPlayerShown))
-        }
+        entry<SubscriptionsRoute>(metadata = TabRootMetadata) { SubscriptionsScreenRoute(screenPadding(it, miniPlayerShown)) }
         entry<ShortsRoute>(metadata = TabRootMetadata) { ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown)) }
         entry<ShortsPlayerRoute> { ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown)) }
         entry<SearchRoute> {
@@ -197,9 +209,10 @@ fun VynoxRoot(settings: AppSettings) {
         }
         entry<ChannelRoute> { ChannelScreenRoute(it.channelId, screenPadding(it, miniPlayerShown)) }
         entry<PlaylistRoute> { PlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown)) }
-        entry<HistoryRoute> { PlaceholderScreen(R.string.title_history, R.drawable.ic_history, screenPadding(it, miniPlayerShown)) }
-        entry<FavoritesRoute> { PlaceholderScreen(R.string.title_favorites, R.drawable.ic_favorite, screenPadding(it, miniPlayerShown)) }
-        entry<PlaylistsRoute> { PlaceholderScreen(R.string.title_playlists, R.drawable.ic_playlists, screenPadding(it, miniPlayerShown)) }
+        entry<HistoryRoute> { HistoryScreenRoute(screenPadding(it, miniPlayerShown)) }
+        entry<FavoritesRoute> { FavoritesScreenRoute(screenPadding(it, miniPlayerShown)) }
+        entry<PlaylistsRoute> { PlaylistsScreenRoute(screenPadding(it, miniPlayerShown), onOpen = { id -> navigator.navigate(LocalPlaylistRoute(id)) }) }
+        entry<LocalPlaylistRoute> { LocalPlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown), onDeleted = navigator::goBack) }
         entry<DownloadsRoute> { PlaceholderScreen(R.string.title_downloads, R.drawable.ic_download, screenPadding(it, miniPlayerShown)) }
         entry<AccountRoute> { PlaceholderScreen(R.string.title_account, R.drawable.ic_account, screenPadding(it, miniPlayerShown)) }
         entry<AboutRoute> { AboutScreen(screenPadding(it, miniPlayerShown)) }
@@ -217,6 +230,7 @@ fun VynoxRoot(settings: AppSettings) {
         LocalTopBarSlot provides topBarSlot,
         LocalContentActions provides contentActions,
         LocalWatchProgress provides watchProgress,
+        LocalLibraryState provides libraryState,
     ) {
         GlassScaffold(
             modifier = Modifier.nestedScroll(hideOnScroll.connection),
@@ -289,6 +303,7 @@ fun VynoxRoot(settings: AppSettings) {
                 popTransitionSpec = { if (isTabSwitch()) TabSwitch else Pop },
                 predictivePopTransitionSpec = { if (isTabSwitch()) TabSwitch else Pop },
             )
+            SaveToPlaylistSheet(saveTarget, onToggle = library::toggleInPlaylist, onCreate = library::createPlaylist, onDismiss = library::closeSave)
             GlassDrawer(open = drawerOpen, onDismiss = { drawerOpen = false }) {
                 DrawerContent(
                     onNavigate = { destination ->

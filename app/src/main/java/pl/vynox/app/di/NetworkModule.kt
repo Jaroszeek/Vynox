@@ -13,6 +13,7 @@ import pl.vynox.app.data.youtube.NewPipeKioskSource
 import pl.vynox.app.data.youtube.NewPipePlaylistSource
 import pl.vynox.app.data.youtube.NewPipeSearchSource
 import pl.vynox.app.data.youtube.NewPipeStreamResolver
+import pl.vynox.app.data.youtube.NewPipeSubscriptionFeed
 import pl.vynox.app.domain.repository.ChannelSource
 import pl.vynox.app.domain.repository.HomeFeedSource
 import pl.vynox.app.domain.repository.KioskSource
@@ -20,6 +21,7 @@ import pl.vynox.app.domain.repository.PlaylistSource
 import pl.vynox.app.domain.repository.SearchSource
 import pl.vynox.app.domain.repository.ShortsSource
 import pl.vynox.app.domain.repository.StreamResolver
+import pl.vynox.app.domain.repository.SubscriptionFeedSource
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -57,6 +59,9 @@ abstract class YouTubeModule {
 
     @Binds
     abstract fun bindShortsSource(impl: InnerTubeShortsSource): ShortsSource
+
+    @Binds
+    abstract fun bindSubscriptionFeedSource(impl: NewPipeSubscriptionFeed): SubscriptionFeedSource
 
     @Binds
     abstract fun bindHomeFeedSource(impl: AnonymousHomeFeed): HomeFeedSource

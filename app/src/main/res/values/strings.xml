@@ -202,4 +202,27 @@
     <string name="shorts_empty">No Shorts to show right now</string>
     <string name="player_play_pause">Play or pause</string>
     <string name="action_show_bar">Show top bar</string>
+
+    <string name="channel_subscribe">Subscribe</string>
+    <string name="channel_subscribed">Subscribed</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="action_save_to_playlist">Save to playlist</string>
+    <string name="action_save">Save</string>
+    <string name="action_create">Create</string>
+    <string name="action_delete">Delete</string>
+    <string name="playlist_new">New playlist</string>
+    <string name="playlist_name">Playlist name</string>
+    <string name="playlist_rename">Rename playlist</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_delete_confirm">Delete “%1$s”? This can\'t be undone.</string>
+    <string name="playlist_deleted">Playlist deleted</string>
+    <string name="playlists_empty">No playlists yet. Create one or save a video to a playlist.</string>
+    <string name="removed_from_history">Removed from history</string>
+    <string name="removed_from_favorites">Removed from favorites</string>
+    <string name="removed_from_playlist">Removed from playlist</string>
+    <string name="history_empty">Videos you watch will show up here</string>
+    <string name="favorites_empty">Add videos to favorites and they will show up here</string>
+    <string name="subscriptions_empty">Subscribe to channels and their new videos will show up here</string>
+    <string name="subscriptions_no_videos">No new videos</string>
 </resources>

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -84,6 +85,7 @@ private val CloseSpec = spring<Float>(dampingRatio = 1f, stiffness = 650f)
 /**
  * Dialog na szkle, który „rozlewa się” z miejsca dotknięcia. Leży w tym samym oknie co reszta UI
  * (a nie w osobnym, jak systemowy dialog), dzięki czemu może rozmywać ekran pod spodem.
+ * [content] (np. pole tekstowe) leży między tekstem a przyciskami; dialog unosi się nad klawiaturą.
  */
 @Composable
 fun GlassDialog(
@@ -92,6 +94,7 @@ fun GlassDialog(
     title: String,
     modifier: Modifier = Modifier,
     text: String? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
     buttons: @Composable RowScope.() -> Unit,
 ) {
     val progress = rememberOverlayProgress(visible)
@@ -102,6 +105,7 @@ fun GlassDialog(
             Scrim({ progress.value }, onDismiss)
             GlassSurface(
                 modifier = modifier
+                    .imePadding()
                     .padding(24.dp)
                     .widthIn(max = 360.dp)
                     .graphicsLayer {
@@ -116,6 +120,7 @@ fun GlassDialog(
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(title, style = MaterialTheme.typography.titleLarge)
                     if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium)
+                    content?.invoke(this)
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),

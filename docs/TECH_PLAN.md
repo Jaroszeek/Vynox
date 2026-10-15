@@ -125,6 +125,7 @@ UI widzi tylko interfejsy z `domain/repository`. Dwie implementacje będą miał
   - RSS nie podaje czasu trwania ani oznaczenia Shorts. Shorts rozpoznajemy po linku `/shorts/`.
   - Pełne zakładki kanału doczytujemy na żądanie.
   - Zapytania z ograniczoną równoległością i cache.
+  - **Stan z Etapu 9:** RSS przez `FeedInfo` z NewPipe, 6 kanałów naraz, wynik kanału w pamięci przez 10 min (odświeżenie przeciągnięciem go pomija). Subskrybować można tylko kanał z identyfikatorem „UC…”, bo z niego powstaje adres RSS. Avatar zapisujemy przy subskrypcji, bo RSS go nie podaje.
 - **Wyszukiwanie:** filtry `all`, `videos`, `channels` i `playlists`. Są też filtry muzyczne, których nie używamy. Sortowania nie ma, a podpowiedzi daje `suggestionList`.
 - **Kanał:** zakładki `videos`, `shorts`, `livestreams` i `playlists`.
 
@@ -330,6 +331,8 @@ Eksportu do folderu telefonu nie będzie (decyzja 3), więc niczego nie łączym
 ### 3.10 Dane lokalne
 
 - **Room:** wersję wybierasz w pytaniu 2 (rekomendacja: Room 3.0.3). Schemat eksportowany do repozytorium (`schemas/`), wersja 1 od Etapu 1, migracje pokryte testami.
+  - **Stan z Etapu 9:** wersja 3, automatyczne migracje 1→2 (historia, kolejka) i 2→3 (`favorites`, `playlists`, `playlist_items`, `subscriptions`). Room sprawdza je przy kompilacji ze schematów, a 2→3 sprawdziłem na emulatorze z istniejącymi danymi. Testy migracji (`MigrationTestHelper`) wymagają testów instrumentalnych, więc dojdą w Etapie 14.
+  - Ulubione i pozycje playlist zapisują dane karty filmu (`VideoColumns` jako `@Embedded`), więc listy działają bez sieci. Usunięcie z listy ma „Cofnij”: ViewModel trzyma usunięty wiersz i wstawia go z powrotem.
 - **DataStore Preferences:** wszystkie ustawienia z 5.9.
 - **Sesja konta:** osobny zaszyfrowany plik, nigdy jawnie w DataStore.
 

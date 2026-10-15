@@ -159,6 +159,19 @@ fun VideoMenuButton(video: Video, glass: Boolean = false) {
             open = false
             actions.addToQueue(video)
         })
+        MenuRow(R.drawable.ic_playlist_add, stringResource(R.string.action_save_to_playlist), {
+            open = false
+            actions.saveToPlaylist(video)
+        })
+        val favorite = video.id in LocalLibraryState.current.favorites
+        MenuRow(
+            if (favorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite,
+            stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+            {
+                open = false
+                actions.toggleFavorite(video)
+            },
+        )
         MenuRow(R.drawable.ic_link, stringResource(R.string.action_copy_link), {
             open = false
             copyLink(video)

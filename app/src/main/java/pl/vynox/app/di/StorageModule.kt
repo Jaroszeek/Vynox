@@ -14,8 +14,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import pl.vynox.app.data.db.FavoritesDao
+import pl.vynox.app.data.db.PlaylistDao
 import pl.vynox.app.data.db.QueueDao
 import pl.vynox.app.data.db.SearchHistoryDao
+import pl.vynox.app.data.db.SubscriptionDao
 import pl.vynox.app.data.db.VynoxDatabase
 import pl.vynox.app.data.db.WatchHistoryDao
 import javax.inject.Singleton
@@ -48,4 +51,13 @@ object StorageModule {
 
     @Provides
     fun provideQueueDao(database: VynoxDatabase): QueueDao = database.queueDao()
+
+    @Provides
+    fun provideFavoritesDao(database: VynoxDatabase): FavoritesDao = database.favoritesDao()
+
+    @Provides
+    fun providePlaylistDao(database: VynoxDatabase): PlaylistDao = database.playlistDao()
+
+    @Provides
+    fun provideSubscriptionDao(database: VynoxDatabase): SubscriptionDao = database.subscriptionDao()
 }

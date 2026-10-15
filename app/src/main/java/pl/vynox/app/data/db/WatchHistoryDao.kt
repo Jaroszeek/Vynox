@@ -21,6 +21,12 @@ interface WatchHistoryDao {
     @Query("SELECT video_id, position_ms, duration_ms FROM watch_history")
     fun progress(): Flow<List<WatchProgress>>
 
+    @Query("SELECT * FROM watch_history ORDER BY watched_at DESC")
+    fun all(): Flow<List<WatchHistoryEntity>>
+
+    @Query("DELETE FROM watch_history WHERE video_id = :videoId")
+    suspend fun delete(videoId: String)
+
     @Query("DELETE FROM watch_history")
     suspend fun deleteAll()
 }

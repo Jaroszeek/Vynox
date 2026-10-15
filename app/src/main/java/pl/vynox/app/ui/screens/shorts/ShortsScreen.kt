@@ -60,7 +60,9 @@ import pl.vynox.app.core.AppError
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.ui.components.ErrorMessage
 import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.LocalLibraryState
 import pl.vynox.app.ui.components.ScreenMessage
+import pl.vynox.app.ui.components.SubscribeButton
 import pl.vynox.app.ui.components.VideoMenuButton
 import pl.vynox.app.ui.components.messageRes
 import pl.vynox.app.ui.components.rememberCopyLink
@@ -248,25 +250,35 @@ private fun ShortInfo(video: Video, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             video.channelName?.let { name ->
-                Row(
-                    Modifier
-                        .clip(VynoxShapes.Pill)
-                        .clickable(enabled = video.channelId != null) { video.channelId?.let(actions.openChannel) }
-                        .padding(end = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AsyncImage(
-                        video.channelAvatarUrl,
-                        contentDescription = null,
-                        Modifier.size(32.dp).clip(VynoxShapes.Pill).background(VynoxTheme.colors.surface),
-                    )
-                    Text(name, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .clip(VynoxShapes.Pill)
+                            .clickable(enabled = video.channelId != null) { video.channelId?.let(actions.openChannel) }
+                            .padding(end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AsyncImage(
+                            video.channelAvatarUrl,
+                            contentDescription = null,
+                            Modifier.size(32.dp).clip(VynoxShapes.Pill).background(VynoxTheme.colors.surface),
+                        )
+                        Text(name, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    SubscribeButton(video.channelId, name, video.channelAvatarUrl)
                 }
             }
             Text(video.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val favorite = video.id in LocalLibraryState.current.favorites
+            GlassIconButton(
+                { actions.toggleFavorite(video) },
+                painterResource(if (favorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite),
+                stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+            )
             GlassIconButton({ copyLink(video) }, painterResource(R.drawable.ic_link), stringResource(R.string.action_copy_link))
             VideoMenuButton(video, glass = true)
         }

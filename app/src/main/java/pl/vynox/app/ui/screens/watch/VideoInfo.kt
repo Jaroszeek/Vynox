@@ -35,6 +35,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
@@ -57,6 +60,8 @@ import pl.vynox.app.domain.model.VideoDetails
 import pl.vynox.app.player.placeholderVideo
 import pl.vynox.app.ui.components.ContentActions
 import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.LocalLibraryState
+import pl.vynox.app.ui.components.SubscribeButton
 import pl.vynox.app.ui.components.VideoRow
 import pl.vynox.app.ui.components.countLabel
 import pl.vynox.app.ui.components.messageRes
@@ -120,7 +125,21 @@ private fun InfoDetails(
 @Composable
 private fun ActionButtons(video: Video, audioOnly: Boolean, onToggleAudioOnly: () -> Unit, onOpenQueue: () -> Unit) {
     val copyLink = rememberCopyLink()
+    val actions = LocalContentActions.current
+    val favorite = video.id in LocalLibraryState.current.favorites
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        GlassButton(
+            onClick = { actions.toggleFavorite(video) },
+            modifier = Modifier.semantics { toggleableState = ToggleableState(favorite) },
+            prominent = favorite,
+        ) {
+            Icon(painterResource(if (favorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite), contentDescription = null)
+            Text(stringResource(R.string.title_favorites))
+        }
+        GlassButton(onClick = { actions.saveToPlaylist(video) }) {
+            Icon(painterResource(R.drawable.ic_playlist_add), contentDescription = null)
+            Text(stringResource(R.string.action_save))
+        }
         GlassButton(onClick = onToggleAudioOnly, prominent = audioOnly) {
             Icon(painterResource(if (audioOnly) R.drawable.ic_audio_only_filled else R.drawable.ic_audio_only), contentDescription = null)
             Text(stringResource(R.string.player_audio_only))
@@ -152,12 +171,13 @@ private fun ChannelRow(video: Video, subscribers: Long?) {
             contentDescription = null,
             Modifier.size(40.dp).clip(VynoxShapes.Pill).background(VynoxTheme.colors.surface),
         )
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(video.channelName.orEmpty(), style = MaterialTheme.typography.titleSmall)
             subscribers?.let {
                 Text(countLabel(R.plurals.subscriber_count, it), style = MaterialTheme.typography.bodySmall, color = VynoxTheme.colors.textSecondary)
             }
         }
+        SubscribeButton(video.channelId, video.channelName, video.channelAvatarUrl)
     }
 }
 
