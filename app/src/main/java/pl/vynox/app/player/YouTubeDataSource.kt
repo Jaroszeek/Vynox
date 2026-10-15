@@ -1,13 +1,42 @@
 package pl.vynox.app.player
 
+import android.content.Context
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import dagger.hilt.android.qualifiers.ApplicationContext
+import okhttp3.OkHttpClient
+import pl.vynox.app.data.youtube.DESKTOP_USER_AGENT
 import pl.vynox.app.data.youtube.GoogleVideo
 import java.util.concurrent.atomic.AtomicInteger
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Dźwięk filmów; odtwarzacze same oddają sobie fokus audio (np. Shorts wstrzymują zwykły film). */
+val MovieAudioAttributes: AudioAttributes = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
+
+/** Źródło danych wspólne dla odtwarzaczy: YouTube przez [YouTubeDataSource], a do tego adresy `data:` z manifestem DASH. */
+@OptIn(UnstableApi::class)
+@Singleton
+class StreamDataSources @Inject constructor(
+    @ApplicationContext context: Context,
+    client: OkHttpClient,
+    urls: StreamUrls,
+) {
+    val factory: DataSource.Factory
+
+    init {
+        val http = OkHttpDataSource.Factory(client).setDefaultRequestProperties(mapOf("User-Agent" to DESKTOP_USER_AGENT))
+        val requestNumber = AtomicInteger()
+        factory = DefaultDataSource.Factory(context) { YouTubeDataSource(http.createDataSource(), urls, requestNumber) }
+    }
+}
 
 /**
  * Źródło danych odtwarzacza: fragmenty z serwerów wideo pobiera tak jak aplikacja YouTube

@@ -1,0 +1,304 @@
+package pl.vynox.app.ui.screens.shorts
+
+import androidx.annotation.OptIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.ui.compose.ContentFrame
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
+import pl.vynox.app.R
+import pl.vynox.app.core.AppError
+import pl.vynox.app.domain.model.Video
+import pl.vynox.app.ui.components.ErrorMessage
+import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.ScreenMessage
+import pl.vynox.app.ui.components.VideoMenuButton
+import pl.vynox.app.ui.components.messageRes
+import pl.vynox.app.ui.components.rememberCopyLink
+import pl.vynox.app.ui.glass.GlassIconButton
+import pl.vynox.app.ui.screens.watch.GestureIndicators
+import pl.vynox.app.ui.screens.watch.PlayerGestureState
+import pl.vynox.app.ui.screens.watch.PlayerState
+import pl.vynox.app.ui.screens.watch.boostWhileHeld
+import pl.vynox.app.ui.screens.watch.rememberPlayerState
+import pl.vynox.app.ui.theme.VynoxShapes
+import pl.vynox.app.ui.theme.VynoxTheme
+
+private const val SHORT_ASPECT = 9f / 16f
+private const val SPINNER_DELAY_MS = 1_000L
+
+// Pionowe Shorts wypełniają ekran (z przycięciem boków), szersze mieszczą się w całości
+private const val CROP_MAX_ASPECT = 0.6f
+
+/** [startId]: Short otwarty z karty albo linku; null to zakładka Shorts. */
+@Composable
+fun ShortsScreenRoute(startId: String?, contentPadding: PaddingValues) {
+    val viewModel = hiltViewModel<ShortsViewModel, ShortsViewModel.Factory>(creationCallback = { it.create(startId) })
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Wyjście z ekranu albo z aplikacji wstrzymuje Shorts, powrót wznawia
+    LifecycleStartEffect(viewModel) {
+        viewModel.setActive(true)
+        onStopOrDispose { viewModel.setActive(false) }
+    }
+    ShortsScreen(state, viewModel.player, contentPadding, viewModel::onPageSelected, viewModel::retry, viewModel::retryShort)
+}
+
+/** Pełnoekranowy pionowy pager Shorts: przewinięcie zmienia film, dotknięcie wstrzymuje, przytrzymanie gra 2x. */
+@Composable
+fun ShortsScreen(
+    state: ShortsUiState,
+    player: Player,
+    contentPadding: PaddingValues,
+    onPageSelected: (Int) -> Unit,
+    onRetry: () -> Unit,
+    onRetryShort: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val feed = state.feed
+    Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        when {
+            feed.loading -> CircularProgressIndicator(color = VynoxTheme.colors.accent)
+            feed.error != null -> ErrorMessage(feed.error, onRetry)
+            feed.items.isEmpty() -> ScreenMessage(stringResource(R.string.shorts_empty), icon = R.drawable.ic_shorts)
+            else -> ShortsPager(state, player, contentPadding, onPageSelected, onRetryShort)
+        }
+    }
+}
+
+@Composable
+private fun ShortsPager(
+    state: ShortsUiState,
+    player: Player,
+    contentPadding: PaddingValues,
+    onPageSelected: (Int) -> Unit,
+    onRetryShort: (String) -> Unit,
+) {
+    val items = state.feed.items
+    val pagerState = rememberPagerState { items.size }
+    val pageSelected by rememberUpdatedState(onPageSelected)
+    LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { pageSelected(it) } }
+    val playerState = rememberPlayerState(player)
+    // Sąsiednia strona jest gotowa przed przewinięciem, więc w trakcie gestu widać jej pierwszą klatkę
+    VerticalPager(pagerState, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { items[it].id }) { page ->
+        val short = items[page]
+        val current = page == pagerState.settledPage
+        ShortPage(
+            short = short,
+            info = state.resolved[short.id] ?: short,
+            error = state.errors[short.id],
+            current = current,
+            // Obraz dostaje tylko strona, której Short jest już w odtwarzaczu; inaczej mignąłby poprzedni film
+            player = player.takeIf { current && playerState.mediaId == short.id },
+            playerState = playerState,
+            contentPadding = contentPadding,
+            onRetry = { onRetryShort(short.id) },
+        )
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun ShortPage(
+    short: Video,
+    info: Video,
+    error: AppError?,
+    current: Boolean,
+    player: Player?,
+    playerState: PlayerState?,
+    contentPadding: PaddingValues,
+    onRetry: () -> Unit,
+) {
+    var aspect by remember { mutableFloatStateOf(SHORT_ASPECT) }
+    val scale = if (aspect < CROP_MAX_ASPECT) ContentScale.Crop else ContentScale.Fit
+    // Pierwsza klatka w proporcjach filmu: zasłania ładowanie, a po starcie obraz nie skacze
+    val frame = @Composable {
+        AsyncImage(
+            short.thumbnailUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = scale,
+            onSuccess = { image -> image.painter.intrinsicSize.takeIf { it.height > 0f }?.let { aspect = it.width / it.height } },
+        )
+    }
+    val gestures = remember { PlayerGestureState() }
+    Box(Modifier.fillMaxSize()) {
+        if (player != null) {
+            // TextureView zamiast SurfaceView: szklane paski rozmywają wtedy obraz filmu
+            ContentFrame(player, Modifier.fillMaxSize(), SURFACE_TYPE_TEXTURE_VIEW, scale, shutter = frame)
+            Box(Modifier.fillMaxSize().shortsGestures(player, gestures))
+        } else {
+            frame()
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(320.dp)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))),
+        )
+        ShortInfo(
+            info,
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 16.dp, end = 8.dp, bottom = contentPadding.calculateBottomPadding()),
+        )
+        val playbackError = playerState?.error.takeIf { player != null }
+        val waiting = current && (player == null || (playerState?.isBuffering == true && !playerState.showPlay))
+        // Krótkie czekanie zasłania pierwsza klatka; kółko dopiero, gdy start się przeciąga
+        val slow by produceState(false, waiting) {
+            value = false
+            if (waiting) {
+                delay(SPINNER_DELAY_MS)
+                value = true
+            }
+        }
+        when {
+            error != null -> ShortError(stringResource(error.messageRes()), onRetry)
+            playbackError != null -> ShortError(stringResource(playbackError.messageRes()), onRetry)
+            slow -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = VynoxTheme.colors.accent)
+            current && player != null && playerState?.showPlay == true -> Icon(
+                painterResource(R.drawable.ic_play),
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.Center).size(72.dp),
+                tint = Color.White.copy(alpha = 0.85f),
+            )
+        }
+        Box(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) { GestureIndicators(gestures) }
+    }
+}
+
+/** Dotknięcie wstrzymuje i wznawia (także z TalkBack), przytrzymanie gra 2x. */
+@OptIn(UnstableApi::class)
+@Composable
+private fun Modifier.shortsGestures(player: Player, state: PlayerGestureState): Modifier {
+    val scope = rememberCoroutineScope()
+    val longPress = LocalViewConfiguration.current.longPressTimeoutMillis
+    val label = stringResource(R.string.player_play_pause)
+    return this
+        .semantics {
+            onClick(label) {
+                Util.handlePlayPauseButtonAction(player)
+                true
+            }
+        }
+        .pointerInput(player) {
+            detectTapGestures(
+                onTap = { Util.handlePlayPauseButtonAction(player) },
+                // Przytrzymanie nie może skończyć się wstrzymaniem
+                onLongPress = { },
+                onPress = { boostWhileHeld(player, state, scope, longPress) },
+            )
+        }
+}
+
+/** Kanał, tytuł i szklane przyciski po prawej. */
+@Composable
+private fun ShortInfo(video: Video, modifier: Modifier = Modifier) {
+    val actions = LocalContentActions.current
+    val copyLink = rememberCopyLink()
+    Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            video.channelName?.let { name ->
+                Row(
+                    Modifier
+                        .clip(VynoxShapes.Pill)
+                        .clickable(enabled = video.channelId != null) { video.channelId?.let(actions.openChannel) }
+                        .padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AsyncImage(
+                        video.channelAvatarUrl,
+                        contentDescription = null,
+                        Modifier.size(32.dp).clip(VynoxShapes.Pill).background(VynoxTheme.colors.surface),
+                    )
+                    Text(name, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Text(video.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GlassIconButton({ copyLink(video) }, painterResource(R.drawable.ic_link), stringResource(R.string.action_copy_link))
+            VideoMenuButton(video, glass = true)
+        }
+    }
+}
+
+@Composable
+private fun ShortError(message: String, onRetry: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+        ScreenMessage(message, onRetry = onRetry)
+    }
+}
+
+private val PreviewShort = Video(
+    id = "j582KnsGbPM",
+    title = "When I want the Cheetos to myself",
+    channelName = "Cadel and Mia",
+    channelId = "@CadelandMia",
+    channelAvatarUrl = null,
+    thumbnailUrl = null,
+    durationSeconds = null,
+    viewCount = null,
+    uploadedAt = null,
+    uploadedText = null,
+    isLive = false,
+    isShort = true,
+)
+
+@Preview(backgroundColor = 0xFF000000, showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun ShortPagePreview() {
+    VynoxTheme {
+        ShortPage(PreviewShort, PreviewShort, null, current = false, player = null, playerState = null, PaddingValues(bottom = 104.dp), onRetry = {})
+    }
+}

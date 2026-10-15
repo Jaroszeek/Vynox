@@ -1,0 +1,134 @@
+package pl.vynox.app.ui.screens.shorts
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.Player
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import pl.vynox.app.core.AppError
+import pl.vynox.app.data.youtube.VideoRepository
+import pl.vynox.app.data.youtube.shortThumbnail
+import pl.vynox.app.domain.model.Video
+import pl.vynox.app.domain.repository.ShortsSource
+import pl.vynox.app.player.ShortsPlayer
+import pl.vynox.app.player.StreamMediaItems
+import pl.vynox.app.player.placeholderVideo
+import pl.vynox.app.ui.components.PagedLoader
+import pl.vynox.app.ui.components.PagedState
+
+// Ekstrakcja trwa chwilę, więc dane Shorts pobieramy z wyprzedzeniem (poprzedni i dwa kolejne)
+private const val RESOLVE_BEHIND = 1
+private const val RESOLVE_AHEAD = 2
+private const val LOAD_MORE_REMAINING = 4
+
+data class ShortsUiState(
+    val feed: PagedState<Video> = PagedState(),
+    /** Dane po ekstrakcji (pełny tytuł, kanał z avatarem). */
+    val resolved: Map<String, Video> = emptyMap(),
+    /** Shorts, których nie da się odtworzyć. */
+    val errors: Map<String, AppError> = emptyMap(),
+)
+
+/**
+ * Pionowy feed Shorts z własnym odtwarzaczem ([ShortsPlayer]). [startId]: Short otwarty z karty
+ * albo linku gra pierwszy, a po nim sekwencja z YouTube; null to zakładka Shorts.
+ */
+@HiltViewModel(assistedFactory = ShortsViewModel.Factory::class)
+class ShortsViewModel @AssistedInject constructor(
+    @Assisted startId: String?,
+    source: ShortsSource,
+    private val videos: VideoRepository,
+    private val mediaItems: StreamMediaItems,
+    private val shorts: ShortsPlayer,
+) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(startId: String?): ShortsViewModel
+    }
+
+    val player: Player get() = shorts.player
+
+    private val loader = PagedLoader(viewModelScope, Video::id) { page ->
+        source.shorts(page).map { result ->
+            if (page == null && startId != null) result.copy(items = listOf(startShort(startId)) + result.items) else result
+        }
+    }
+    private val resolved = MutableStateFlow(emptyMap<String, Video>())
+    private val errors = MutableStateFlow(emptyMap<String, AppError>())
+    private val resolving = HashSet<String>()
+    private var current = 0
+
+    val uiState: StateFlow<ShortsUiState> = combine(loader.state, resolved, errors, ::ShortsUiState)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShortsUiState())
+
+    init {
+        // Short z karty czeka na ekstrakcję, więc zaczyna ją od razu, równolegle z sekwencją
+        startId?.let { viewModelScope.launch { videos.details(it) } }
+        loader.refresh()
+        // Strona bywa wybrana, zanim przyjdzie lista, więc po każdej porcji przygotowanie się powtarza
+        viewModelScope.launch { loader.state.map { it.items.size }.distinctUntilChanged().collect { resolveAround() } }
+    }
+
+    fun onPageSelected(index: Int) {
+        current = index
+        shorts.select(index)
+        // Nowy Short gra od razu, nawet jeśli poprzedni był wstrzymany
+        player.playWhenReady = shorts.active
+        resolveAround()
+        if (index >= loader.state.value.items.size - LOAD_MORE_REMAINING) loader.loadMore()
+    }
+
+    /** Shorts grają tylko na widocznym ekranie. */
+    fun setActive(value: Boolean) {
+        shorts.active = value
+    }
+
+    fun retry() = loader.refresh()
+
+    fun retryShort(videoId: String) {
+        errors.update { it - videoId }
+        viewModelScope.launch {
+            videos.invalidate(videoId)
+            if (player.playerError != null) player.prepare()
+            resolveAround()
+        }
+    }
+
+    private fun resolveAround() {
+        val items = loader.state.value.items
+        for (index in current - RESOLVE_BEHIND..current + RESOLVE_AHEAD) {
+            val id = items.getOrNull(index)?.id ?: continue
+            if (shorts.has(index) || id in resolving || id in errors.value) continue
+            resolving += id
+            viewModelScope.launch {
+                videos.details(id).fold(
+                    onSuccess = { details ->
+                        // Pełna ekstrakcja nie zawsze rozpoznaje Shorts, a od tego zależy np. kopiowany link
+                        resolved.update { it + (id to details.video.copy(isShort = true)) }
+                        val item = mediaItems.build(details)
+                        if (item != null) shorts.add(index, item) else errors.update { it + (id to AppError.Unavailable()) }
+                    },
+                    onFailure = { error -> errors.update { it + (id to (error as? AppError ?: AppError.Unknown(error))) } },
+                )
+                resolving -= id
+            }
+        }
+    }
+
+    override fun onCleared() = shorts.release()
+}
+
+/** Short znany na razie tylko z identyfikatora; pierwsza klatka zasłania czas ekstrakcji. */
+private fun startShort(id: String) = placeholderVideo(id).copy(thumbnailUrl = shortThumbnail(id), isShort = true)

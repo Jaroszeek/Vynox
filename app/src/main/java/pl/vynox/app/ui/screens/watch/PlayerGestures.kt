@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.PressGestureScope
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -51,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -120,19 +122,7 @@ fun Modifier.playerGestures(
                 },
                 // Przytrzymanie nie może skończyć się zwykłym dotknięciem (pokazaniem kontrolek)
                 onLongPress = { },
-                onPress = {
-                    var restoreSpeed: Float? = null
-                    val boost: Job = scope.launch {
-                        delay(longPress)
-                        restoreSpeed = player.playbackParameters.speed
-                        player.setPlaybackSpeed(BOOST_SPEED)
-                        state.boosting = true
-                    }
-                    tryAwaitRelease()
-                    boost.cancel()
-                    restoreSpeed?.let(player::setPlaybackSpeed)
-                    state.boosting = false
-                },
+                onPress = { boostWhileHeld(player, state, scope, longPress) },
             )
         }
         .draggable(
@@ -156,6 +146,21 @@ fun Modifier.playerGestures(
                 dragMode = DRAG_NONE
             },
         )
+}
+
+/** Przytrzymanie gra 2x, dopóki palec jest na ekranie; po puszczeniu wraca poprzednia prędkość. */
+internal suspend fun PressGestureScope.boostWhileHeld(player: Player, state: PlayerGestureState, scope: CoroutineScope, longPressMs: Long) {
+    var restoreSpeed: Float? = null
+    val boost: Job = scope.launch {
+        delay(longPressMs)
+        restoreSpeed = player.playbackParameters.speed
+        player.setPlaybackSpeed(BOOST_SPEED)
+        state.boosting = true
+    }
+    tryAwaitRelease()
+    boost.cancel()
+    restoreSpeed?.let(player::setPlaybackSpeed)
+    state.boosting = false
 }
 
 private const val DRAG_NONE = 0

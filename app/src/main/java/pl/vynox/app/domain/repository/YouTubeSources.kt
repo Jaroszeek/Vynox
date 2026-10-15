@@ -43,6 +43,11 @@ interface KioskSource {
     suspend fun kiosk(kiosk: HomeCategory, page: PageToken? = null): Result<Paged<Video>>
 }
 
+/** Pionowa sekwencja Shorts (bez konta losowa z YouTube). Filmy mają tytuł i miniaturę, resztę daje [StreamResolver]. */
+interface ShortsSource {
+    suspend fun shorts(page: PageToken? = null): Result<Paged<Video>>
+}
+
 /** Ekran główny: proponowane z konta albo (bez konta) złożone z podobnych i stron tematycznych. */
 interface HomeFeedSource {
     /** Kategorie do chipsów; „Dla Ciebie” jest zawsze pierwsza. */

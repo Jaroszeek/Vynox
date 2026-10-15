@@ -87,12 +87,14 @@ import pl.vynox.app.ui.screens.home.HomeRoute
 import pl.vynox.app.ui.screens.placeholder.PlaceholderScreen
 import pl.vynox.app.ui.screens.playlist.PlaylistScreenRoute
 import pl.vynox.app.ui.screens.search.SearchScreenRoute
+import pl.vynox.app.ui.screens.shorts.ShortsScreenRoute
 import pl.vynox.app.ui.screens.settings.SettingsRoute
 import pl.vynox.app.ui.screens.watch.MiniPlayerGap
 import pl.vynox.app.ui.screens.watch.MiniPlayerHeight
 import pl.vynox.app.ui.screens.watch.WatchActions
 import pl.vynox.app.ui.screens.watch.WatchPanel
 import pl.vynox.app.ui.screens.watch.WatchViewModel
+import pl.vynox.app.ui.screens.watch.rememberPlayerState
 import pl.vynox.app.ui.theme.VynoxTheme
 
 // Miejsce zajmowane przez pływające paski: wysokość + marginesy + oddech dla treści
@@ -110,7 +112,11 @@ fun VynoxRoot(settings: AppSettings) {
     val watchState by watch.uiState.collectAsStateWithLifecycle()
     val player by watch.player.collectAsStateWithLifecycle()
     val queue by watch.queue.collectAsStateWithLifecycle()
-    val miniPlayerShown = watchState.videoId != null && !watchState.expanded
+    val route = navigator.currentRoute
+    // Shorts zajmują cały ekran, więc wstrzymany film nie wisi nad nimi w mini-playerze
+    val mainPlaying = player?.let { rememberPlayerState(it) }?.isPlaying == true
+    val miniPlayerHidden = route.isShorts() && !mainPlaying
+    val miniPlayerShown = watchState.videoId != null && !watchState.expanded && !miniPlayerHidden
     // Paski pod rozwiniętym ekranem filmu są niewidoczne, więc znikają też dla TalkBack
     val hiddenUnderWatch = if (watchState.videoId != null && watchState.expanded) Modifier.clearAndSetSemantics { } else Modifier
     val snackbarHostState = remember { SnackbarHostState() }
@@ -120,39 +126,38 @@ fun VynoxRoot(settings: AppSettings) {
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var bottomBarHeight by remember { mutableIntStateOf(0) }
 
-    val route = navigator.currentRoute
     LaunchedEffect(route) { hideOnScroll.show() }
     val showBottomBar = route.showsBottomBar()
     // Shorts przewija się pionowym pagerem, który chowałby paski przy każdym filmie
     val barsHidden by animateFloatAsState(
-        targetValue = if (hideOnScroll.visible || route == ShortsRoute) 0f else 1f,
+        targetValue = if (hideOnScroll.visible || route.isShorts()) 0f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "barsHidden",
     )
-    // Film (z playlistą w kolejce) i Shorts otwierają się od razu; same playlisty i kanały na razie trafiają do wyszukiwarki
+    // Kanał, playlista i Shorts otwarte z ekranu filmu chowają go do mini-playera, żeby było je widać
+    val navigateFromWatch: (NavKey) -> Unit = remember(watch, navigator) {
+        { destination ->
+            watch.setExpanded(false)
+            navigator.navigate(destination)
+        }
+    }
+    // Film otwiera się od razu (z playlistą w kolejce), Shorts w pionowym pagerze
     val openLink: (LinkMatch) -> Unit = { match ->
         when (val link = match.link) {
             is YouTubeLink.Video -> watch.open(link.id, link.startSeconds, link.playlistId)
-            is YouTubeLink.Short -> watch.open(link.id)
-            is YouTubeLink.Playlist -> navigator.navigate(PlaylistRoute(link.id))
-            is YouTubeLink.Channel -> navigator.navigate(ChannelRoute(link.id))
+            is YouTubeLink.Short -> navigateFromWatch(ShortsPlayerRoute(link.id))
+            is YouTubeLink.Playlist -> navigateFromWatch(PlaylistRoute(link.id))
+            is YouTubeLink.Channel -> navigateFromWatch(ChannelRoute(link.id))
         }
     }
-    // Kanał i playlista otwarte z ekranu filmu chowają go do mini-playera, żeby było je widać
-    val contentActions = remember(watch, navigator) {
+    val contentActions = remember(watch, navigateFromWatch) {
         ContentActions(
-            openVideo = watch::play,
+            openVideo = { video -> if (video.isShort) navigateFromWatch(ShortsPlayerRoute(video.id)) else watch.play(video) },
             playList = watch::playList,
             playNext = watch::playNext,
             addToQueue = watch::addToQueue,
-            openChannel = { id ->
-                watch.setExpanded(false)
-                navigator.navigate(ChannelRoute(id))
-            },
-            openPlaylist = { id ->
-                watch.setExpanded(false)
-                navigator.navigate(PlaylistRoute(id))
-            },
+            openChannel = { id -> navigateFromWatch(ChannelRoute(id)) },
+            openPlaylist = { id -> navigateFromWatch(PlaylistRoute(id)) },
         )
     }
     val watchProgress by watch.progress.collectAsStateWithLifecycle()
@@ -162,7 +167,8 @@ fun VynoxRoot(settings: AppSettings) {
         entry<SubscriptionsRoute>(metadata = TabRootMetadata) {
             PlaceholderScreen(R.string.nav_subscriptions, R.drawable.ic_subscriptions, screenPadding(it, miniPlayerShown))
         }
-        entry<ShortsRoute>(metadata = TabRootMetadata) { PlaceholderScreen(R.string.nav_shorts, R.drawable.ic_shorts, screenPadding(it, miniPlayerShown)) }
+        entry<ShortsRoute>(metadata = TabRootMetadata) { ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown)) }
+        entry<ShortsPlayerRoute> { ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown)) }
         entry<SearchRoute> { SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink) }
         entry<ChannelRoute> { ChannelScreenRoute(it.channelId, screenPadding(it, miniPlayerShown)) }
         entry<PlaylistRoute> { PlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown)) }
@@ -228,6 +234,7 @@ fun VynoxRoot(settings: AppSettings) {
                     queue = queue,
                     player = player,
                     settings = settings,
+                    miniPlayerHidden = miniPlayerHidden,
                     miniPlayerBottom = {
                         // Mini-player dokuje nad dolnym paskiem i zjeżdża razem z nim, gdy pasek się chowa
                         // Wysokość paska obejmuje 12 dp odstępu nad szklaną pigułką

@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import pl.vynox.app.data.home.AnonymousHomeFeed
+import pl.vynox.app.data.youtube.InnerTubeShortsSource
 import pl.vynox.app.data.youtube.NewPipeChannelSource
 import pl.vynox.app.data.youtube.NewPipeKioskSource
 import pl.vynox.app.data.youtube.NewPipePlaylistSource
@@ -17,6 +18,7 @@ import pl.vynox.app.domain.repository.HomeFeedSource
 import pl.vynox.app.domain.repository.KioskSource
 import pl.vynox.app.domain.repository.PlaylistSource
 import pl.vynox.app.domain.repository.SearchSource
+import pl.vynox.app.domain.repository.ShortsSource
 import pl.vynox.app.domain.repository.StreamResolver
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
@@ -52,6 +54,9 @@ abstract class YouTubeModule {
 
     @Binds
     abstract fun bindKioskSource(impl: NewPipeKioskSource): KioskSource
+
+    @Binds
+    abstract fun bindShortsSource(impl: InnerTubeShortsSource): ShortsSource
 
     @Binds
     abstract fun bindHomeFeedSource(impl: AnonymousHomeFeed): HomeFeedSource

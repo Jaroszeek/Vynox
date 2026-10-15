@@ -62,7 +62,7 @@ import kotlin.math.roundToInt
 
 private val PanelSpring = spring<Float>(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
 
-// PrÄ™dkoĹ›ci (px/s), od ktĂłrych rzut palcem przesÄ…dza o zwiniÄ™ciu, rozwiniÄ™ciu albo zamkniÄ™ciu
+// Prędkości (px/s), od których rzut palcem przesądza o zwinięciu, rozwinięciu albo zamknięciu
 private const val FLING_VELOCITY = 1_500f
 
 /** Akcje ekranu filmu. */
@@ -78,12 +78,13 @@ class WatchActions(
 )
 
 /**
- * Ekran filmu jako globalna nakĹ‚adka nad nawigacjÄ… (a nie wpis w stosie ekranĂłw), wiÄ™c przejĹ›cia
- * nigdy nie przeĹ‚adowujÄ… odtwarzacza. Zwija siÄ™ w mini-player nad dolnym paskiem: obraz pĹ‚ynnie
- * przesuwa siÄ™ i zmniejsza za palcem (skalowanie warstwy, bez zmiany rozmiaru SurfaceView),
- * a tĹ‚o i opis znikajÄ…. W PiP zostaje sam obraz.
+ * Ekran filmu jako globalna nakładka nad nawigacją (a nie wpis w stosie ekranów), więc przejścia
+ * nigdy nie przeładowują odtwarzacza. Zwija się w mini-player nad dolnym paskiem: obraz płynnie
+ * przesuwa się i zmniejsza za palcem (skalowanie warstwy, bez zmiany rozmiaru SurfaceView),
+ * a tło i opis znikają. W PiP zostaje sam obraz.
  *
- * @param miniPlayerBottom odlegĹ‚oĹ›Ä‡ dolnej krawÄ™dzi mini-playera od doĹ‚u ekranu (px), zaleĹĽna od paska
+ * @param miniPlayerHidden mini-player schodzi z ekranu (np. na Shorts), a film zostaje w kolejce
+ * @param miniPlayerBottom odległość dolnej krawędzi mini-playera od dołu ekranu (px), zależna od paska
  */
 @Composable
 fun WatchPanel(
@@ -91,11 +92,12 @@ fun WatchPanel(
     queue: QueueState,
     player: Player?,
     settings: AppSettings,
+    miniPlayerHidden: Boolean,
     miniPlayerBottom: () -> Float,
     actions: WatchActions,
 ) {
-    val visible = state.videoId != null
-    // Na czas animacji zamykania zostaje treĹ›Ä‡ ostatniego filmu
+    val visible = state.videoId != null && (state.expanded || !miniPlayerHidden)
+    // Na czas animacji zamykania zostaje treść ostatniego filmu
     var last by remember { mutableStateOf(state) }
     LaunchedEffect(state) { if (visible) last = state }
     val shown = if (visible) state else last
@@ -111,7 +113,7 @@ fun WatchPanel(
     var videoBounds by remember { mutableStateOf<Rect?>(null) }
     if (visible && player != null && playerState != null) PictureInPictureEffect(player, playerState, settings.autoPip, videoBounds)
     val activity = LocalActivity.current
-    // Odczyty animowanej wartoĹ›ci jako warunki: przebudowa tylko przy zmianie warunku, nie w kaĹĽdej klatce
+    // Odczyty animowanej wartości jako warunki: przebudowa tylko przy zmianie warunku, nie w każdej klatce
     val showsExpanded by remember { derivedStateOf { expansion.value > 0f } }
     val showsMini by remember { derivedStateOf { expansion.value < 1f } }
 
@@ -157,7 +159,7 @@ fun WatchPanel(
                         state = playerState,
                         thumbnailUrl = (shown.content as? WatchContent.Ready)?.details?.video?.thumbnailUrl ?: queue.current?.thumbnailUrl,
                         fullscreen = bigVideo,
-                        // Gest zwijania musi trwaÄ‡ do koĹ„ca, wiÄ™c o interakcji decyduje stan docelowy, nie animacja
+                        // Gest zwijania musi trwać do końca, więc o interakcji decyduje stan docelowy, nie animacja
                         interactive = !inPip && state.expanded,
                         showControls = !showsMini,
                         hasPrevious = queue.hasPrevious,
@@ -239,7 +241,7 @@ fun WatchPanel(
 @OptIn(UnstableApi::class)
 private fun togglePlayPause(player: Player) = Util.handlePlayPauseButtonAction(player)
 
-/** TĹ‚o peĹ‚nego widoku z opisem; przy zwijaniu blednie, a opis zjeĹĽdĹĽa w dĂłĹ‚. */
+/** Tło pełnego widoku z opisem; przy zwijaniu blednie, a opis zjeżdża w dół. */
 @Composable
 private fun ExpandedBackground(
     content: WatchContent,
@@ -258,11 +260,11 @@ private fun ExpandedBackground(
             .fillMaxSize()
             .graphicsLayer { alpha = expansion() }
             .background(if (fullscreen) Color.Black else VynoxTheme.colors.background)
-            // Panel jest nieprzezroczysty, wiÄ™c dotkniÄ™cia nie mogÄ… trafiaÄ‡ do ekranu pod nim
+            // Panel jest nieprzezroczysty, więc dotknięcia nie mogą trafiać do ekranu pod nim
             .then(if (blocksTouches) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } } else Modifier),
     ) {
         if (!fullscreen) {
-            // Miejsce na obraz, ktĂłry leĹĽy osobno (przesuwa siÄ™ do mini-playera)
+            // Miejsce na obraz, który leży osobno (przesuwa się do mini-playera)
             Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
             VideoInfo(
                 content = content,
@@ -286,8 +288,8 @@ private fun ExpandedBackground(
 }
 
 /**
- * Gest â€žwsteczâ€ť na peĹ‚nym widoku zwija film do mini-playera, a obraz z podglÄ…dem podÄ…ĹĽa za gestem.
- * W peĹ‚nym ekranie gest wychodzi z niego.
+ * Gest „wstecz” na pełnym widoku zwija film do mini-playera, a obraz z podglądem podąża za gestem.
+ * W pełnym ekranie gest wychodzi z niego.
  */
 @Composable
 private fun PanelBack(enabled: Boolean, fullscreen: FullscreenState, expansion: Animatable<Float, AnimationVector1D>, actions: WatchActions) {
@@ -308,7 +310,7 @@ private fun PanelBack(enabled: Boolean, fullscreen: FullscreenState, expansion: 
     }
 }
 
-/** PoĹ‚oĹĽenie peĹ‚nego obrazu i mini-playera w pikselach. */
+/** Położenie pełnego obrazu i mini-playera w pikselach. */
 private class PanelLayout(
     val width: Float,
     private val height: Float,
@@ -328,7 +330,7 @@ private class PanelLayout(
 
     fun miniVideoTop() = pillTop() + MiniVideoInset.px()
 
-    /** Droga obrazu miÄ™dzy peĹ‚nym widokiem a mini-playerem: tyle trzeba przeciÄ…gnÄ…Ä‡ palcem. */
+    /** Droga obrazu między pełnym widokiem a mini-playerem: tyle trzeba przeciągnąć palcem. */
     val travel get() = (miniVideoTop() - statusTop).coerceAtLeast(1f)
 }
 

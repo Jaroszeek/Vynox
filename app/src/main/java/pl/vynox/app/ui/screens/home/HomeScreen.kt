@@ -50,7 +50,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "chips") { CategoryChips(state.categories, state.selected, onSelect) }
-            videoFeed(state.feed, onRetry = onRefresh, onLoadMore = onLoadMore, emptyText = R.string.home_empty)
+            videoFeed(state.feed, onRetry = onRefresh, onLoadMore = onLoadMore, emptyText = R.string.home_empty, shelves = state.shelves)
         }
     }
     LoadMoreEffect(listState, onLoadMore)

@@ -55,6 +55,8 @@ class PlayerState internal constructor(private val player: Player) {
         private set
     var videoSize by mutableStateOf(VideoSize.UNKNOWN)
         private set
+    var mediaId by mutableStateOf<String?>(null)
+        private set
 
     val isBuffering: Boolean get() = playbackState == Player.STATE_BUFFERING
 
@@ -72,6 +74,7 @@ class PlayerState internal constructor(private val player: Player) {
         atLiveEdge = !isLive || player.isNearLiveEdge()
         seekable = player.isCurrentMediaItemSeekable
         videoSize = player.videoSize
+        mediaId = player.currentMediaItem?.mediaId
     }
 }
 

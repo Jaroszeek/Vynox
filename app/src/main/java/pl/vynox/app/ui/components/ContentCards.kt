@@ -136,14 +136,13 @@ private fun BoxScope.Badge(text: String, live: Boolean) {
     )
 }
 
-/** Menu ⋮ filmu: arkusz rozlewa się z miejsca dotknięcia. */
+/** Menu ⋮ filmu: arkusz rozlewa się z miejsca dotknięcia. [glass]: przycisk leży wprost na obrazie (Shorts). */
 @Composable
-fun VideoMenuButton(video: Video) {
+fun VideoMenuButton(video: Video, glass: Boolean = false) {
     val actions = LocalContentActions.current
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
+    val copyLink = rememberCopyLink()
     var open by remember { mutableStateOf(false) }
-    GlassIconButton({ open = true }, painterResource(R.drawable.ic_more_vert), stringResource(R.string.action_more), glass = false)
+    GlassIconButton({ open = true }, painterResource(R.drawable.ic_more_vert), stringResource(R.string.action_more), glass = glass)
     GlassBottomSheet(visible = open, onDismiss = { open = false }) {
         Text(
             video.title,
@@ -162,8 +161,7 @@ fun VideoMenuButton(video: Video) {
         })
         MenuRow(R.drawable.ic_link, stringResource(R.string.action_copy_link), {
             open = false
-            // System od Androida 13 sam potwierdza skopiowanie
-            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(video.title, watchUrl(video.id)))) }
+            copyLink(video)
         })
     }
 }
@@ -212,7 +210,18 @@ fun videoMeta(video: Video, withChannel: Boolean = true): String {
     return listOfNotNull(video.channelName.takeIf { withChannel }, views, date).joinToString(" • ")
 }
 
-fun watchUrl(videoId: String) = "https://www.youtube.com/watch?v=$videoId"
+/** Link do filmu jak w YouTube; Shorts mają własny adres. */
+fun videoUrl(video: Video) = if (video.isShort) "https://www.youtube.com/shorts/${video.id}" else "https://www.youtube.com/watch?v=${video.id}"
+
+/** Kopiuje link do filmu; system od Androida 13 sam potwierdza skopiowanie, więc bez własnego komunikatu. */
+@Composable
+fun rememberCopyLink(): (Video) -> Unit {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    return remember(clipboard, scope) {
+        { video -> scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(video.title, videoUrl(video)))) } }
+    }
+}
 
 private val PreviewVideo = Video(
     id = "dQw4w9WgXcQ",

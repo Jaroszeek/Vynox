@@ -46,15 +46,31 @@ fun RefreshableList(
     ) { content() }
 }
 
-/** Filmy ze stronicowanej listy: szkielety, błąd, pusto, karty i stopka kolejnej strony. */
-fun LazyListScope.videoFeed(feed: PagedState<Video>, onRetry: () -> Unit, onLoadMore: () -> Unit, @StringRes emptyText: Int) {
+/**
+ * Filmy ze stronicowanej listy: szkielety, błąd, pusto, karty i stopka kolejnej strony.
+ * [shelves]: półki Shorts po tylu kartach, ile wynosi klucz.
+ */
+fun LazyListScope.videoFeed(
+    feed: PagedState<Video>,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
+    @StringRes emptyText: Int,
+    shelves: Map<Int, List<Video>> = emptyMap(),
+) {
     val cardModifier = Modifier.padding(horizontal = 16.dp)
     when {
         feed.loading -> items(3) { VideoCardSkeleton(cardModifier) }
         feed.error != null -> item { ErrorMessage(feed.error, onRetry) }
         feed.items.isEmpty() -> item { ScreenMessage(stringResource(emptyText)) }
         else -> {
-            items(feed.items, key = { it.id }) { VideoCard(it, cardModifier) }
+            var start = 0
+            for ((position, shorts) in shelves.toSortedMap()) {
+                if (position > feed.items.size) break
+                items(feed.items.subList(start, position), key = { it.id }) { VideoCard(it, cardModifier) }
+                item(key = "shorts$position") { ShortsShelf(shorts) }
+                start = position
+            }
+            items(feed.items.subList(start, feed.items.size), key = { it.id }) { VideoCard(it, cardModifier) }
             if (!feed.endReached) item { LoadMoreFooter(feed.loadingMore, feed.moreFailed, onLoadMore) }
         }
     }

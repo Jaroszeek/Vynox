@@ -17,6 +17,10 @@ data object SubscriptionsRoute : NavKey
 @Serializable
 data object ShortsRoute : NavKey
 
+/** Shorts otwarte z karty albo linku: [videoId] gra pierwszy, potem sekwencja z YouTube. */
+@Serializable
+data class ShortsPlayerRoute(val videoId: String) : NavKey
+
 @Serializable
 data class SearchRoute(val query: String = "") : NavKey
 
@@ -60,6 +64,7 @@ internal fun NavKey.titleRes(): Int? = when (this) {
     is SearchRoute -> R.string.title_search
     is ChannelRoute -> R.string.title_channel
     is PlaylistRoute -> R.string.title_playlist
+    is ShortsPlayerRoute -> R.string.nav_shorts
     HistoryRoute -> R.string.title_history
     FavoritesRoute -> R.string.title_favorites
     PlaylistsRoute -> R.string.title_playlists
@@ -69,6 +74,9 @@ internal fun NavKey.titleRes(): Int? = when (this) {
     AccountRoute -> R.string.title_account
     else -> null
 }
+
+/** Pełnoekranowy pager Shorts: paski się nie chowają, a mini-player schodzi z obrazu. */
+internal fun NavKey.isShorts(): Boolean = this == ShortsRoute || this is ShortsPlayerRoute
 
 /** Ekrany narzędziowe zajmują cały ekran bez dolnej wyspy. */
 internal fun NavKey.showsBottomBar(): Boolean = this != SettingsRoute && this != AboutRoute && this != AccountRoute

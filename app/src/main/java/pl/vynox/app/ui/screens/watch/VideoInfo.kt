@@ -1,6 +1,5 @@
 package pl.vynox.app.ui.screens.watch
 
-import android.content.ClipData
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,15 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -51,7 +47,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.core.AppError
 import pl.vynox.app.domain.link.YouTubeLink
@@ -65,7 +60,7 @@ import pl.vynox.app.ui.components.LocalContentActions
 import pl.vynox.app.ui.components.VideoRow
 import pl.vynox.app.ui.components.countLabel
 import pl.vynox.app.ui.components.messageRes
-import pl.vynox.app.ui.components.watchUrl
+import pl.vynox.app.ui.components.rememberCopyLink
 import pl.vynox.app.ui.glass.GlassButton
 import pl.vynox.app.ui.glass.GlassCard
 import pl.vynox.app.ui.glass.GlassSkeleton
@@ -124,8 +119,7 @@ private fun InfoDetails(
 
 @Composable
 private fun ActionButtons(video: Video, audioOnly: Boolean, onToggleAudioOnly: () -> Unit, onOpenQueue: () -> Unit) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
+    val copyLink = rememberCopyLink()
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GlassButton(onClick = onToggleAudioOnly, prominent = audioOnly) {
             Icon(painterResource(if (audioOnly) R.drawable.ic_audio_only_filled else R.drawable.ic_audio_only), contentDescription = null)
@@ -135,12 +129,7 @@ private fun ActionButtons(video: Video, audioOnly: Boolean, onToggleAudioOnly: (
             Icon(painterResource(R.drawable.ic_queue), contentDescription = null)
             Text(stringResource(R.string.queue_open))
         }
-        GlassButton(
-            onClick = {
-                // System od Androida 13 sam potwierdza skopiowanie, więc bez własnego komunikatu
-                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(video.title, watchUrl(video.id)))) }
-            },
-        ) {
+        GlassButton(onClick = { copyLink(video) }) {
             Icon(painterResource(R.drawable.ic_link), contentDescription = null)
             Text(stringResource(R.string.action_copy_link))
         }

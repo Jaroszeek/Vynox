@@ -63,6 +63,8 @@ Wybór: `androidx.navigation3` 1.2.0, stabilna od 11.2025.
 - **Koszt:** nie ma zagnieżdżonych grafów (nie potrzebujemy ich), a argumenty idą przez assisted injection zamiast `SavedStateHandle`.
 - **Alternatywa:** Navigation Compose 2.10.2 (type-safe routes) jest dojrzała, ale opiera się na starszym modelu i nie daje nam nic potrzebnego, czego brakuje w Navigation 3. To Navigation 3 jest kierunkiem Google dla Compose.
 
+**Shorts mają osobny odtwarzacz (decyzja z Etapu 8).** Płynne przewijanie wymaga wczytania sąsiednich Shorts z wyprzedzeniem, a `DefaultPreloadManager` z Media3 działa tylko z ExoPlayerem w procesie UI, nie przez `MediaController`. Każdy pager Shorts ma więc własny ExoPlayer z PreloadManagerem (`ShortsPlayer` w ViewModelu): następny Short ma wczytane 3 s, poprzedni i drugi następny wybrane ścieżki. Odtwarzacze same oddają sobie fokus audio, więc wejście w Shorts wstrzymuje zwykły film. Na Shorts mini-player się chowa (wraca po wyjściu z zakładki). Niewidoczny pager zwalnia dekodery (`stop()`), bo urządzenie ma ich ograniczoną liczbę. Shorts nie grają w tle ani w PiP i nie trafiają do kolejki ani historii.
+
 **Ekran filmu nie jest wpisem w back stacku.** To globalna nakładka nad `NavDisplay` z czterema stanami: ukryty, mini-player, pełny widok, pełny ekran. Odtwarzacz nie jest więc nigdy komponowany od nowa przy przejściach, a nawigacja pod spodem działa normalnie, jak w aplikacji YouTube. Gest „wstecz” na pełnym odtwarzaczu zwija go do mini-playera (predictive back).
 
 ### 3.3 Dane z YouTube
@@ -70,7 +72,7 @@ Wybór: `androidx.navigation3` 1.2.0, stabilna od 11.2025.
 | Źródło | Do czego |
 |---|---|
 | **NewPipe Extractor** (anonimowo) | informacje o filmie, strumienie (na start, patrz 3.4), wyszukiwanie i podpowiedzi, kanały z zakładkami, playlisty, podobne filmy, strony tematyczne (kioski), RSS kanałów |
-| **Własny klient InnerTube** (OkHttp + kotlinx.serialization) | anonimowe Shorts, wszystkie feedy z konta (3.6) |
+| **Własny klient InnerTube** (OkHttp + kotlinx.serialization) | anonimowe Shorts (Etap 8: zapytania `reel/*` przez downloader NewPipe, z jego wersją klienta WEB i nagłówkami), wszystkie feedy z konta (3.6) |
 
 UI widzi tylko interfejsy z `domain/repository`. Dwie implementacje będą miały `StreamResolver`, `HomeFeedSource`, `SubscriptionFeedSource` i `ShortsSource`. Wyszukiwanie, kanał i playlista na razie korzystają tylko z NewPipe.
 
@@ -115,7 +117,10 @@ UI widzi tylko interfejsy z `domain/repository`. Dwie implementacje będą miał
      Muzyka oraz Filmy i seriale pochodzą z YouTube Charts, które nie obejmują każdego kraju. Gdy dla danego kraju dostajemy `UnsupportedContentInCountryException`, chowamy chips. Stary kiosk „Trending” nie działa, bo YouTube usunął tę stronę w 07.2025.
 
   Nowy użytkownik bez historii widzi na start „Na żywo” i strony tematyczne.
-- **Shorts:** anonimowa sekwencja z InnerTube. Najpierw `reel/reel_item_watch` (wejście `REEL_WATCH_INPUT_TYPE_SEEDLESS`), potem `reel/reel_watch_sequence` z tokenem kontynuacji. Test 14.10 zwrócił 12, a potem 18 filmów. Dostajemy same ID, więc metadane i strumienie dociągamy przez `StreamResolver`. Awaryjnie bierzemy zakładki Shorts subskrybowanych kanałów.
+- **Shorts:** anonimowa sekwencja z InnerTube. Najpierw `reel/reel_item_watch` (wejście `REEL_WATCH_INPUT_TYPE_SEEDLESS`), potem `reel/reel_watch_sequence` z tokenem kontynuacji. Test 14.10 zwrócił 12, a potem 18 filmów.
+  - **Stan z Etapu 8 (15.10):** porcje po ok. 9 Shorts. Każdy wpis ma ID i pierwszą klatkę (`frame0.jpg`, w proporcjach filmu), która zasłania ładowanie, więc nie ma czarnych ekranów. Tytuł i kanał bierzemy z oEmbed YouTube (jedno lekkie zapytanie na Short), a strumienie i avatar z `StreamResolver`.
+  - Short otwarty z karty albo linku gra pierwszy, a po nim idzie zwykła sekwencja. `reel_item_watch` ze wskazanym filmem nie zwraca tokenu sekwencji.
+  - Awaryjnie bierzemy zakładki Shorts subskrybowanych kanałów.
 - **Subskrypcje bez konta:** RSS kanałów (`feeds/videos.xml?channel_id=`), czyli 15 najnowszych filmów, szybko.
   - RSS nie podaje czasu trwania ani oznaczenia Shorts. Shorts rozpoznajemy po linku `/shorts/`.
   - Pełne zakładki kanału doczytujemy na żądanie.
@@ -370,9 +375,9 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 | Kształty `io.github.kyant0:shapes` | 1.2.1 | narożniki o ciągłej krzywiźnie (zależność Backdrop używana bezpośrednio) | 2 |
 | `androidx.navigation3` (runtime, ui) | 1.2.0 | nawigacja (3.2) | 3 |
 | `androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.0 | ViewModel dla każdego wpisu back stacku | 3 |
-| `kotlinx-serialization-core` + plugin `kotlin.plugin.serialization` | 1.11.0 / 2.4.21 | serializowalne klucze nawigacji (stos przetrwa śmierć procesu) | 3 |
+| plugin `kotlin.plugin.serialization` (+ `-core` z `-json`) | 2.4.21 | serializowalne klucze nawigacji (stos przetrwa śmierć procesu) | 3 |
 | OkHttp | 5.5.0 | jeden klient HTTP dla wszystkiego | 4 |
-| `kotlinx-serialization-json` | 1.11.0 | JSON z InnerTube i SponsorBlock | 4 |
+| `kotlinx-serialization-json` | 1.11.0 | JSON z InnerTube (Shorts, konto) i SponsorBlock; nanojson z NewPipe nie jest dostępny poza nim | 8 |
 | NewPipe Extractor (JitPack) | v0.26.5 | dane z YouTube bez konta | 4 |
 | Media3 (`exoplayer`, `exoplayer-dash`, `exoplayer-hls`, `session`, `ui-compose`) | 1.11.1 | odtwarzacz, sesja multimedialna, wideo w Compose | 5 |
 | Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.6.3 | miniatury i avatary na wspólnym OkHttp | 7 |
@@ -419,7 +424,7 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
   - test trwałości strumienia (70 s) na ekranie debug,
   - reguły R8 dla NewPipe.
 - **Etap 5b (warunkowy, tylko jeśli test z Etapu 4 wykaże problem):** SABR + PoToken.
-- **Etap 8:** anonimowy klient InnerTube dla Shorts, czyli pierwsza część `data/innertube`, jeszcze przed kontem.
+- **Etap 8:** anonimowy klient InnerTube dla Shorts (zrobione jako `InnerTubeShortsSource` w `data/youtube`, bo korzysta z downloadera i wersji klienta NewPipe; `data/innertube` powstanie przy koncie).
 - **Etap 12:** przed implementacją ponowna weryfikacja podejścia (3.6), bo YouTube szybko zmienia API.
 - **Etap 14:** włączenie R8 (`optimization { enable = true }`) i sprawdzenie reguł.
 

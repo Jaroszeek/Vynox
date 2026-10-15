@@ -6,15 +6,11 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.annotation.OptIn
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -29,14 +25,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import okhttp3.OkHttpClient
 import pl.vynox.app.MainActivity
 import pl.vynox.app.data.db.WatchHistoryDao
 import pl.vynox.app.data.settings.SettingsRepository
-import pl.vynox.app.data.youtube.DESKTOP_USER_AGENT
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.AppSettings
-import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
 const val SEEK_STEP_MS = 15_000L
@@ -55,9 +48,7 @@ class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var mediaItems: StreamMediaItems
 
-    @Inject lateinit var streamUrls: StreamUrls
-
-    @Inject lateinit var client: OkHttpClient
+    @Inject lateinit var dataSources: StreamDataSources
 
     @Inject lateinit var settingsRepository: SettingsRepository
 
@@ -112,14 +103,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun buildPlayer(): ExoPlayer {
-        val http = OkHttpDataSource.Factory(client).setDefaultRequestProperties(mapOf("User-Agent" to DESKTOP_USER_AGENT))
-        val requestNumber = AtomicInteger()
-        val youtube = DataSource.Factory { YouTubeDataSource(http.createDataSource(), streamUrls, requestNumber) }
-        val audio = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
         return ExoPlayer.Builder(this)
-            // DefaultDataSource dokłada obsługę adresów data: z manifestem DASH
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, youtube)))
-            .setAudioAttributes(audio, true)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources.factory))
+            .setAudioAttributes(MovieAudioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .setSeekBackIncrementMs(SEEK_STEP_MS)
             .setSeekForwardIncrementMs(SEEK_STEP_MS)

@@ -196,4 +196,6 @@
         <item quantity="many">%1$d filmów</item>
         <item quantity="other">%1$d filmu</item>
     </plurals>
+    <string name="shorts_empty">Na razie brak Shorts do pokazania</string>
+    <string name="player_play_pause">Odtwórz lub wstrzymaj</string>
 </resources>
