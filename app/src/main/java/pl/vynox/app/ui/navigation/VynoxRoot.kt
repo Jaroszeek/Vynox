@@ -189,7 +189,9 @@ fun VynoxRoot(settings: AppSettings) {
         }
         entry<ShortsRoute>(metadata = TabRootMetadata) { ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown)) }
         entry<ShortsPlayerRoute> { ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown)) }
-        entry<SearchRoute> { SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink) }
+        entry<SearchRoute> {
+            SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink, headerHidden = { barsHidden }, onShowHeader = hideOnScroll::show)
+        }
         entry<ChannelRoute> { ChannelScreenRoute(it.channelId, screenPadding(it, miniPlayerShown)) }
         entry<PlaylistRoute> { PlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown)) }
         entry<HistoryRoute> { PlaceholderScreen(R.string.title_history, R.drawable.ic_history, screenPadding(it, miniPlayerShown)) }
