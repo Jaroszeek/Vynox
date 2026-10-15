@@ -7,15 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,29 +23,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.vynox.app.R
@@ -61,31 +50,23 @@ import pl.vynox.app.domain.model.SearchFilter
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.ui.components.ErrorMessage
 import pl.vynox.app.ui.components.LoadMoreEffect
+import pl.vynox.app.ui.components.TopBarContent
 import pl.vynox.app.ui.components.LoadMoreFooter
 import pl.vynox.app.ui.components.ScreenMessage
 import pl.vynox.app.ui.components.VideoCardSkeleton
 import pl.vynox.app.ui.components.YouTubeItemCard
 import pl.vynox.app.ui.glass.GlassChip
 import pl.vynox.app.ui.glass.GlassIconButton
-import pl.vynox.app.ui.glass.GlassSurface
-import pl.vynox.app.ui.theme.DenseGlass
-import pl.vynox.app.ui.theme.VynoxShapes
+import pl.vynox.app.ui.glass.GlassTopBar
 import pl.vynox.app.ui.theme.VynoxTheme
 
 /**
- * Wyszukiwarka. Wklejony link YouTube od razu otwiera film, playlistę albo kanał (wklejenie
- * rozpoznajemy po tym, że przybyło naraz więcej niż jeden znak); wpisany ręcznie otwiera „Szukaj”.
+ * Wyszukiwarka. Pole wyszukiwania leży w górnym pasku zamiast tytułu ([TopBarContent]). Wklejony
+ * link YouTube od razu otwiera film, playlistę albo kanał (wklejenie rozpoznajemy po tym, że
+ * przybyło naraz więcej niż jeden znak); wpisany ręcznie otwiera „Szukaj”.
  */
-private val FieldHeight = 52.dp
-
 @Composable
-fun SearchScreenRoute(
-    initialQuery: String,
-    contentPadding: PaddingValues,
-    onOpenLink: (LinkMatch) -> Unit,
-    headerHidden: () -> Float,
-    onShowHeader: () -> Unit,
-) {
+fun SearchScreenRoute(initialQuery: String, contentPadding: PaddingValues, onOpenLink: (LinkMatch) -> Unit) {
     val viewModel: SearchViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -94,65 +75,71 @@ fun SearchScreenRoute(
         if (!initialHandled && initialQuery.isNotBlank()) viewModel.submit(initialQuery)
         initialHandled = true
     }
-    val openLink = { match: LinkMatch ->
+    val openLink: (LinkMatch) -> Unit = { match ->
         keyboard?.hide()
         onOpenLink(match)
     }
+    val submit: (String) -> Unit = { text ->
+        keyboard?.hide()
+        YouTubeLinkParser.find(text)?.let(openLink) ?: viewModel.submit(text)
+    }
+    val latestOpenLink by rememberUpdatedState(openLink)
+    val latestSubmit by rememberUpdatedState(submit)
+    // Pole samo czyta stan, więc pisanie w pasku nie czeka na przebudowę ekranu pod nim
+    val field: @Composable () -> Unit = remember(viewModel) {
+        {
+            val fieldState by viewModel.uiState.collectAsStateWithLifecycle()
+            SearchField(
+                query = fieldState.query,
+                onQueryChange = { text ->
+                    val pasted = text.length - fieldState.query.length > 1
+                    val link = YouTubeLinkParser.find(text)
+                    if (pasted && link != null) latestOpenLink(link) else viewModel.onQueryChange(text)
+                },
+                onSubmit = latestSubmit,
+                autoFocus = fieldState.submitted == null,
+            )
+        }
+    }
+    TopBarContent(field)
     SearchScreen(
         state = state,
         contentPadding = contentPadding,
-        onQueryChange = { text ->
-            val pasted = text.length - state.query.length > 1
-            val link = YouTubeLinkParser.find(text)
-            if (pasted && link != null) openLink(link) else viewModel.onQueryChange(text)
-        },
-        onSubmit = { text ->
-            keyboard?.hide()
-            YouTubeLinkParser.find(text)?.let(openLink) ?: viewModel.submit(text)
-        },
+        onSubmit = submit,
         onFilter = viewModel::setFilter,
         onDeleteHistory = viewModel::deleteFromHistory,
         onRetry = viewModel::retry,
         onLoadMore = viewModel::loadMore,
-        headerHidden = headerHidden,
-        onShowHeader = onShowHeader,
     )
 }
 
+/** Historia, podpowiedzi albo wyniki z filtrami; pole wyszukiwania jest w górnym pasku. */
 @Composable
 fun SearchScreen(
     state: SearchUiState,
     contentPadding: PaddingValues,
-    onQueryChange: (String) -> Unit,
     onSubmit: (String) -> Unit,
     onFilter: (SearchFilter) -> Unit,
     onDeleteHistory: (String) -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
-    headerHidden: () -> Float = { 0f },
-    onShowHeader: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
-    Box(modifier.fillMaxSize()) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = PaddingValues(top = contentPadding.calculateTopPadding() + FieldHeight + 12.dp, bottom = contentPadding.calculateBottomPadding()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            when {
-                state.showsResults -> results(state, onFilter, onRetry, onLoadMore)
-                state.query.isBlank() -> items(state.history, key = { "h$it" }) { phrase ->
-                    SuggestionRow(phrase, R.drawable.ic_history, onClick = { onSubmit(phrase) }, onDelete = { onDeleteHistory(phrase) })
-                }
-                else -> items(state.suggestions, key = { "s$it" }) { phrase ->
-                    SuggestionRow(phrase, R.drawable.ic_search, onClick = { onSubmit(phrase) })
-                }
+    LazyColumn(
+        modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        when {
+            state.showsResults -> results(state, onFilter, onRetry, onLoadMore)
+            state.query.isBlank() -> items(state.history, key = { "h$it" }) { phrase ->
+                SuggestionRow(phrase, R.drawable.ic_history, onClick = { onSubmit(phrase) }, onDelete = { onDeleteHistory(phrase) })
             }
-        }
-        SearchHeader(contentPadding, headerHidden, onShowHeader) {
-            SearchField(state.query, onQueryChange, onSubmit, autoFocus = state.submitted == null, modifier = it)
+            else -> items(state.suggestions, key = { "s$it" }) { phrase ->
+                SuggestionRow(phrase, R.drawable.ic_search, onClick = { onSubmit(phrase) })
+            }
         }
     }
     if (state.showsResults) LoadMoreEffect(listState, onLoadMore)
@@ -174,35 +161,7 @@ private fun LazyListScope.results(state: SearchUiState, onFilter: (SearchFilter)
     }
 }
 
-/**
- * Pole wyszukiwania leży nad wynikami i chowa się razem z paskami: gdy górny pasek znika przy przewijaniu,
- * pole podjeżdża do połowy pod krawędź paska stanu, a jego dotknięcie przywraca paski ([onShow]).
- */
-@Composable
-private fun SearchHeader(contentPadding: PaddingValues, hidden: () -> Float, onShow: () -> Unit, field: @Composable (Modifier) -> Unit) {
-    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val expandedTop = contentPadding.calculateTopPadding() - statusTop
-    val collapsed by remember { derivedStateOf { hidden() > 0.5f } }
-    val offset = Modifier.offset { IntOffset(0, lerp(expandedTop, -FieldHeight / 2, hidden()).roundToPx()) }
-    // Nad paskiem stanu pole się nie pokazuje: chowa się pod jego krawędź
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).clipToBounds()) {
-        // Bez rozmycia (to warstwa treści), więc prawie kryjące, żeby wyniki pod spodem nie mieszały się z tekstem
-        DenseGlass { field(Modifier.padding(horizontal = 16.dp).then(offset)) }
-        if (collapsed) {
-            val label = stringResource(R.string.action_show_bar)
-            Box(
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .then(offset)
-                    .fillMaxWidth()
-                    .height(FieldHeight)
-                    .clickable(onClickLabel = label, onClick = onShow)
-                    .semantics { contentDescription = label },
-            )
-        }
-    }
-}
-
+/** Pole wyszukiwania w górnym pasku: fraza i „Wyczyść”. */
 @Composable
 private fun SearchField(
     query: String,
@@ -214,31 +173,24 @@ private fun SearchField(
     val colors = VynoxTheme.colors
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (autoFocus) focusRequester.requestFocus() }
-    GlassSurface(modifier.fillMaxWidth().height(FieldHeight), shape = VynoxShapes.Pill, contentAlignment = Alignment.CenterStart) {
-        Row(
-            Modifier.padding(start = 20.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = colors.textSecondary)
-            Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary)
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary),
-                    cursorBrush = SolidColor(colors.accent),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onSubmit(query) }),
-                )
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary, maxLines = 1)
             }
-            if (query.isNotEmpty()) {
-                GlassIconButton({ onQueryChange("") }, painterResource(R.drawable.ic_close), stringResource(R.string.action_clear), glass = false)
-            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary),
+                cursorBrush = SolidColor(colors.accent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSubmit(query) }),
+            )
+        }
+        if (query.isNotEmpty()) {
+            GlassIconButton({ onQueryChange("") }, painterResource(R.drawable.ic_close), stringResource(R.string.action_clear), glass = false)
         }
     }
 }
@@ -290,12 +242,22 @@ private fun SearchScreenPreview() {
         SearchScreen(
             state = SearchUiState(history = listOf("lofi hip hop", "rick astley")),
             contentPadding = PaddingValues(vertical = 16.dp),
-            onQueryChange = {},
             onSubmit = {},
             onFilter = {},
             onDeleteHistory = {},
             onRetry = {},
             onLoadMore = {},
+        )
+    }
+}
+
+@Preview(backgroundColor = 0xFF0A0A0C, showBackground = true)
+@Composable
+private fun SearchFieldPreview() {
+    VynoxTheme {
+        GlassTopBar(
+            navigationIcon = { GlassIconButton({}, painterResource(R.drawable.ic_back), stringResource(R.string.action_back), glass = false) },
+            title = { SearchField("rick astley", onQueryChange = {}, onSubmit = {}, autoFocus = false) },
         )
     }
 }

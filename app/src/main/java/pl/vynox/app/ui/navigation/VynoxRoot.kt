@@ -83,8 +83,10 @@ import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.ui.components.ContentActions
 import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.LocalTopBarSlot
 import pl.vynox.app.ui.components.LocalWatchProgress
 import pl.vynox.app.ui.components.MenuRow
+import pl.vynox.app.ui.components.TopBarSlot
 import pl.vynox.app.ui.glass.BarInsets
 import pl.vynox.app.ui.glass.GlassBottomBar
 import pl.vynox.app.ui.glass.GlassButton
@@ -140,6 +142,7 @@ fun VynoxRoot(settings: AppSettings) {
     // Paski pod rozwiniętym ekranem filmu są niewidoczne, więc znikają też dla TalkBack
     val hiddenUnderWatch = if (watchState.videoId != null && watchState.expanded) Modifier.clearAndSetSemantics { } else Modifier
     val snackbarHostState = remember { SnackbarHostState() }
+    val topBarSlot = remember { TopBarSlot() }
     val density = LocalDensity.current
     val navigationBarHeight = WindowInsets.navigationBars.getBottom(density).toFloat()
     val hideOnScroll = remember(density) { HideOnScrollState(threshold = with(density) { 48.dp.toPx() }) }
@@ -190,7 +193,7 @@ fun VynoxRoot(settings: AppSettings) {
         entry<ShortsRoute>(metadata = TabRootMetadata) { ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown)) }
         entry<ShortsPlayerRoute> { ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown)) }
         entry<SearchRoute> {
-            SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink, headerHidden = { barsHidden }, onShowHeader = hideOnScroll::show)
+            SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink)
         }
         entry<ChannelRoute> { ChannelScreenRoute(it.channelId, screenPadding(it, miniPlayerShown)) }
         entry<PlaylistRoute> { PlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown)) }
@@ -211,6 +214,7 @@ fun VynoxRoot(settings: AppSettings) {
 
     CompositionLocalProvider(
         LocalSnackbarHostState provides snackbarHostState,
+        LocalTopBarSlot provides topBarSlot,
         LocalContentActions provides contentActions,
         LocalWatchProgress provides watchProgress,
     ) {
@@ -332,6 +336,7 @@ private fun CollapsibleTopBar(collapsible: Boolean, hidden: () -> Float, modifie
     val scope = rememberCoroutineScope()
     val travel = with(LocalDensity.current) { TopBarPeekTravel.toPx() }
     LaunchedEffect(collapsible, collapsed) { peek.animateTo(if (collapsible && collapsed) 1f else 0f, BarSpring) }
+    val peeked = collapsible && collapsed
     Box(
         modifier
             .windowInsetsPadding(WindowInsets.statusBars)
@@ -354,8 +359,8 @@ private fun CollapsibleTopBar(collapsible: Boolean, hidden: () -> Float, modifie
             },
     ) {
         val showLabel = stringResource(R.string.action_show_bar)
-        Box(if (collapsed) Modifier.clearAndSetSemantics { } else Modifier) { bar() }
-        if (collapsible && collapsed) {
+        Box(if (peeked) Modifier.clearAndSetSemantics { } else Modifier) { bar() }
+        if (peeked) {
             Box(
                 Modifier
                     .matchParentSize()
@@ -387,10 +392,18 @@ private fun VynoxTopBar(
             },
         )
     } else {
+        val slot = LocalTopBarSlot.current
         GlassTopBar(
             modifier = modifier,
             navigationIcon = { GlassIconButton(onBack, painterResource(R.drawable.ic_back), stringResource(R.string.action_back), glass = false) },
-            title = { Text(stringResource(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = {
+                // Wyszukiwarka wstawia tu pole wyszukiwania; do tego czasu pasek zostaje pusty, bez mignięcia tytułu
+                if (route is SearchRoute) {
+                    slot.content?.invoke()
+                } else {
+                    Text(stringResource(title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            },
         )
     }
 }
