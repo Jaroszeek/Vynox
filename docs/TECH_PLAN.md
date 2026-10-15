@@ -353,6 +353,10 @@ Eksportu do folderu telefonu nie będzie (decyzja 3), więc niczego nie łączym
   - „potwierdź, że nie jesteś botem” (z propozycją logowania),
   - inne.
 - **SponsorBlock:** `GET https://sponsor.ajay.app/api/skipSegments/<prefiks SHA-256 ID filmu>` (Etap 10).
+  - **Stan z Etapu 10:** 4 znaki prefiksu, wszystkie kategorie i `actionTypes=["skip"]`, segmenty filtrowane lokalnie po ID. Wynik zostaje w pamięci (64 filmy), a wyłączony SponsorBlock nie wysyła zapytań.
+  - Automatyczne pomijanie działa w usłudze odtwarzacza (`SponsorSkipper`, sprawdzenie co 200 ms), więc także w tle. Pomijamy tylko segmenty zgłoszone dla filmu o tej samej długości (±2 s).
+  - „Cofnij” wraca na początek segmentu, który do końca sesji się już nie pomija.
+  - Ekran filmu rysuje segmenty na pasku w kolorach kategorii z oficjalnych klientów i pokazuje „Pomiń” dla kategorii z przyciskiem. Komunikat o pominięciu pojawia się w odtwarzaczu, a w mini-playerze jako snackbar.
 
 ---
 

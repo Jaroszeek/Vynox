@@ -1,31 +1,46 @@
 package pl.vynox.app.ui.screens.watch
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.vynox.app.core.AppError
 import pl.vynox.app.data.db.WatchHistoryDao
+import pl.vynox.app.data.settings.SettingsRepository
+import pl.vynox.app.data.sponsorblock.SponsorBlock
 import pl.vynox.app.data.youtube.VideoRepository
+import pl.vynox.app.domain.model.SegmentAction
+import pl.vynox.app.domain.model.SponsorSegment
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
 import pl.vynox.app.domain.repository.PlaylistSource
 import pl.vynox.app.player.PlaybackQueue
 import pl.vynox.app.player.PlayerConnection
 import pl.vynox.app.player.QueueState
+import pl.vynox.app.player.SponsorSkips
 import pl.vynox.app.player.placeholderVideo
 import javax.inject.Inject
+
+// Komunikat o automatycznym pominięciu znika po chwili
+private const val SKIP_NOTICE_MS = 5_000L
 
 sealed interface WatchContent {
     data object Loading : WatchContent
@@ -44,15 +59,30 @@ data class WatchUiState(
     val expanded: Boolean = true,
 )
 
+/** SponsorBlock w odtwarzaczu bieżącego filmu. */
+@Immutable
+data class SponsorUiState(
+    /** Segmenty na pasku postępu (bez kategorii ignorowanych w ustawieniach). */
+    val marked: List<SponsorSegment> = emptyList(),
+    /** Segmenty, w których pokazujemy przycisk „Pomiń”. */
+    val withButton: List<SponsorSegment> = emptyList(),
+    /** Ostatnie automatyczne pominięcie (komunikat z „Cofnij”). */
+    val lastSkip: SponsorSegment? = null,
+)
+
 /**
  * Stan ekranu filmu, który leży nad nawigacją przez cały czas życia aktywności. Bieżący film
  * wyznacza [PlaybackQueue] (także po autoodtwarzaniu), a usługa ustawia według niej odtwarzacz.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class WatchViewModel @Inject constructor(
     private val videos: VideoRepository,
     private val playlists: PlaylistSource,
     private val playbackQueue: PlaybackQueue,
+    private val sponsorSkips: SponsorSkips,
+    sponsorBlock: SponsorBlock,
+    settingsRepository: SettingsRepository,
     history: WatchHistoryDao,
     connection: PlayerConnection,
 ) : ViewModel() {
@@ -68,11 +98,40 @@ class WatchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
     private var detailsJob: Job? = null
     private var openJob: Job? = null
+    private var skipNoticeJob: Job? = null
+    private val lastSkip = MutableStateFlow<SponsorSegment?>(null)
+    private val currentId = playbackQueue.queue.map { it.current?.id }.distinctUntilChanged()
+
+    // Wyłączony SponsorBlock nie pyta serwera nawet o segmenty do paska postępu
+    val sponsor: StateFlow<SponsorUiState> = combine(currentId, settingsRepository.settings) { id, settings -> id to settings }
+        .flatMapLatest { (id, settings) ->
+            if (id == null || !settings.sponsorBlockEnabled) {
+                flowOf(emptyList())
+            } else {
+                flow { emit(sponsorBlock.segments(id).getOrDefault(emptyList())) }
+            }.map { segments ->
+                val action = { segment: SponsorSegment -> settings.sponsorBlockActions[segment.category] ?: segment.category.defaultAction }
+                segments.filter { action(it) != SegmentAction.IGNORE } to segments.filter { action(it) == SegmentAction.SHOW_BUTTON }
+            }
+        }
+        .combine(lastSkip) { (marked, withButton), skip -> SponsorUiState(marked, withButton, skip) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SponsorUiState())
 
     // Film otwarty przez użytkownika zaczyna na pełnym ekranie filmu, przywrócony w mini-playerze
     private var openRequested = false
 
     init {
+        viewModelScope.launch {
+            sponsorSkips.skips.collect { skip ->
+                if (skip.videoId != playbackQueue.queue.value.current?.id) return@collect
+                lastSkip.value = skip.segment
+                skipNoticeJob?.cancel()
+                skipNoticeJob = launch {
+                    delay(SKIP_NOTICE_MS)
+                    lastSkip.value = null
+                }
+            }
+        }
         viewModelScope.launch {
             playbackQueue.queue.map { it.current?.id }.distinctUntilChanged().collect { id ->
                 val expanded = openRequested || (state.value.videoId != null && state.value.expanded)
@@ -134,6 +193,19 @@ class WatchViewModel @Inject constructor(
     }
 
     fun close() = playbackQueue.clear()
+
+    /** „Cofnij” po automatycznym pominięciu: powrót na początek segmentu, który już się nie pominie. */
+    fun undoSkip() {
+        val segment = lastSkip.value ?: return
+        sponsorSkips.undo(segment)
+        player.value?.seekTo(segment.startMs)
+        lastSkip.value = null
+    }
+
+    /** Przycisk „Pomiń” w segmencie bez automatycznego pomijania. */
+    fun skipSegment(segment: SponsorSegment) {
+        player.value?.seekTo(segment.endMs)
+    }
 
     fun previous() = playbackQueue.previous()
 

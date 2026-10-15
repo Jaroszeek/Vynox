@@ -222,4 +222,7 @@
     <string name="favorites_empty">Dodaj filmy do ulubionych, a pojawią się tutaj</string>
     <string name="subscriptions_empty">Subskrybuj kanały, a ich nowe filmy pojawią się tutaj</string>
     <string name="subscriptions_no_videos">Brak nowych filmów</string>
+
+    <string name="sb_skip">Pomiń: %1$s</string>
+    <string name="sb_skipped">Pominięto: %1$s</string>
 </resources>

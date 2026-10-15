@@ -145,6 +145,7 @@ fun VynoxRoot(settings: AppSettings) {
     val watchState by watch.uiState.collectAsStateWithLifecycle()
     val player by watch.player.collectAsStateWithLifecycle()
     val queue by watch.queue.collectAsStateWithLifecycle()
+    val sponsor by watch.sponsor.collectAsStateWithLifecycle()
     val route = navigator.currentRoute
     // Shorts zajmują cały ekran, więc wstrzymany film nie wisi nad nimi w mini-playerze
     val mainPlaying = player?.let { rememberPlayerState(it) }?.isPlaying == true
@@ -275,6 +276,7 @@ fun VynoxRoot(settings: AppSettings) {
                     state = watchState,
                     queue = queue,
                     player = player,
+                    sponsor = sponsor,
                     settings = settings,
                     miniPlayerHidden = miniPlayerHidden,
                     miniPlayerBottom = {
@@ -292,6 +294,8 @@ fun VynoxRoot(settings: AppSettings) {
                         onSkipTo = watch::skipTo,
                         onMove = watch::moveInQueue,
                         onRemove = watch::removeFromQueue,
+                        onSkipSegment = watch::skipSegment,
+                        onUndoSkip = watch::undoSkip,
                     ),
                 )
             },

@@ -30,6 +30,7 @@ import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.AppTheme
 import pl.vynox.app.domain.model.SegmentAction
 import pl.vynox.app.domain.model.SponsorCategory
+import pl.vynox.app.ui.components.labelRes
 import pl.vynox.app.domain.model.VideoQuality
 import pl.vynox.app.ui.components.PlaybackSpeeds
 import pl.vynox.app.ui.components.languageName
@@ -278,18 +279,6 @@ private fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.language_system
     AppLanguage.POLISH -> R.string.language_polish
     AppLanguage.ENGLISH -> R.string.language_english
-}
-
-@StringRes
-private fun SponsorCategory.labelRes(): Int = when (this) {
-    SponsorCategory.SPONSOR -> R.string.sb_sponsor
-    SponsorCategory.SELF_PROMO -> R.string.sb_selfpromo
-    SponsorCategory.INTERACTION -> R.string.sb_interaction
-    SponsorCategory.INTRO -> R.string.sb_intro
-    SponsorCategory.OUTRO -> R.string.sb_outro
-    SponsorCategory.PREVIEW -> R.string.sb_preview
-    SponsorCategory.MUSIC_OFFTOPIC -> R.string.sb_music_offtopic
-    SponsorCategory.FILLER -> R.string.sb_filler
 }
 
 @StringRes

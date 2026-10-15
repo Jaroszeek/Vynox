@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import pl.vynox.app.MainActivity
 import pl.vynox.app.data.db.WatchHistoryDao
 import pl.vynox.app.data.settings.SettingsRepository
+import pl.vynox.app.data.sponsorblock.SponsorBlock
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.AppSettings
 import javax.inject.Inject
@@ -56,6 +57,10 @@ class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var history: WatchHistoryDao
 
+    @Inject lateinit var sponsorBlock: SponsorBlock
+
+    @Inject lateinit var sponsorSkips: SponsorSkips
+
     private val scope = MainScope()
     private var session: MediaSession? = null
     private var settings = AppSettings()
@@ -76,6 +81,7 @@ class PlaybackService : MediaSessionService() {
             .build()
         observeSettings(player)
         QueueSync(player, queue, videos, mediaItems, history, { settings }, scope).start(settingsRepository.settings)
+        SponsorSkipper(player, sponsorBlock, sponsorSkips, { settings }, scope).start()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

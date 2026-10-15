@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -41,6 +43,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -50,10 +53,14 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import kotlinx.coroutines.launch
+import pl.vynox.app.R
 import pl.vynox.app.domain.model.AppSettings
+import pl.vynox.app.domain.model.SponsorSegment
 import pl.vynox.app.player.QueueState
 import pl.vynox.app.player.setAudioOnly
+import pl.vynox.app.ui.components.labelRes
 import pl.vynox.app.ui.glass.FlatGlass
+import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.glass.OpaquePanel
 import pl.vynox.app.ui.theme.VynoxTheme
 import kotlin.coroutines.cancellation.CancellationException
@@ -75,6 +82,8 @@ class WatchActions(
     val onSkipTo: (Int) -> Unit,
     val onMove: (Int, Int) -> Unit,
     val onRemove: (Int) -> Unit,
+    val onSkipSegment: (SponsorSegment) -> Unit,
+    val onUndoSkip: () -> Unit,
 )
 
 /**
@@ -91,6 +100,7 @@ fun WatchPanel(
     state: WatchUiState,
     queue: QueueState,
     player: Player?,
+    sponsor: SponsorUiState,
     settings: AppSettings,
     miniPlayerHidden: Boolean,
     miniPlayerBottom: () -> Float,
@@ -103,6 +113,7 @@ fun WatchPanel(
     val shown = if (visible) state else last
 
     val playerState = player?.let { rememberPlayerState(it) }
+    MiniPlayerSkipMessage(sponsor.lastSkip, showing = visible && !state.expanded, onUndo = actions.onUndoSkip)
     val inPip = rememberIsInPipMode()
     val expansion = remember { Animatable(if (state.expanded) 1f else 0f) }
     LaunchedEffect(state.expanded) { expansion.animateTo(if (state.expanded) 1f else 0f, PanelSpring) }
@@ -164,6 +175,7 @@ fun WatchPanel(
                         showControls = !showsMini,
                         hasPrevious = queue.hasPrevious,
                         hasNext = queue.hasNext,
+                        sponsor = sponsor,
                         callbacks = VideoPlayerCallbacks(
                             onToggleFullscreen = fullscreen::toggle,
                             onCollapse = { actions.onExpandedChange(false) },
@@ -179,6 +191,8 @@ fun WatchPanel(
                                     scope.launch { expansion.animateTo(1f, PanelSpring) }
                                 }
                             },
+                            onSkipSegment = actions.onSkipSegment,
+                            onUndoSkip = actions.onUndoSkip,
                         ),
                         modifier = Modifier
                             .then(if (bigVideo) Modifier.fillMaxSize() else Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
@@ -240,6 +254,18 @@ fun WatchPanel(
 
 @OptIn(UnstableApi::class)
 private fun togglePlayPause(player: Player) = Util.handlePlayPauseButtonAction(player)
+
+/** W mini-playerze komunikat o automatycznym pominięciu idzie do zwykłego snackbara nad nim. */
+@Composable
+private fun MiniPlayerSkipMessage(segment: SponsorSegment?, showing: Boolean, onUndo: () -> Unit) {
+    val host = LocalSnackbarHostState.current
+    val message = segment?.let { stringResource(R.string.sb_skipped, stringResource(it.category.labelRes())) }
+    val undo = stringResource(R.string.action_undo)
+    LaunchedEffect(segment, showing) {
+        if (message == null || !showing) return@LaunchedEffect
+        if (host.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) onUndo()
+    }
+}
 
 /** Tło pełnego widoku z opisem; przy zwijaniu blednie, a opis zjeżdża w dół. */
 @Composable

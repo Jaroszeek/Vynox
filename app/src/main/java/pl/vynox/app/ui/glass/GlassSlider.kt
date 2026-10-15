@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -30,11 +32,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.vynox.app.ui.theme.VynoxTheme
 
+/** Zaznaczony odcinek toru (ułamki długości), np. segment SponsorBlock na pasku postępu. */
+@Immutable
+data class SliderMark(val from: Float, val to: Float, val color: Color)
+
 /**
  * Suwak na bazie Slider z Material 3 (dostępność i obsługa klawiatury w gratisie)
  * z własnym torem i kciukiem: akcent z poświatą, kciuk powiększa się przy przeciąganiu.
  *
  * @param secondaryFraction druga, jaśniejsza część toru (0..1), np. bufor w pasku postępu filmu
+ * @param marks odcinki zaznaczone kolorem nad postępem
  */
 // Wariant Slider z własnym torem i kciukiem jest w Material 3 nadal oznaczony jako eksperymentalny
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,6 +54,7 @@ fun GlassSlider(
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
     secondaryFraction: Float? = null,
+    marks: List<SliderMark> = emptyList(),
 ) {
     val colors = VynoxTheme.colors
     val interaction = remember { MutableInteractionSource() }
@@ -92,6 +100,11 @@ fun GlassSlider(
                     drawRoundRect(colors.textPrimary.copy(alpha = 0.3f), size = Size(size.width * it.coerceIn(0f, 1f), size.height), cornerRadius = radius)
                 }
                 drawRoundRect(colors.accent, size = Size(size.width * fraction, size.height), cornerRadius = radius)
+                marks.forEach { mark ->
+                    val start = mark.from.coerceIn(0f, 1f) * size.width
+                    val end = mark.to.coerceIn(0f, 1f) * size.width
+                    drawRect(mark.color, topLeft = Offset(start, 0f), size = Size((end - start).coerceAtLeast(1.dp.toPx()), size.height))
+                }
             }
         },
     )

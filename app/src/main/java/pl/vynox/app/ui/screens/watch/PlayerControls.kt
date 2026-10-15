@@ -36,12 +36,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.vynox.app.R
+import pl.vynox.app.domain.model.SponsorCategory
 import pl.vynox.app.ui.components.formatDuration
 import pl.vynox.app.ui.glass.GlassIconButton
 import pl.vynox.app.ui.glass.GlassSlider
 import pl.vynox.app.ui.glass.GlassSurface
+import pl.vynox.app.ui.glass.SliderMark
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
+import pl.vynox.app.ui.theme.color
 
 /** Wartości, z których rysujemy kontrolki; osobno od odtwarzacza, żeby dały się podejrzeć w @Preview. */
 @Immutable
@@ -62,6 +65,8 @@ data class ControlsModel(
     val fullscreen: Boolean,
     val hasPrevious: Boolean,
     val hasNext: Boolean,
+    /** Segmenty SponsorBlock na pasku postępu. */
+    val marks: List<SliderMark> = emptyList(),
 )
 
 enum class PlayerMenu { QUALITY, SPEED, SUBTITLES, AUDIO }
@@ -137,6 +142,7 @@ fun PlayerControls(
                         seekPreviewMs = null
                     },
                     secondaryFraction = model.bufferedMs / duration,
+                    marks = model.marks,
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = seekLabel },
                 )
             }
@@ -264,6 +270,7 @@ private val PreviewModel = ControlsModel(
     fullscreen = false,
     hasPrevious = false,
     hasNext = true,
+    marks = listOf(SliderMark(0.05f, 0.12f, SponsorCategory.SPONSOR.color), SliderMark(0.6f, 0.64f, SponsorCategory.INTERACTION.color)),
 )
 
 @Preview(backgroundColor = 0xFF303036, showBackground = true, widthDp = 400)

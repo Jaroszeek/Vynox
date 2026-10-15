@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -18,12 +19,16 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,6 +54,7 @@ import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import pl.vynox.app.R
+import pl.vynox.app.domain.model.SponsorSegment
 import pl.vynox.app.player.QualityOption
 import pl.vynox.app.player.TrackOption
 import pl.vynox.app.player.audioOptions
@@ -59,12 +66,16 @@ import pl.vynox.app.player.setAudioOnly
 import pl.vynox.app.player.subtitleOptions
 import pl.vynox.app.ui.components.ChoiceSheet
 import pl.vynox.app.ui.components.PlaybackSpeeds
+import pl.vynox.app.ui.components.labelRes
 import pl.vynox.app.ui.components.languageName
 import pl.vynox.app.ui.components.messageRes
 import pl.vynox.app.ui.components.speedLabel
 import pl.vynox.app.ui.glass.GlassButton
+import pl.vynox.app.ui.glass.GlassSurface
+import pl.vynox.app.ui.glass.SliderMark
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
+import pl.vynox.app.ui.theme.color
 
 private const val CONTROLS_TIMEOUT_MS = 3_000L
 private const val PROGRESS_TICK_MS = 250L
@@ -82,6 +93,8 @@ class VideoPlayerCallbacks(
     val onPip: () -> Unit,
     val onPanelDrag: (Float) -> Unit,
     val onPanelDragStopped: (Float) -> Unit,
+    val onSkipSegment: (SponsorSegment) -> Unit,
+    val onUndoSkip: () -> Unit,
 )
 
 /**
@@ -100,6 +113,7 @@ fun VideoPlayer(
     showControls: Boolean,
     hasPrevious: Boolean,
     hasNext: Boolean,
+    sponsor: SponsorUiState,
     callbacks: VideoPlayerCallbacks,
     modifier: Modifier = Modifier,
 ) {
@@ -118,6 +132,16 @@ fun VideoPlayer(
 
     val subtitles = state.tracks.subtitleOptions()
     val audioTracks = state.tracks.audioOptions()
+    val durationMs = progress.durationMs
+    val marks = remember(sponsor.marked, durationMs) {
+        if (durationMs <= 0) {
+            emptyList()
+        } else {
+            sponsor.marked.filter { it.matches(durationMs) }
+                .map { SliderMark(it.startMs.toFloat() / durationMs, it.endMs.toFloat() / durationMs, it.category.color) }
+        }
+    }
+    val skippable = sponsor.withButton.firstOrNull { it.contains(progress.currentPositionMs) && it.matches(durationMs) }
     val model = ControlsModel(
         showPlay = state.showPlay,
         ended = state.playbackState == Player.STATE_ENDED,
@@ -135,6 +159,7 @@ fun VideoPlayer(
         fullscreen = fullscreen,
         hasPrevious = hasPrevious,
         hasNext = hasNext,
+        marks = marks,
     )
     // Każde dotknięcie kontrolek odsuwa ich schowanie
     fun interacted(action: () -> Unit): () -> Unit = {
@@ -185,6 +210,15 @@ fun VideoPlayer(
                     // Pasek przewijania nie może leżeć w strefie gestu „do ekranu głównego”
                     contentPadding = if (fullscreen) FullscreenControlsInsets.asPaddingValues() else PaddingValues(),
                 )
+            }
+            // Nad kontrolkami, a gdy schowane, przy dolnej krawędzi; w pełnym ekranie poza strefą gestów systemu
+            val sponsorPadding = Modifier
+                .then(if (fullscreen) Modifier.windowInsetsPadding(FullscreenControlsInsets) else Modifier)
+                .padding(start = 12.dp, end = 12.dp, bottom = if (controlsVisible && showControls) 72.dp else 12.dp)
+            // Komunikat nad przyciskiem: po pominięciu sponsora często zaczyna się kolejny segment
+            Column(sponsorPadding.align(Alignment.BottomEnd), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SkipNotice(sponsor.lastSkip, callbacks.onUndoSkip)
+                SponsorSkipButton(skippable, { skippable?.let(callbacks.onSkipSegment) })
             }
             if (state.isBuffering && state.error == null) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center), color = VynoxTheme.colors.accent)
@@ -290,6 +324,45 @@ private fun PlaybackError(error: PlaybackException, onRetry: () -> Unit) {
         Text(stringResource(error.messageRes()), color = Color.White, textAlign = TextAlign.Center)
         GlassButton(onClick = onRetry, prominent = true) { Text(stringResource(R.string.action_retry)) }
     }
+}
+
+/** „Pomiń: kategoria” w segmencie, którego ustawienia nie pomijają automatycznie. */
+@Composable
+private fun SponsorSkipButton(segment: SponsorSegment?, onSkip: () -> Unit, modifier: Modifier = Modifier) {
+    val shown = rememberLastNonNull(segment)
+    AnimatedVisibility(segment != null, modifier, enter = fadeIn(), exit = fadeOut()) {
+        GlassButton(onClick = onSkip) {
+            Icon(painterResource(R.drawable.ic_skip_next), contentDescription = null)
+            Text(stringResource(R.string.sb_skip, stringResource(shown?.category?.labelRes() ?: R.string.sb_sponsor)))
+        }
+    }
+}
+
+/** Krótki komunikat po automatycznym pominięciu segmentu, z „Cofnij”. */
+@Composable
+private fun SkipNotice(segment: SponsorSegment?, onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    val shown = rememberLastNonNull(segment)
+    AnimatedVisibility(segment != null, modifier, enter = fadeIn(), exit = fadeOut()) {
+        GlassSurface(shape = VynoxShapes.Pill) {
+            Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.sb_skipped, stringResource(shown?.category?.labelRes() ?: R.string.sb_sponsor)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(onClick = onUndo) {
+                    Text(stringResource(R.string.action_undo), color = VynoxTheme.colors.accent, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+/** [value] albo ostatnia niepusta wartość: treść, która znika z animacją, nie traci etykiety w trakcie znikania. */
+@Composable
+private fun <T : Any> rememberLastNonNull(value: T?): T? {
+    val last = remember { mutableStateOf(value) }
+    SideEffect { if (value != null) last.value = value }
+    return value ?: last.value
 }
 
 /** Ekran nie gaśnie, dopóki film gra. */
