@@ -201,4 +201,5 @@
     </plurals>
     <string name="shorts_empty">No Shorts to show right now</string>
     <string name="player_play_pause">Play or pause</string>
+    <string name="action_show_bar">Show top bar</string>
 </resources>

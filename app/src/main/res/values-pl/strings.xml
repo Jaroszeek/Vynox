@@ -198,4 +198,5 @@
     </plurals>
     <string name="shorts_empty">Na razie brak Shorts do pokazania</string>
     <string name="player_play_pause">Odtwórz lub wstrzymaj</string>
+    <string name="action_show_bar">Pokaż górny pasek</string>
 </resources>
