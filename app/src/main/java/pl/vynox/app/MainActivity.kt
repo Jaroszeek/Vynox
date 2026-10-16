@@ -1,10 +1,16 @@
 package pl.vynox.app
 
+import android.animation.ValueAnimator
 import android.content.Intent
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.os.Bundle
+import android.view.animation.PathInterpolator
+import android.window.SplashScreenView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.core.animation.doOnEnd
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation3.runtime.NavKey
@@ -20,6 +26,10 @@ import pl.vynox.app.ui.navigation.VynoxRoot
 import pl.vynox.app.ui.theme.VynoxTheme
 import pl.vynox.app.ui.theme.enableDarkEdgeToEdge
 import javax.inject.Inject
+
+private const val SPLASH_EXIT_MS = 520L
+private const val SPLASH_GROWTH = 0.9f
+private const val SPLASH_MAX_BLUR_DP = 24f
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -38,6 +48,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        splashScreen.setOnExitAnimationListener(::spillSplash)
         enableDarkEdgeToEdge()
         lifecycleScope.launch { settingsRepository.settings.collect { backgroundPlayback = it.backgroundPlayback } }
         if (savedInstanceState == null) handle(intent)
@@ -45,6 +56,34 @@ class MainActivity : ComponentActivity() {
             // Do pierwszego odczytu ustawień widać tło okna, więc nie mignie zły motyw
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
             settings?.let { VynoxTheme(it) { VynoxRoot(it, launchRouteFlow) } }
+        }
+    }
+
+    /**
+     * Przejście z ekranu startowego: logo „rozlewa się” jak ciecz (rośnie, rozmywa się i znika),
+     * a tło blednie, odsłaniając aplikację. Przy wyłączonych animacjach znika od razu.
+     */
+    private fun spillSplash(splash: SplashScreenView) {
+        val icon = splash.iconView
+        if (icon == null || !ValueAnimator.areAnimatorsEnabled()) {
+            splash.remove()
+            return
+        }
+        val maxBlur = SPLASH_MAX_BLUR_DP * resources.displayMetrics.density
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = SPLASH_EXIT_MS
+            interpolator = PathInterpolator(0.3f, 0f, 0.1f, 1f)
+            addUpdateListener { animator ->
+                val progress = animator.animatedValue as Float
+                icon.scaleX = 1f + SPLASH_GROWTH * progress
+                icon.scaleY = icon.scaleX
+                icon.alpha = 1f - progress
+                // Promień rozmycia musi być dodatni
+                if (progress > 0f) icon.setRenderEffect(RenderEffect.createBlurEffect(maxBlur * progress, maxBlur * progress, Shader.TileMode.DECAL))
+                splash.alpha = 1f - progress * progress
+            }
+            doOnEnd { splash.remove() }
+            start()
         }
     }
 

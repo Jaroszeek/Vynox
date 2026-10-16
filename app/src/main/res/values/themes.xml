@@ -3,5 +3,8 @@
 
     <style name="Theme.Vynox" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/vynox_background</item>
+        <!-- Ekran startowy: samo szklane „V” na tle aplikacji; przejście animuje MainActivity -->
+        <item name="android:windowSplashScreenBackground">@color/vynox_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
 </resources>
