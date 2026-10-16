@@ -15,6 +15,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -38,7 +39,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,12 +79,15 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.domain.link.LinkMatch
 import pl.vynox.app.domain.link.YouTubeLink
 import pl.vynox.app.domain.link.YouTubeLinkParser
+import pl.vynox.app.domain.model.AccountProfile
+import pl.vynox.app.domain.model.AccountState
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.ui.components.ContentActions
 import pl.vynox.app.ui.components.LocalContentActions
@@ -100,6 +107,9 @@ import pl.vynox.app.ui.glass.GlassSnackbarHost
 import pl.vynox.app.ui.glass.GlassTopBar
 import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.screens.about.AboutScreen
+import pl.vynox.app.ui.screens.account.AccountScreenRoute
+import pl.vynox.app.ui.screens.account.AccountViewModel
+import pl.vynox.app.ui.screens.account.LoginScreenRoute
 import pl.vynox.app.ui.screens.channel.ChannelScreenRoute
 import pl.vynox.app.ui.screens.downloads.DownloadSheet
 import pl.vynox.app.ui.screens.downloads.DownloadViewModel
@@ -111,7 +121,6 @@ import pl.vynox.app.ui.screens.library.LibraryViewModel
 import pl.vynox.app.ui.screens.library.LocalPlaylistScreenRoute
 import pl.vynox.app.ui.screens.library.PlaylistsScreenRoute
 import pl.vynox.app.ui.screens.library.SaveToPlaylistSheet
-import pl.vynox.app.ui.screens.placeholder.PlaceholderScreen
 import pl.vynox.app.ui.screens.playlist.PlaylistScreenRoute
 import pl.vynox.app.ui.screens.search.SearchScreenRoute
 import pl.vynox.app.ui.screens.settings.SettingsRoute
@@ -123,6 +132,7 @@ import pl.vynox.app.ui.screens.watch.WatchActions
 import pl.vynox.app.ui.screens.watch.WatchPanel
 import pl.vynox.app.ui.screens.watch.WatchViewModel
 import pl.vynox.app.ui.screens.watch.rememberPlayerState
+import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -148,6 +158,8 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     val libraryState by library.state.collectAsStateWithLifecycle()
     val saveTarget by library.saveTarget.collectAsStateWithLifecycle()
     val downloads: DownloadViewModel = hiltViewModel()
+    val account: AccountViewModel = hiltViewModel()
+    val accountState by account.state.collectAsStateWithLifecycle()
     val downloadTarget by downloads.target.collectAsStateWithLifecycle()
     val downloadStates by downloads.downloads.collectAsStateWithLifecycle()
     val watchState by watch.uiState.collectAsStateWithLifecycle()
@@ -209,6 +221,16 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     }
     // Ekran wskazany z zewnątrz, np. Pobrane z powiadomienia pobierania
     LaunchedEffect(launchRoutes) { launchRoutes.collect(navigateFromWatch) }
+    val sessionExpired = stringResource(R.string.account_expired)
+    val signInAgain = stringResource(R.string.drawer_sign_in)
+    // Wygasła sesja: treści już wróciły do anonimowych, a komunikat proponuje zalogowanie
+    LaunchedEffect(account) {
+        account.expired.collect {
+            if (snackbarHostState.showSnackbar(sessionExpired, actionLabel = signInAgain, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
+                navigateFromWatch(AccountRoute)
+            }
+        }
+    }
     val watchProgress by watch.progress.collectAsStateWithLifecycle()
     val onPasteLink = rememberPasteLinkAction(onLink = openLink, snackbarHostState = snackbarHostState)
     val entryProvider = entryProvider {
@@ -226,7 +248,8 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
         entry<PlaylistsRoute> { PlaylistsScreenRoute(screenPadding(it, miniPlayerShown), onOpen = { id -> navigator.navigate(LocalPlaylistRoute(id)) }) }
         entry<LocalPlaylistRoute> { LocalPlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown), onDeleted = navigator::goBack) }
         entry<DownloadsRoute> { DownloadsScreenRoute(screenPadding(it, miniPlayerShown)) }
-        entry<AccountRoute> { PlaceholderScreen(R.string.title_account, R.drawable.ic_account, screenPadding(it, miniPlayerShown)) }
+        entry<AccountRoute> { AccountScreenRoute(screenPadding(it, miniPlayerShown), onSignIn = { navigator.navigate(LoginRoute) }) }
+        entry<LoginRoute> { LoginScreenRoute(screenPadding(it, miniPlayerShown), onDone = navigator::goBack, onBack = navigator::goBack) }
         entry<AboutRoute> { AboutScreen(screenPadding(it, miniPlayerShown)) }
         entry<SettingsRoute> {
             SettingsRoute(
@@ -323,6 +346,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
             DownloadSheet(downloadTarget, onChoose = downloads::choose, onRemove = downloads::remove, onDismiss = downloads::close)
             GlassDrawer(open = drawerOpen, onDismiss = { drawerOpen = false }) {
                 DrawerContent(
+                    account = (accountState as? AccountState.SignedIn)?.profile,
                     onNavigate = { destination ->
                         drawerOpen = false
                         navigator.navigate(destination)
@@ -458,17 +482,28 @@ private fun rememberPasteLinkAction(onLink: (LinkMatch) -> Unit, snackbarHostSta
 }
 
 @Composable
-private fun ColumnScope.DrawerContent(onNavigate: (NavKey) -> Unit) {
+private fun ColumnScope.DrawerContent(account: AccountProfile?, onNavigate: (NavKey) -> Unit) {
     val colors = VynoxTheme.colors
     Row(
-        Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        Modifier
+            .clip(VynoxShapes.Small)
+            .then(if (account != null) Modifier.clickable { onNavigate(AccountRoute) } else Modifier)
+            .padding(horizontal = 24.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_account), contentDescription = null, Modifier.size(48.dp), tint = colors.textSecondary)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.account_signed_out), style = MaterialTheme.typography.titleMedium)
-            GlassButton(onClick = { onNavigate(AccountRoute) }, prominent = true) { Text(stringResource(R.string.drawer_sign_in)) }
+        if (account == null) {
+            Icon(painterResource(R.drawable.ic_account), contentDescription = null, Modifier.size(48.dp), tint = colors.textSecondary)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.account_signed_out), style = MaterialTheme.typography.titleMedium)
+                GlassButton(onClick = { onNavigate(AccountRoute) }, prominent = true) { Text(stringResource(R.string.drawer_sign_in)) }
+            }
+        } else {
+            AsyncImage(account.avatarUrl, contentDescription = null, Modifier.size(48.dp).clip(VynoxShapes.Pill).background(colors.surface))
+            Column {
+                Text(account.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                account.handle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1) }
+            }
         }
     }
     Spacer(Modifier.height(16.dp))

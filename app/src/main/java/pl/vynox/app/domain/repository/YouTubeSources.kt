@@ -1,6 +1,7 @@
 package pl.vynox.app.domain.repository
 
 import pl.vynox.app.domain.model.Channel
+import pl.vynox.app.domain.model.ChannelSummary
 import pl.vynox.app.domain.model.ChannelTab
 import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.domain.model.PageToken
@@ -62,3 +63,11 @@ interface HomeFeedSource {
     suspend fun feed(category: HomeCategory, page: PageToken? = null): Result<Paged<Video>>
 }
 
+/** Subskrypcje konta YouTube (tylko po zalogowaniu). */
+interface AccountFeedSource {
+    suspend fun subscribedChannels(): Result<List<ChannelSummary>>
+
+    suspend fun subscriptionFeed(page: PageToken? = null): Result<Paged<Video>>
+
+    suspend fun setSubscribed(channelId: String, subscribed: Boolean): Result<Unit>
+}

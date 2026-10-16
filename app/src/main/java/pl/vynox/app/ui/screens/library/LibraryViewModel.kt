@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pl.vynox.app.data.account.AccountRepository
+import pl.vynox.app.data.account.AccountSubscriptions
 import pl.vynox.app.data.db.FavoriteEntity
 import pl.vynox.app.data.db.FavoritesDao
 import pl.vynox.app.data.db.PlaylistDao
@@ -20,6 +22,7 @@ import pl.vynox.app.data.db.PlaylistOverview
 import pl.vynox.app.data.db.SubscriptionDao
 import pl.vynox.app.data.db.SubscriptionEntity
 import pl.vynox.app.data.db.toColumns
+import pl.vynox.app.domain.model.AccountState
 import pl.vynox.app.domain.model.ChannelSummary
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.ui.components.LibraryState
@@ -38,11 +41,15 @@ class LibraryViewModel @Inject constructor(
     private val favorites: FavoritesDao,
     private val playlists: PlaylistDao,
     private val subscriptions: SubscriptionDao,
+    private val accountSubscriptions: AccountSubscriptions,
+    private val accounts: AccountRepository,
 ) : ViewModel() {
 
-    // Stan potrzebny od razu przy pierwszym dotknięciu przycisku, więc zbierany cały czas
-    val state: StateFlow<LibraryState> = combine(favorites.ids(), subscriptions.all()) { favoriteIds, subscribed ->
-        LibraryState(favoriteIds.toSet(), subscribed.mapTo(HashSet()) { it.channelId })
+    // Stan potrzebny od razu przy pierwszym dotknięciu przycisku, więc zbierany cały czas.
+    // Po zalogowaniu „Subskrybuj” dotyczy konta YouTube, a lokalne subskrypcje wracają po wylogowaniu.
+    val state: StateFlow<LibraryState> = combine(favorites.ids(), subscriptions.all(), accountSubscriptions.channels, accounts.state) { favoriteIds, local, account, accountState ->
+        val subscribed = if (accountState is AccountState.SignedIn) account.orEmpty().map { it.id } else local.map { it.channelId }
+        LibraryState(favoriteIds.toSet(), subscribed.toHashSet())
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryState())
 
     private val saving = MutableStateFlow<Video?>(null)
@@ -61,6 +68,10 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun toggleSubscription(channel: ChannelSummary) {
+        if (accounts.state.value is AccountState.SignedIn) {
+            accountSubscriptions.toggle(channel)
+            return
+        }
         viewModelScope.launch {
             if (channel.id in state.value.subscriptions) {
                 subscriptions.delete(channel.id)

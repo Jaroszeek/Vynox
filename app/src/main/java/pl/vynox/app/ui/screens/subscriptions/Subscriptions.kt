@@ -31,24 +31,33 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.core.AppError
+import pl.vynox.app.data.account.AccountRepository
+import pl.vynox.app.data.account.AccountSubscriptions
 import pl.vynox.app.data.db.SubscriptionDao
 import pl.vynox.app.domain.model.ChannelSummary
 import pl.vynox.app.domain.model.Video
+import pl.vynox.app.domain.repository.AccountFeedSource
 import pl.vynox.app.domain.repository.SubscriptionFeedSource
+import pl.vynox.app.ui.components.LoadMoreEffect
 import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.PagedLoader
 import pl.vynox.app.ui.components.PagedState
 import pl.vynox.app.ui.components.RefreshableList
 import pl.vynox.app.ui.components.ScreenMessage
@@ -70,32 +79,70 @@ data class SubscriptionsUiState(
     val shorts: List<Video> = emptyList(),
 )
 
-/** Subskrypcje bez konta: kanały z bazy i ich najnowsze filmy (RSS), od najnowszego. */
+/**
+ * Subskrypcje: po zalogowaniu kanały i feed z konta YouTube (stronami), a bez konta kanały z bazy
+ * i ich najnowsze filmy z RSS, od najnowszego. Zmiana zalogowania przełącza źródło od razu.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SubscriptionsViewModel @Inject constructor(
     subscriptions: SubscriptionDao,
     private val source: SubscriptionFeedSource,
+    private val accountSubscriptions: AccountSubscriptions,
+    accountFeed: AccountFeedSource,
+    accounts: AccountRepository,
 ) : ViewModel() {
 
+    private val signedIn = accounts.signedIn.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val channels = subscriptions.all().map { rows -> rows.map { it.toChannel() } }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val feed = MutableStateFlow(PagedState<Video>())
     private val shorts = MutableStateFlow(emptyList<Video>())
+    private val accountLoader = PagedLoader(viewModelScope, Video::id) { page -> accountFeed.subscriptionFeed(page) }
     private var job: Job? = null
 
-    val uiState: StateFlow<SubscriptionsUiState> = combine(channels, feed, shorts) { list, videos, shortVideos ->
-        SubscriptionsUiState(list.orEmpty(), list != null, videos, shortVideos)
+    val uiState: StateFlow<SubscriptionsUiState> = signedIn.flatMapLatest { account ->
+        when (account) {
+            null -> flowOf(SubscriptionsUiState())
+            true -> combine(accountSubscriptions.channels, accountLoader.state) { list, page ->
+                // Feed konta przeplata Shorts z filmami; Shorts idą na półkę
+                SubscriptionsUiState(
+                    channels = list.orEmpty(),
+                    channelsLoaded = list != null || !page.loading,
+                    feed = page.copy(items = page.items.filterNot(Video::isShort)),
+                    shorts = page.items.filter(Video::isShort).take(SHELF_MAX),
+                )
+            }
+            false -> combine(channels, feed, shorts) { list, videos, shortVideos -> SubscriptionsUiState(list.orEmpty(), list != null, videos, shortVideos) }
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubscriptionsUiState())
 
     init {
-        // Nowa albo usunięta subskrypcja wczytuje filmy od nowa
         viewModelScope.launch {
-            channels.filterNotNull().map { list -> list.map { it.id } }.distinctUntilChanged().collect { load(refresh = false) }
+            signedIn.filterNotNull().collectLatest { account ->
+                if (account) {
+                    accountLoader.refresh()
+                } else {
+                    // Nowa albo usunięta subskrypcja wczytuje filmy od nowa
+                    channels.filterNotNull().map { list -> list.map { it.id } }.distinctUntilChanged().collect { loadLocal(refresh = false) }
+                }
+            }
         }
     }
 
-    fun refresh() = load(refresh = true)
+    fun refresh() {
+        if (signedIn.value == true) {
+            accountLoader.refresh(keepItems = true)
+            viewModelScope.launch { accountSubscriptions.refresh() }
+        } else {
+            loadLocal(refresh = true)
+        }
+    }
 
-    private fun load(refresh: Boolean) {
+    fun loadMore() {
+        if (signedIn.value == true) accountLoader.loadMore()
+    }
+
+    private fun loadLocal(refresh: Boolean) {
         val list = channels.value ?: return
         job?.cancel()
         if (list.isEmpty()) {
@@ -126,34 +173,42 @@ class SubscriptionsViewModel @Inject constructor(
 fun SubscriptionsScreenRoute(contentPadding: PaddingValues) {
     val viewModel: SubscriptionsViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SubscriptionsScreen(state, contentPadding, viewModel::refresh)
+    SubscriptionsScreen(state, contentPadding, viewModel::refresh, viewModel::loadMore)
 }
 
 /** Rząd avatarów subskrybowanych kanałów, a pod nim ich najnowsze filmy z półką Shorts. */
 @Composable
-fun SubscriptionsScreen(state: SubscriptionsUiState, contentPadding: PaddingValues, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
+fun SubscriptionsScreen(
+    state: SubscriptionsUiState,
+    contentPadding: PaddingValues,
+    onRefresh: () -> Unit,
+    onLoadMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val listState = rememberLazyListState()
-    RefreshableList(state.feed.refreshing, onRefresh, contentPadding, modifier) {
+    val feed = state.feed
+    RefreshableList(feed.refreshing, onRefresh, contentPadding, modifier) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 !state.channelsLoaded -> Unit
-                state.channels.isEmpty() -> item(key = "empty") {
+                // Feed konta może mieć filmy, nawet gdy lista kanałów się nie wczytała
+                state.channels.isEmpty() && feed.items.isEmpty() && state.shorts.isEmpty() && !feed.loading && feed.error == null -> item(key = "empty") {
                     ScreenMessage(stringResource(R.string.subscriptions_empty), icon = R.drawable.ic_subscriptions)
                 }
                 else -> {
-                    item(key = "channels") { ChannelAvatars(state.channels) }
-                    val feed = state.feed
+                    if (state.channels.isNotEmpty()) item(key = "channels") { ChannelAvatars(state.channels) }
                     if (feed.items.isEmpty() && state.shorts.isNotEmpty() && !feed.loading && feed.error == null) {
                         // Kanały dodały same Shorts
                         item(key = "shorts") { ShortsShelf(state.shorts) }
                     } else {
                         val shelves = if (state.shorts.isEmpty()) emptyMap() else mapOf(minOf(SHELF_AFTER, feed.items.size) to state.shorts)
-                        videoFeed(feed, onRetry = onRefresh, onLoadMore = {}, emptyText = R.string.subscriptions_no_videos, shelves = shelves)
+                        videoFeed(feed, onRetry = onRefresh, onLoadMore = onLoadMore, emptyText = R.string.subscriptions_no_videos, shelves = shelves)
                     }
                 }
             }
         }
     }
+    LoadMoreEffect(listState, onLoadMore)
 }
 
 @Composable
@@ -184,6 +239,6 @@ private fun ChannelAvatars(channels: List<ChannelSummary>) {
 private fun SubscriptionsScreenPreview() {
     VynoxTheme {
         val channels = listOf("Rick Astley", "Make Waves", "Cadel and Mia").mapIndexed { i, name -> ChannelSummary("UC$i", name, null, null, false) }
-        SubscriptionsScreen(SubscriptionsUiState(channels, channelsLoaded = true, feed = PagedState(loading = false)), PaddingValues(vertical = 16.dp), onRefresh = {})
+        SubscriptionsScreen(SubscriptionsUiState(channels, channelsLoaded = true, feed = PagedState(loading = false)), PaddingValues(vertical = 16.dp), onRefresh = {}, onLoadMore = {})
     }
 }

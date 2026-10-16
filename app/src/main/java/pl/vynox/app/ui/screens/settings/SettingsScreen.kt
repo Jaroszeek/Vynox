@@ -93,7 +93,7 @@ fun SettingsScreen(state: SettingsUiState, contentPadding: PaddingValues, action
         item { PlaybackSection(state.settings, actions.update, sectionModifier) }
         item { SponsorBlockSection(state.settings, actions.update, sectionModifier) }
         item { DownloadsSection(state.settings, actions.update, sectionModifier) }
-        item { AccountSection(state.settings, actions, sectionModifier) }
+        item { AccountSection(state.settings, state.accountName, actions, sectionModifier) }
         item { PrivacySection(state, actions, sectionModifier) }
         item {
             SettingsSection(R.string.settings_about, sectionModifier) {
@@ -226,9 +226,13 @@ private fun DownloadsSection(settings: AppSettings, update: ((AppSettings) -> Ap
 }
 
 @Composable
-private fun AccountSection(settings: AppSettings, actions: SettingsActions, modifier: Modifier) {
+private fun AccountSection(settings: AppSettings, accountName: String?, actions: SettingsActions, modifier: Modifier) {
     SettingsSection(R.string.settings_account, modifier) {
-        SettingsRow(stringResource(R.string.settings_sign_in), onClick = actions.openAccount, subtitle = stringResource(R.string.account_signed_out))
+        SettingsRow(
+            stringResource(if (accountName == null) R.string.settings_sign_in else R.string.title_account),
+            onClick = actions.openAccount,
+            subtitle = accountName ?: stringResource(R.string.account_signed_out),
+        )
         VynoxSwitchRow(
             title = stringResource(R.string.settings_account_playback),
             checked = settings.accountPlaybackFallback,

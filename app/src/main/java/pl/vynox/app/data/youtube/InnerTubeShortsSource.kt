@@ -17,6 +17,9 @@ import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
+import pl.vynox.app.core.at
+import pl.vynox.app.core.string
+import pl.vynox.app.data.account.AccountRepository
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
 import pl.vynox.app.domain.model.Video
@@ -29,12 +32,15 @@ internal data class ReelEntry(val id: String, val thumbnailUrl: String?)
 internal data class ReelSequence(val entries: List<ReelEntry>, val next: String?)
 
 /**
- * Shorts bez konta z InnerTube, tak jak w przeglądarce: `reel_item_watch` bez wskazanego filmu daje
+ * Shorts z InnerTube, tak jak w przeglądarce: `reel_item_watch` bez wskazanego filmu daje
  * pierwszy Short i token sekwencji, a `reel_watch_sequence` kolejne porcje. Wersję klienta WEB
  * i nagłówki bierzemy z NewPipe, żeby zapytania wyglądały jak pozostałe. Tytuł i kanał dociągamy
  * z lekkiego oEmbed YouTube, bo sekwencja ich nie podaje.
  */
-class InnerTubeShortsSource @Inject constructor(private val newPipe: NewPipeService) : ShortsSource {
+class InnerTubeShortsSource @Inject constructor(
+    private val newPipe: NewPipeService,
+    private val accounts: AccountRepository,
+) : ShortsSource {
 
     override suspend fun shorts(page: PageToken?): Result<Paged<Video>> = newPipe.call {
         var first: ReelEntry? = null
@@ -55,7 +61,9 @@ class InnerTubeShortsSource @Inject constructor(private val newPipe: NewPipeServ
         Paged(videos, sequence.next?.let(::PageToken))
     }
 
-    private fun post(endpoint: String, fields: JsonObjectBuilder.() -> Unit): JsonObject {
+    // Po zalogowaniu sekwencja pochodzi z konta (dopasowana do niego), poza tym jest anonimowa
+    private suspend fun post(endpoint: String, fields: JsonObjectBuilder.() -> Unit): JsonObject {
+        if (accounts.session() != null) return accounts.post(endpoint, fields).getOrThrow()
         val localization = NewPipe.getPreferredLocalization()
         val body = buildJsonObject {
             putJsonObject("context") {
@@ -121,7 +129,3 @@ private fun JsonElement?.reelEntry(): ReelEntry? {
     val thumbnail = (endpoint.at("thumbnail", "thumbnails") as? JsonArray)?.firstOrNull()
     return ReelEntry(id, thumbnail.at("url").string())
 }
-
-private fun JsonElement?.at(vararg keys: String): JsonElement? = keys.fold(this) { element, key -> (element as? JsonObject)?.get(key) }
-
-private fun JsonElement?.string(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content

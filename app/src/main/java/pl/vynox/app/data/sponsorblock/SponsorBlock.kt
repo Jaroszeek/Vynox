@@ -12,6 +12,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import pl.vynox.app.core.string
 import pl.vynox.app.domain.model.SponsorCategory
 import pl.vynox.app.domain.model.SponsorSegment
 import java.io.IOException
@@ -80,7 +81,5 @@ internal fun parseSegments(json: String, videoId: String): List<SponsorSegment> 
         )
     }.sortedBy { it.startMs }
 }
-
-private fun JsonElement?.string(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 private fun JsonElement?.seconds(): Double? = (this as? JsonPrimitive)?.doubleOrNull

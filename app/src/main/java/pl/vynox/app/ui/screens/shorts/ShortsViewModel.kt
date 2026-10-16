@@ -12,11 +12,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.vynox.app.core.AppError
+import pl.vynox.app.data.account.AccountRepository
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.data.youtube.shortThumbnail
 import pl.vynox.app.domain.model.Video
@@ -51,6 +53,7 @@ class ShortsViewModel @AssistedInject constructor(
     private val videos: VideoRepository,
     private val mediaItems: StreamMediaItems,
     private val shorts: ShortsPlayer,
+    accounts: AccountRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -77,6 +80,8 @@ class ShortsViewModel @AssistedInject constructor(
         // Short z karty czeka na ekstrakcję, więc zaczyna ją od razu, równolegle z sekwencją
         startId?.let { viewModelScope.launch { videos.details(it) } }
         loader.refresh()
+        // Po zalogowaniu albo wylogowaniu sekwencja pochodzi z innego źródła
+        viewModelScope.launch { accounts.signedIn.drop(1).collect { loader.refresh() } }
         // Strona bywa wybrana, zanim przyjdzie lista, więc po każdej porcji przygotowanie się powtarza
         viewModelScope.launch { loader.state.map { it.items.size }.distinctUntilChanged().collect { resolveAround() } }
     }

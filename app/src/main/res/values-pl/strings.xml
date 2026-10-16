@@ -36,7 +36,6 @@
     <string name="title_settings">Ustawienia</string>
     <string name="title_about">O aplikacji</string>
     <string name="title_account">Konto Google</string>
-    <string name="placeholder_message">Ten ekran jest w budowie.</string>
     <string name="search_hint">Szukaj lub wklej link</string>
     <string name="no_youtube_link">Brak linku YouTube w schowku</string>
     <string name="account_signed_out">Nie zalogowano</string>
@@ -255,4 +254,14 @@
         <item quantity="many">Pobrano %1$d filmów</item>
         <item quantity="other">Pobrano %1$d filmu</item>
     </plurals>
+
+    <string name="title_sign_in">Logowanie</string>
+    <string name="account_intro">Zaloguj się, a Główna, Subskrypcje i Shorts pokażą treści z Twojego konta YouTube.</string>
+    <string name="account_warning_title">Nieoficjalna metoda</string>
+    <string name="account_warning">Vynox loguje się tak jak przeglądarka, a nie przez oficjalne API YouTube. Ta metoda może w każdej chwili przestać działać, a YouTube może ograniczyć konto używane w nieoficjalnych aplikacjach. Hasło wpisujesz tylko na stronie Google, Vynox go nie widzi.</string>
+    <string name="account_signing_in">Logowanie…</string>
+    <string name="account_sign_in_failed">Nie udało się zalogować. %1$s</string>
+    <string name="account_sign_out">Wyloguj</string>
+    <string name="account_sign_out_info">Wylogowanie usuwa z urządzenia sesję i wszystkie dane logowania.</string>
+    <string name="account_expired">Sesja YouTube wygasła</string>
 </resources>

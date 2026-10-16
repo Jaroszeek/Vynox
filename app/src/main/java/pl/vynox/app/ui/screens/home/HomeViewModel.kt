@@ -7,10 +7,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.vynox.app.core.AppError
+import pl.vynox.app.data.account.AccountRepository
 import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.repository.HomeFeedSource
@@ -40,6 +42,7 @@ internal fun shelfPositions(cards: Int): List<Int> =
 class HomeViewModel @Inject constructor(
     private val source: HomeFeedSource,
     shorts: ShortsSource,
+    accounts: AccountRepository,
 ) : ViewModel() {
 
     private val selected = MutableStateFlow(HomeCategory.FOR_YOU)
@@ -64,6 +67,13 @@ class HomeViewModel @Inject constructor(
     init {
         loader.refresh()
         shortsLoader.refresh()
+        // Po zalogowaniu albo wylogowaniu „Dla Ciebie” i Shorts pochodzą z innego źródła
+        viewModelScope.launch {
+            accounts.signedIn.drop(1).collect {
+                loader.refresh()
+                shortsLoader.refresh()
+            }
+        }
         // Kolejne porcje Shorts dopiero wtedy, gdy przewinięta lista potrzebuje następnej półki
         viewModelScope.launch {
             combine(loader.state, shortsLoader.state) { feed, shortsFeed ->

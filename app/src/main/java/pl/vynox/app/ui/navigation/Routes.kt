@@ -55,6 +55,10 @@ data object AboutRoute : NavKey
 @Serializable
 data object AccountRoute : NavKey
 
+/** Strona logowania Google w WebView. */
+@Serializable
+data object LoginRoute : NavKey
+
 /** Zakładki dolnej wyspy; każda ma własny stos ekranów. */
 enum class Tab(val root: NavKey, val barItem: GlassBarItem) {
     SUBSCRIPTIONS(SubscriptionsRoute, GlassBarItem(R.string.nav_subscriptions, R.drawable.ic_subscriptions, R.drawable.ic_subscriptions_filled)),
@@ -76,6 +80,7 @@ internal fun NavKey.titleRes(): Int? = when (this) {
     SettingsRoute -> R.string.title_settings
     AboutRoute -> R.string.title_about
     AccountRoute -> R.string.title_account
+    LoginRoute -> R.string.title_sign_in
     else -> null
 }
 
@@ -83,4 +88,4 @@ internal fun NavKey.titleRes(): Int? = when (this) {
 internal fun NavKey.isShorts(): Boolean = this == ShortsRoute || this is ShortsPlayerRoute
 
 /** Ekrany narzędziowe zajmują cały ekran bez dolnej wyspy. */
-internal fun NavKey.showsBottomBar(): Boolean = this != SettingsRoute && this != AboutRoute && this != AccountRoute
+internal fun NavKey.showsBottomBar(): Boolean = this != SettingsRoute && this != AboutRoute && this != AccountRoute && this != LoginRoute
