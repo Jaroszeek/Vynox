@@ -11,8 +11,12 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Klucze do podpisywania nigdy nie trafiają do repozytorium
+# Klucze do podpisywania i ich hasła nigdy nie trafiają do repozytorium
 *.jks
 *.keystore
+keystore.properties
+
+# Logi awarii JVM (np. brak pamięci przy buildzie)
+hs_err_pid*.log
 
 .DS_Store

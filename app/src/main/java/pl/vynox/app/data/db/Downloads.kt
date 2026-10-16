@@ -18,7 +18,7 @@ enum class DownloadState { QUEUED, RUNNING, PAUSED, COMPLETED, FAILED }
 data class DownloadEntity(
     @Embedded val video: VideoColumns,
     val state: DownloadState,
-    /** Jakość według etykiety YouTube (np. 1080); null przy „tylko audio”. */
+    /** Jakość jak w menu odtwarzacza (np. 1080); null przy „tylko audio”. */
     val height: Int?,
     @ColumnInfo(name = "video_itag") val videoItag: Int?,
     @ColumnInfo(name = "audio_itag") val audioItag: Int,

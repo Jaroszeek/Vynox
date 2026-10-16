@@ -1,10 +1,23 @@
 # Vynox
 
-Klient YouTube na Androida bez reklam: odtwarzanie z linku, wyszukiwarka, ekran główny z propozycjami, Shorts, subskrypcje, pobieranie, okno PiP i odtwarzanie w tle. Interfejs w stylu „liquid glass”.
+Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 
-> Projekt w budowie. Postęp etapów jest w [CLAUDE.md](CLAUDE.md) (sekcja „Postęp”), a decyzje techniczne w [docs/TECH_PLAN.md](docs/TECH_PLAN.md).
+- odtwarzanie z linku (także ze schowka), wyszukiwarka z podpowiedziami i filtrami
+- ekran główny z propozycjami, Shorts w pionowym przewijaniu, subskrypcje
+- odtwarzacz z wyborem jakości (do 4K), prędkością, napisami, ścieżkami audio, trybem „tylko audio”, gestami, mini-playerem, PiP i odtwarzaniem w tle
+- historia, ulubione, własne playlisty i kolejka (w pamięci telefonu)
+- SponsorBlock: pomijanie sponsorów, intro, przypomnień o subskrypcji itd.
+- pobieranie filmów i dźwięku do oglądania bez internetu
+- opcjonalne konto Google: propozycje, subskrypcje i Shorts z Twojego konta YouTube
+- motywy (także „prawdziwa czerń” i własny kolor akcentu), język polski i angielski
 
 Vynox nie jest powiązany z YouTube ani Google. Blokowanie reklam narusza regulamin YouTube, dlatego aplikacja jest rozpowszechniana wyłącznie poza Google Play.
+
+## Prywatność
+
+- Bez analityki, telemetrii i usług Google Play.
+- Dane trafiają tylko do YouTube i Google (treści, opcjonalne logowanie) oraz do SponsorBlock (`sponsor.ajay.app`, tylko skrót identyfikatora filmu, a nie sam identyfikator; wyłączony SponsorBlock nie wysyła nic).
+- Logowanie jest nieoficjalne: odbywa się na stronie Google w aplikacji, hasło nie przechodzi przez kod Vynox, a sesja jest szyfrowana kluczem z Android Keystore. YouTube może taką metodę w każdej chwili zablokować albo ograniczyć konto.
 
 ## Wymagania
 
@@ -17,10 +30,52 @@ Vynox nie jest powiązany z YouTube ani Google. Blokowanie reklam narusza regula
 # tylko jeśli Gradle nie znajduje Javy
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
-.\gradlew.bat assembleDebug       # APK: app\build\outputs\apk\debug\
-.\gradlew.bat installDebug        # instalacja na podłączonym urządzeniu
-.\gradlew.bat testDebugUnitTest   # testy jednostkowe
+.\gradlew.bat assembleDebug               # APK: app\build\outputs\apk\debug\
+.\gradlew.bat installDebug                # instalacja na podłączonym urządzeniu
+.\gradlew.bat testDebugUnitTest           # testy jednostkowe
+.\gradlew.bat connectedDebugAndroidTest   # testy na urządzeniu (migracje bazy)
+.\gradlew.bat lintDebug                   # lint
 ```
+
+## Wydanie (release)
+
+Wydanie jest zmniejszane i optymalizowane przez R8 (reguły dla NewPipe Extractor są w `app/src/main/keepRules/rules.keep`).
+
+### 1. Klucz do podpisywania (raz)
+
+Klucz trzymaj poza repozytorium i zrób jego kopię zapasową: bez niego nie wydasz aktualizacji, którą da się zainstalować na poprzedniej wersji.
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\keys"
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v `
+    -keystore "$env:USERPROFILE\keys\vynox-release.jks" `
+    -alias vynox -keyalg RSA -keysize 4096 -validity 10000
+```
+
+`keytool` zapyta o hasło i dane właściciela; hasła wpisujesz tylko tam.
+
+### 2. `keystore.properties`
+
+W głównym katalogu projektu utwórz plik `keystore.properties` (jest w `.gitignore`, nie trafi do repozytorium):
+
+```properties
+storeFile=C:/Users/<użytkownik>/keys/vynox-release.jks
+storePassword=<hasło magazynu>
+keyAlias=vynox
+keyPassword=<hasło klucza>
+```
+
+### 3. Build
+
+```powershell
+.\gradlew.bat assembleRelease   # APK: app\build\outputs\apk\release\app-release.apk
+```
+
+Bez `keystore.properties` powstaje niepodpisany `app-release-unsigned.apk`.
+
+## Dokumentacja
+
+Decyzje techniczne i ich uzasadnienia: [docs/TECH_PLAN.md](docs/TECH_PLAN.md). Historia etapów: [CLAUDE.md](CLAUDE.md) (sekcja „Postęp”).
 
 ## Licencja
 

@@ -53,8 +53,21 @@ internal fun isHdrCodec(codecs: String?): Boolean {
     return transfer == "16" || transfer == "18"
 }
 
+private val StandardHeights = listOf(144, 240, 360, 480, 720, 1080, 1440, 2160, 4320)
+
+/**
+ * Jakość tak, jak opisuje ją YouTube: najwyższy standard, który obraz osiąga krótszym bokiem albo
+ * (przy szerokich kadrach) dłuższym, z 5% zapasu na kodowanie, np. 3008×1280 to 1440p, a 1920×816 to 1080p.
+ */
+internal fun qualityHeight(width: Int, height: Int): Int {
+    if (width <= 0 || height <= 0) return maxOf(width, height)
+    val short = minOf(width, height)
+    val long = maxOf(width, height)
+    return StandardHeights.lastOrNull { short >= it * 0.95 || long >= it * 16 / 9 * 0.95 } ?: short
+}
+
 internal fun Format.toQuality() = QualityOption(
-    height = if (width > 0 && height > 0) minOf(width, height) else height,
+    height = qualityHeight(width, height),
     fps = frameRate.roundToInt().takeIf { it > 30 } ?: 0,
     hdr = isHdrCodec(codecs),
 )

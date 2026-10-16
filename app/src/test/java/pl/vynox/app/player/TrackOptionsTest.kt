@@ -56,4 +56,19 @@ class TrackOptionsTest {
         assertFalse(isHdrCodec("avc1.640028"))
         assertFalse(isHdrCodec(null))
     }
+
+    @Test
+    fun `quality labels follow the YouTube ladder for any aspect ratio`() {
+        assertEquals(1080, qualityHeight(1920, 1080))
+        // Pionowe (Shorts), 4:3, kino i nietypowe kadry
+        assertEquals(1080, qualityHeight(1080, 1920))
+        assertEquals(1080, qualityHeight(1440, 1080))
+        assertEquals(1080, qualityHeight(1920, 816))
+        assertEquals(1440, qualityHeight(3008, 1280))
+        assertEquals(480, qualityHeight(854, 480))
+        assertEquals(480, qualityHeight(640, 480))
+        // Kodowanie bywa o kilka pikseli mniejsze niż standard
+        assertEquals(1080, qualityHeight(1916, 1076))
+        assertEquals(144, qualityHeight(256, 144))
+    }
 }

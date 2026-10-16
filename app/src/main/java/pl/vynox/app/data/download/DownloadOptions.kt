@@ -7,10 +7,11 @@ import pl.vynox.app.domain.model.AudioTrackKind
 import pl.vynox.app.domain.model.StreamSet
 import pl.vynox.app.domain.model.VideoTrack
 import pl.vynox.app.player.isHdrCodec
+import pl.vynox.app.player.qualityHeight
 
 private val ContentLength = Regex("""[?&]clen=(\d+)""")
 
-/** Wariant pobierania: jakość obrazu (etykieta z YouTube; [height] null: tylko audio), wybrane ścieżki i szacowany rozmiar. */
+/** Wariant pobierania: jakość obrazu ([height] null: tylko audio), wybrane ścieżki i szacowany rozmiar. */
 data class DownloadOption(
     val height: Int?,
     val video: VideoTrack?,
@@ -73,6 +74,5 @@ fun deviceDecodes(track: VideoTrack): Boolean {
     return Decoders.findDecoderForFormat(format) != null
 }
 
-// Etykieta z YouTube („1080p60” → 1080), bo przy nietypowych proporcjach krótszy bok daje obce wartości (np. 1280p)
-private fun qualityHeight(track: VideoTrack): Int =
-    track.quality.takeWhile(Char::isDigit).toIntOrNull() ?: if (track.width > 0 && track.height > 0) minOf(track.width, track.height) else track.height
+// Ta sama reguła co w menu jakości odtwarzacza, więc etykiety się zgadzają
+private fun qualityHeight(track: VideoTrack): Int = qualityHeight(track.width, track.height)

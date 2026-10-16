@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -66,14 +67,15 @@ fun VideoCard(video: Video, modifier: Modifier = Modifier) {
     GlassCard(modifier.fillMaxWidth(), onClick = { actions.openVideo(video) }) {
         Thumbnail(video, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
         Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Avatar otwiera kanał: dla TalkBack to osobny przycisk z nazwą kanału (pole dotyku Compose rozszerza do 48 dp)
             AsyncImage(
                 video.channelAvatarUrl,
-                contentDescription = null,
+                contentDescription = video.channelName,
                 Modifier
                     .size(36.dp)
                     .clip(VynoxShapes.Pill)
                     .background(VynoxTheme.colors.surface)
-                    .clickable(enabled = video.channelId != null) { video.channelId?.let(actions.openChannel) },
+                    .clickable(enabled = video.channelId != null, role = Role.Button) { video.channelId?.let(actions.openChannel) },
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(video.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
