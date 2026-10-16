@@ -1,13 +1,21 @@
 package pl.vynox.app.player
 
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import pl.vynox.app.R
+import pl.vynox.app.data.db.DownloadEntity
+import pl.vynox.app.data.download.DownloadFiles
 import pl.vynox.app.domain.model.SubtitleTrack
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
@@ -27,6 +35,7 @@ private val SubtitleMimeTypes = setOf(MimeTypes.APPLICATION_TTML, MimeTypes.TEXT
 class StreamMediaItems @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val urls: StreamUrls,
+    private val files: DownloadFiles,
 ) {
     fun build(details: VideoDetails): MediaItem? {
         val video = details.video
@@ -47,6 +56,24 @@ class StreamMediaItems @Inject constructor(
         return builder.build()
     }
 
+    /**
+     * Pobrany film z plików: obraz z dźwiękiem łączy [OfflineMediaSourceFactory]. Miniatura jedzie
+     * w samych metadanych, żeby powiadomienie miało ją bez sieci.
+     */
+    suspend fun offline(download: DownloadEntity): MediaItem = withContext(Dispatchers.IO) {
+        val id = download.video.videoId
+        val thumbnail = files.thumbnail(id)
+        val metadata = download.video.toVideo().toMetadata().buildUpon()
+            .apply { if (thumbnail.exists()) setArtworkData(thumbnail.readBytes(), MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
+            .build()
+        MediaItem.Builder()
+            .setMediaId(id)
+            .setMediaMetadata(metadata)
+            .setUri(Uri.fromFile(if (download.audioOnly) files.audio(id) else files.video(id)))
+            .setTag(if (download.audioOnly) null else OfflineAudio(Uri.fromFile(files.audio(id))))
+            .build()
+    }
+
     private fun SubtitleTrack.toConfiguration() = MediaItem.SubtitleConfiguration.Builder(url.toUri())
         .setMimeType(mimeType)
         .setLanguage(languageTag)
@@ -64,3 +91,15 @@ internal fun Video.toMetadata(): MediaMetadata = MediaMetadata.Builder()
     .setDurationMs(durationSeconds?.times(1000))
     .setExtras(Bundle().apply { putString(METADATA_CHANNEL_ID, channelId) })
     .build()
+
+/** Plik z dźwiękiem pobranego filmu, odtwarzany razem z obrazem z adresu elementu. */
+internal data class OfflineAudio(val uri: Uri)
+
+/** Pobrane filmy mają obraz i dźwięk w osobnych plikach, więc odtwarzacz łączy oba źródła w jedno. */
+@UnstableApi
+internal class OfflineMediaSourceFactory(private val delegate: MediaSource.Factory) : MediaSource.Factory by delegate {
+    override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        val audio = mediaItem.localConfiguration?.tag as? OfflineAudio ?: return delegate.createMediaSource(mediaItem)
+        return MergingMediaSource(delegate.createMediaSource(mediaItem), delegate.createMediaSource(MediaItem.fromUri(audio.uri)))
+    }
+}

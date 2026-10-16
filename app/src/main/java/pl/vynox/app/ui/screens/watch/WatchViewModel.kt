@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.vynox.app.core.AppError
 import pl.vynox.app.data.db.WatchHistoryDao
+import pl.vynox.app.data.download.DownloadQueue
 import pl.vynox.app.data.settings.SettingsRepository
 import pl.vynox.app.data.sponsorblock.SponsorBlock
 import pl.vynox.app.data.youtube.VideoRepository
@@ -78,6 +79,7 @@ data class SponsorUiState(
 @HiltViewModel
 class WatchViewModel @Inject constructor(
     private val videos: VideoRepository,
+    private val downloads: DownloadQueue,
     private val playlists: PlaylistSource,
     private val playbackQueue: PlaybackQueue,
     private val sponsorSkips: SponsorSkips,
@@ -220,7 +222,9 @@ class WatchViewModel @Inject constructor(
     private fun loadDetails(videoId: String) {
         detailsJob?.cancel()
         detailsJob = viewModelScope.launch {
-            val content = videos.details(videoId).fold(
+            // Bez sieci pobrany film i tak gra z plików, więc ekran pokazuje to, co o nim zapisaliśmy
+            val details = videos.details(videoId).recoverCatching { downloads.offlineDetails(videoId) ?: throw it }
+            val content = details.fold(
                 onSuccess = {
                     playbackQueue.update(it.video)
                     WatchContent.Ready(it)

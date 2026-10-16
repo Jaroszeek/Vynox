@@ -14,6 +14,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import pl.vynox.app.data.db.DownloadDao
 import pl.vynox.app.data.db.FavoritesDao
 import pl.vynox.app.data.db.PlaylistDao
 import pl.vynox.app.data.db.QueueDao
@@ -60,4 +61,7 @@ object StorageModule {
 
     @Provides
     fun provideSubscriptionDao(database: VynoxDatabase): SubscriptionDao = database.subscriptionDao()
+
+    @Provides
+    fun provideDownloadDao(database: VynoxDatabase): DownloadDao = database.downloadDao()
 }

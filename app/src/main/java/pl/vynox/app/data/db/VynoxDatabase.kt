@@ -14,9 +14,10 @@ import androidx.room3.RoomDatabase
         PlaylistEntity::class,
         PlaylistItemEntity::class,
         SubscriptionEntity::class,
+        DownloadEntity::class,
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class VynoxDatabase : RoomDatabase() {
     abstract fun searchHistoryDao(): SearchHistoryDao
@@ -30,4 +31,6 @@ abstract class VynoxDatabase : RoomDatabase() {
     abstract fun playlistDao(): PlaylistDao
 
     abstract fun subscriptionDao(): SubscriptionDao
+
+    abstract fun downloadDao(): DownloadDao
 }

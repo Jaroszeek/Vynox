@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import pl.vynox.app.R
 import pl.vynox.app.core.AppError
+import pl.vynox.app.data.db.DownloadState
 import pl.vynox.app.domain.link.YouTubeLink
 import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.domain.model.StreamSet
@@ -60,6 +61,7 @@ import pl.vynox.app.domain.model.VideoDetails
 import pl.vynox.app.player.placeholderVideo
 import pl.vynox.app.ui.components.ContentActions
 import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.LocalDownloads
 import pl.vynox.app.ui.components.LocalLibraryState
 import pl.vynox.app.ui.components.SubscribeButton
 import pl.vynox.app.ui.components.VideoRow
@@ -111,7 +113,10 @@ private fun InfoDetails(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(details.video.title, style = MaterialTheme.typography.titleLarge)
-                    Text(metaLine(details.video), style = MaterialTheme.typography.bodyMedium, color = VynoxTheme.colors.textSecondary)
+                    // Pobrany film bez sieci nie ma wyświetleń ani daty
+                    metaLine(details.video).takeIf { it.isNotEmpty() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = VynoxTheme.colors.textSecondary)
+                    }
                 }
                 ActionButtons(details.video, audioOnly, onToggleAudioOnly, onOpenQueue)
                 ChannelRow(details.video, details.channelSubscriberCount)
@@ -140,6 +145,7 @@ private fun ActionButtons(video: Video, audioOnly: Boolean, onToggleAudioOnly: (
             Icon(painterResource(R.drawable.ic_playlist_add), contentDescription = null)
             Text(stringResource(R.string.action_save))
         }
+        DownloadButton(video)
         GlassButton(onClick = onToggleAudioOnly, prominent = audioOnly) {
             Icon(painterResource(if (audioOnly) R.drawable.ic_audio_only_filled else R.drawable.ic_audio_only), contentDescription = null)
             Text(stringResource(R.string.player_audio_only))
@@ -152,6 +158,23 @@ private fun ActionButtons(video: Video, audioOnly: Boolean, onToggleAudioOnly: (
             Icon(painterResource(R.drawable.ic_link), contentDescription = null)
             Text(stringResource(R.string.action_copy_link))
         }
+    }
+}
+
+/** „Pobierz”, w trakcie z postępem, a po pobraniu wyróżnione „Pobrano”; zawsze otwiera arkusz pobierania. */
+@Composable
+private fun DownloadButton(video: Video) {
+    val actions = LocalContentActions.current
+    val download = LocalDownloads.current[video.id]
+    val label = when (download?.state) {
+        DownloadState.COMPLETED -> stringResource(R.string.download_state_completed)
+        DownloadState.QUEUED, DownloadState.RUNNING -> stringResource(R.string.percent_value, (download.progress * 100).toInt())
+        DownloadState.PAUSED -> stringResource(R.string.download_state_paused)
+        DownloadState.FAILED, null -> stringResource(R.string.action_download)
+    }
+    GlassButton(onClick = { actions.download(video) }, prominent = download?.state == DownloadState.COMPLETED) {
+        Icon(painterResource(if (download?.state == DownloadState.COMPLETED) R.drawable.ic_check else R.drawable.ic_download), contentDescription = null)
+        Text(label)
     }
 }
 

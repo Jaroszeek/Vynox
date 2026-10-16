@@ -50,9 +50,9 @@ import pl.vynox.app.domain.model.SearchFilter
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.ui.components.ErrorMessage
 import pl.vynox.app.ui.components.LoadMoreEffect
-import pl.vynox.app.ui.components.TopBarContent
 import pl.vynox.app.ui.components.LoadMoreFooter
 import pl.vynox.app.ui.components.ScreenMessage
+import pl.vynox.app.ui.components.TopBarContent
 import pl.vynox.app.ui.components.VideoCardSkeleton
 import pl.vynox.app.ui.components.YouTubeItemCard
 import pl.vynox.app.ui.glass.GlassChip

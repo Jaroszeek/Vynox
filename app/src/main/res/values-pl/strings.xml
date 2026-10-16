@@ -225,4 +225,34 @@
 
     <string name="sb_skip">Pomiń: %1$s</string>
     <string name="sb_skipped">Pominięto: %1$s</string>
+
+    <string name="action_download">Pobierz</string>
+    <string name="download_channel">Pobieranie</string>
+    <string name="download_preparing">Przygotowanie pobierania…</string>
+    <string name="download_progress">%1$d%% · %2$s z %3$s</string>
+    <string name="download_pause">Wstrzymaj</string>
+    <string name="download_resume">Wznów</string>
+    <string name="download_default">Domyślna</string>
+    <string name="download_started">Rozpoczęto pobieranie</string>
+    <string name="download_unavailable">Tego filmu nie da się pobrać</string>
+    <string name="download_state_queued">W kolejce</string>
+    <string name="download_state_paused">Wstrzymane</string>
+    <string name="download_state_failed">Nie udało się pobrać</string>
+    <string name="download_state_completed">Pobrano</string>
+    <string name="download_remove">Usuń pobrany film</string>
+    <string name="downloads_empty">Tu pojawią się pobrane filmy. Obejrzysz je bez internetu.</string>
+    <string name="downloads_used">Zajęte miejsce: %1$s</string>
+    <string name="removed_from_downloads">Usunięto z pobranych</string>
+    <plurals name="download_waiting">
+        <item quantity="one">jeszcze %1$d w kolejce</item>
+        <item quantity="few">jeszcze %1$d w kolejce</item>
+        <item quantity="many">jeszcze %1$d w kolejce</item>
+        <item quantity="other">jeszcze %1$d w kolejce</item>
+    </plurals>
+    <plurals name="download_finished">
+        <item quantity="one">Pobrano %1$d film</item>
+        <item quantity="few">Pobrano %1$d filmy</item>
+        <item quantity="many">Pobrano %1$d filmów</item>
+        <item quantity="other">Pobrano %1$d filmu</item>
+    </plurals>
 </resources>

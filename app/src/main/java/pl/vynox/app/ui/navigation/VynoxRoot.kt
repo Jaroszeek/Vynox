@@ -75,6 +75,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.domain.link.LinkMatch
@@ -83,6 +84,7 @@ import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.ui.components.ContentActions
 import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.LocalDownloads
 import pl.vynox.app.ui.components.LocalLibraryState
 import pl.vynox.app.ui.components.LocalTopBarSlot
 import pl.vynox.app.ui.components.LocalWatchProgress
@@ -99,6 +101,9 @@ import pl.vynox.app.ui.glass.GlassTopBar
 import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.screens.about.AboutScreen
 import pl.vynox.app.ui.screens.channel.ChannelScreenRoute
+import pl.vynox.app.ui.screens.downloads.DownloadSheet
+import pl.vynox.app.ui.screens.downloads.DownloadViewModel
+import pl.vynox.app.ui.screens.downloads.DownloadsScreenRoute
 import pl.vynox.app.ui.screens.home.HomeRoute
 import pl.vynox.app.ui.screens.library.FavoritesScreenRoute
 import pl.vynox.app.ui.screens.library.HistoryScreenRoute
@@ -136,12 +141,15 @@ private val TabRootMetadata = mapOf(TAB_ROOT to true)
 
 /** Korzeń interfejsu: paski, menu boczne, ekrany w Navigation 3 i ekran filmu nad nimi. */
 @Composable
-fun VynoxRoot(settings: AppSettings) {
+fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     val navigator = rememberNavigator()
     val watch: WatchViewModel = hiltViewModel()
     val library: LibraryViewModel = hiltViewModel()
     val libraryState by library.state.collectAsStateWithLifecycle()
     val saveTarget by library.saveTarget.collectAsStateWithLifecycle()
+    val downloads: DownloadViewModel = hiltViewModel()
+    val downloadTarget by downloads.target.collectAsStateWithLifecycle()
+    val downloadStates by downloads.downloads.collectAsStateWithLifecycle()
     val watchState by watch.uiState.collectAsStateWithLifecycle()
     val player by watch.player.collectAsStateWithLifecycle()
     val queue by watch.queue.collectAsStateWithLifecycle()
@@ -196,8 +204,11 @@ fun VynoxRoot(settings: AppSettings) {
             toggleFavorite = library::toggleFavorite,
             toggleSubscription = library::toggleSubscription,
             saveToPlaylist = library::openSave,
+            download = downloads::open,
         )
     }
+    // Ekran wskazany z zewnątrz, np. Pobrane z powiadomienia pobierania
+    LaunchedEffect(launchRoutes) { launchRoutes.collect(navigateFromWatch) }
     val watchProgress by watch.progress.collectAsStateWithLifecycle()
     val onPasteLink = rememberPasteLinkAction(onLink = openLink, snackbarHostState = snackbarHostState)
     val entryProvider = entryProvider {
@@ -214,7 +225,7 @@ fun VynoxRoot(settings: AppSettings) {
         entry<FavoritesRoute> { FavoritesScreenRoute(screenPadding(it, miniPlayerShown)) }
         entry<PlaylistsRoute> { PlaylistsScreenRoute(screenPadding(it, miniPlayerShown), onOpen = { id -> navigator.navigate(LocalPlaylistRoute(id)) }) }
         entry<LocalPlaylistRoute> { LocalPlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown), onDeleted = navigator::goBack) }
-        entry<DownloadsRoute> { PlaceholderScreen(R.string.title_downloads, R.drawable.ic_download, screenPadding(it, miniPlayerShown)) }
+        entry<DownloadsRoute> { DownloadsScreenRoute(screenPadding(it, miniPlayerShown)) }
         entry<AccountRoute> { PlaceholderScreen(R.string.title_account, R.drawable.ic_account, screenPadding(it, miniPlayerShown)) }
         entry<AboutRoute> { AboutScreen(screenPadding(it, miniPlayerShown)) }
         entry<SettingsRoute> {
@@ -232,6 +243,7 @@ fun VynoxRoot(settings: AppSettings) {
         LocalContentActions provides contentActions,
         LocalWatchProgress provides watchProgress,
         LocalLibraryState provides libraryState,
+        LocalDownloads provides downloadStates,
     ) {
         GlassScaffold(
             modifier = Modifier.nestedScroll(hideOnScroll.connection),
@@ -308,6 +320,7 @@ fun VynoxRoot(settings: AppSettings) {
                 predictivePopTransitionSpec = { if (isTabSwitch()) TabSwitch else Pop },
             )
             SaveToPlaylistSheet(saveTarget, onToggle = library::toggleInPlaylist, onCreate = library::createPlaylist, onDismiss = library::closeSave)
+            DownloadSheet(downloadTarget, onChoose = downloads::choose, onRemove = downloads::remove, onDismiss = downloads::close)
             GlassDrawer(open = drawerOpen, onDismiss = { drawerOpen = false }) {
                 DrawerContent(
                     onNavigate = { destination ->

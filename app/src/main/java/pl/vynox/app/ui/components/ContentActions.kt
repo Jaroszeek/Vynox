@@ -3,6 +3,7 @@ package pl.vynox.app.ui.components
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import pl.vynox.app.data.db.DownloadEntity
 import pl.vynox.app.domain.model.ChannelSummary
 import pl.vynox.app.domain.model.Video
 
@@ -23,9 +24,14 @@ class ContentActions(
     val toggleSubscription: (ChannelSummary) -> Unit,
     /** Arkusz „Zapisz do playlisty” dla filmu. */
     val saveToPlaylist: (Video) -> Unit,
+    /** Arkusz „Pobierz” z wyborem jakości. */
+    val download: (Video) -> Unit,
 )
 
-val LocalContentActions = staticCompositionLocalOf { ContentActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}) }
+val LocalContentActions = staticCompositionLocalOf { ContentActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}) }
+
+/** Pobrania według filmu (stan przycisku „Pobierz” na ekranie filmu). */
+val LocalDownloads = compositionLocalOf { emptyMap<String, DownloadEntity>() }
 
 /** Ułamek obejrzanej części filmów (identyfikator → 0..1) dla paska postępu na kartach. */
 val LocalWatchProgress = compositionLocalOf { emptyMap<String, Float>() }

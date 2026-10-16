@@ -30,9 +30,9 @@ import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.AppTheme
 import pl.vynox.app.domain.model.SegmentAction
 import pl.vynox.app.domain.model.SponsorCategory
-import pl.vynox.app.ui.components.labelRes
 import pl.vynox.app.domain.model.VideoQuality
 import pl.vynox.app.ui.components.PlaybackSpeeds
+import pl.vynox.app.ui.components.labelRes
 import pl.vynox.app.ui.components.languageName
 import pl.vynox.app.ui.components.speedLabel
 import pl.vynox.app.ui.glass.ColorPicker

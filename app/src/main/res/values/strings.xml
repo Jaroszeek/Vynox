@@ -107,6 +107,7 @@
     <string name="language_polish" translatable="false">Polski</string>
     <string name="language_english" translatable="false">English</string>
     <string name="quality_value" translatable="false">%1$dp</string>
+    <string name="percent_value" translatable="false">%1$d%%</string>
     <string name="speed_value" translatable="false">%1$sx</string>
     <string name="settings_sponsorblock" translatable="false">SponsorBlock</string>
 
@@ -228,4 +229,30 @@
 
     <string name="sb_skip">Skip %1$s</string>
     <string name="sb_skipped">Skipped: %1$s</string>
+
+    <string name="action_download">Download</string>
+    <string name="download_channel">Downloads</string>
+    <string name="download_preparing">Preparing download…</string>
+    <string name="download_progress">%1$d%% · %2$s of %3$s</string>
+    <string name="download_pause">Pause</string>
+    <string name="download_resume">Resume</string>
+    <string name="download_default">Default</string>
+    <string name="download_started">Download started</string>
+    <string name="download_unavailable">This video can\'t be downloaded</string>
+    <string name="download_state_queued">Waiting</string>
+    <string name="download_state_paused">Paused</string>
+    <string name="download_state_failed">Download failed</string>
+    <string name="download_state_completed">Downloaded</string>
+    <string name="download_remove">Remove download</string>
+    <string name="downloads_empty">Downloaded videos will show up here. You can watch them without internet.</string>
+    <string name="downloads_used">Used space: %1$s</string>
+    <string name="removed_from_downloads">Removed from downloads</string>
+    <plurals name="download_waiting">
+        <item quantity="one">%1$d more waiting</item>
+        <item quantity="other">%1$d more waiting</item>
+    </plurals>
+    <plurals name="download_finished">
+        <item quantity="one">%1$d video downloaded</item>
+        <item quantity="other">%1$d videos downloaded</item>
+    </plurals>
 </resources>

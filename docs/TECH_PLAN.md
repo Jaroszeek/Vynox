@@ -244,6 +244,7 @@ Decyzja: **user-initiated data transfer job (UIDT)**, czyli platformowy `JobSche
 - **Transfer:** zapytania `range` w kawałkach, jak w NewPipe i LibreTube, wznawiane od zapisanego offsetu. Gdy adres wygaśnie (403), robimy ponowną ekstrakcję i bierzemy ten sam `itag`.
 - **Pauza:** zapisujemy offset i wołamy `jobFinished`.
 - **Wznowienie:** ponowne zaplanowanie zadania. UIDT można planować tylko przy widocznej aplikacji, więc „Wznów” w powiadomieniu otwiera aplikację.
+  - *Zrealizowane w Etapie 11:* powiadomienie ma „Wstrzymaj” i „Anuluj”; wstrzymany film nie ma powiadomienia (zadanie się kończy), a „Wznów” jest na ekranie Pobrane, który otwiera dotknięcie powiadomienia. Offset to po prostu długość pliku, kawałki po 2 MB, a stan w bazie sprawdzamy przed każdym kawałkiem i między porcjami danych. Zmiana „tylko przez Wi-Fi” planuje zadanie od nowa z nowym warunkiem. Usunięcie z „Cofnij” kasuje pliki dopiero po 15 s.
 - **Anulowanie:** usunięcie zadania i niepełnych plików.
 - **Odtwarzanie offline:** `MergingMediaSource` z dwóch lokalnych plików, w tym samym odtwarzaczu i ze wznawianiem.
 - **Miejsce i rozmiar:** pliki w pamięci aplikacji, rozmiar szacowany z `contentLength` strumieni.
@@ -432,6 +433,7 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
   - reguły R8 dla NewPipe.
 - **Etap 5b (warunkowy, tylko jeśli test z Etapu 4 wykaże problem):** SABR + PoToken.
 - **Etap 8:** anonimowy klient InnerTube dla Shorts (zrobione jako `InnerTubeShortsSource` w `data/youtube`, bo korzysta z downloadera i wersji klienta NewPipe; `data/innertube` powstanie przy koncie).
+- **Etap 11:** jakości pobierania według etykiet YouTube („1080p”), a nie krótszego boku: przy nietypowych proporcjach krótszy bok daje obce wartości (np. 1280p zamiast 1440p). Menu jakości w odtwarzaczu wciąż liczy krótszy bok, do ujednolicenia w Etapie 14.
 - **Etap 12:** przed implementacją ponowna weryfikacja podejścia (3.6), bo YouTube szybko zmienia API.
 - **Etap 14:** włączenie R8 (`optimization { enable = true }`) i sprawdzenie reguł.
 

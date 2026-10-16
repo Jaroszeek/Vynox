@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import pl.vynox.app.MainActivity
 import pl.vynox.app.data.db.WatchHistoryDao
+import pl.vynox.app.data.download.DownloadQueue
 import pl.vynox.app.data.settings.SettingsRepository
 import pl.vynox.app.data.sponsorblock.SponsorBlock
 import pl.vynox.app.data.youtube.VideoRepository
@@ -48,6 +49,8 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var videos: VideoRepository
 
     @Inject lateinit var mediaItems: StreamMediaItems
+
+    @Inject lateinit var downloads: DownloadQueue
 
     @Inject lateinit var dataSources: StreamDataSources
 
@@ -80,7 +83,7 @@ class PlaybackService : MediaSessionService() {
             )
             .build()
         observeSettings(player)
-        QueueSync(player, queue, videos, mediaItems, history, { settings }, scope).start(settingsRepository.settings)
+        QueueSync(player, queue, videos, downloads, mediaItems, history, { settings }, scope).start(settingsRepository.settings)
         SponsorSkipper(player, sponsorBlock, sponsorSkips, { settings }, scope).start()
     }
 
@@ -110,7 +113,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun buildPlayer(): ExoPlayer {
         return ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources.factory))
+            .setMediaSourceFactory(OfflineMediaSourceFactory(DefaultMediaSourceFactory(dataSources.factory)))
             .setAudioAttributes(MovieAudioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .setSeekBackIncrementMs(SEEK_STEP_MS)

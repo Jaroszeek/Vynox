@@ -172,6 +172,10 @@ fun VideoMenuButton(video: Video, glass: Boolean = false) {
                 actions.toggleFavorite(video)
             },
         )
+        MenuRow(R.drawable.ic_download, stringResource(R.string.action_download), {
+            open = false
+            actions.download(video)
+        })
         MenuRow(R.drawable.ic_link, stringResource(R.string.action_copy_link), {
             open = false
             copyLink(video)

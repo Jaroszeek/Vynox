@@ -16,6 +16,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import pl.vynox.app.data.db.WatchHistoryDao
 import pl.vynox.app.data.db.WatchHistoryEntity
+import pl.vynox.app.data.download.DownloadQueue
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.AppSettings
 
@@ -39,6 +40,7 @@ internal class QueueSync(
     private val player: Player,
     private val queue: PlaybackQueue,
     private val videos: VideoRepository,
+    private val downloads: DownloadQueue,
     private val mediaItems: StreamMediaItems,
     private val history: WatchHistoryDao,
     private val settings: () -> AppSettings,
@@ -87,7 +89,7 @@ internal class QueueSync(
         if (prepared != null && !command.reload) {
             player.seekTo(prepared, start)
         } else {
-            val item = videos.details(videoId).getOrNull()?.let(mediaItems::build)
+            val item = mediaItem(videoId)
             if (item == null) {
                 // Błąd pokazuje ekran filmu (ta sama ekstrakcja); nie gramy dalej poprzedniego filmu
                 player.stop()
@@ -112,9 +114,13 @@ internal class QueueSync(
             return
         }
         if (player.mediaItemCount > 1) player.removeMediaItems(1, player.mediaItemCount)
-        val item = nextId?.let { videos.details(it).getOrNull() }?.let(mediaItems::build) ?: return
+        val item = nextId?.let { mediaItem(it) } ?: return
         if (player.currentMediaItem?.mediaId == currentId && player.mediaItemCount == 1) player.addMediaItem(item)
     }
+
+    // Pobrany film gra z plików, także przy dostępnej sieci
+    private suspend fun mediaItem(videoId: String): MediaItem? =
+        downloads.completed(videoId)?.let { mediaItems.offline(it) } ?: videos.details(videoId).getOrNull()?.let(mediaItems::build)
 
     /** Pierwszy podobny film, który nie grał niedawno (inaczej dwa filmy odbijałyby się w kółko). */
     private suspend fun autoplayCandidate(currentId: String): String? {
@@ -130,7 +136,8 @@ internal class QueueSync(
         markPlayed(id)
         scope.launch {
             savedPosition(id).takeIf { it != C.TIME_UNSET }?.let { if (player.currentMediaItem?.mediaId == id) player.seekTo(it) }
-            queue.advanceTo(videos.details(id).getOrNull()?.video ?: placeholderVideo(id))
+            val video = downloads.completed(id)?.video?.toVideo() ?: videos.details(id).getOrNull()?.video
+            queue.advanceTo(video ?: placeholderVideo(id))
         }
     }
 
