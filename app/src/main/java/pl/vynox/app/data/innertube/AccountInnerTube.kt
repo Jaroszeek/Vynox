@@ -20,11 +20,25 @@ import pl.vynox.app.core.at
 import pl.vynox.app.data.account.AccountSession
 import pl.vynox.app.data.account.YOUTUBE_ORIGIN
 import pl.vynox.app.data.youtube.DESKTOP_USER_AGENT
+import pl.vynox.app.data.youtube.TV_USER_AGENT
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private val JsonType = "application/json".toMediaType()
+
+/**
+ * Klient InnerTube: WEB (feedy, jak przeglądarka) albo telewizor (odtwarzanie przez konto: przyjmuje
+ * ciasteczka i nie wymaga PO Tokena; wartości jak `tv_samsung` w yt-dlp).
+ */
+enum class InnerTubeClient(val clientName: String, val headerId: String, val userAgent: String, val device: Map<String, String> = emptyMap()) {
+    WEB("WEB", "1", DESKTOP_USER_AGENT),
+    TV("TVHTML5", "7", TV_USER_AGENT, mapOf("deviceMake" to "Samsung", "deviceModel" to "UKS9800", "osName" to "Tizen", "osVersion" to "2.4.0")),
+    ;
+
+    // Wersję WEB śledzi NewPipe; telewizor zmienia się rzadko
+    val version: String get() = if (this == WEB) YoutubeParsingHelper.getClientVersion() else "5.20260707"
+}
 
 /** Odpowiedź InnerTube i ciasteczka, które YouTube przy niej odświeżył (np. `SIDCC`). */
 class InnerTubeResponse(val json: JsonObject, val cookies: List<Cookie>) {
@@ -37,7 +51,7 @@ class InnerTubeResponse(val json: JsonObject, val cookies: List<Cookie>) {
  * trafią nigdzie indziej). Klient WEB w wersji z NewPipe, jak przy anonimowych Shorts.
  */
 @Singleton
-class AccountInnerTube @Inject constructor(private val client: OkHttpClient) {
+class AccountInnerTube @Inject constructor(private val http: OkHttpClient) {
 
     /** Strona główna YouTube, z której [pl.vynox.app.data.account.parsePageConfig] czyta dane kanału. */
     fun page(session: AccountSession): String = execute(
@@ -47,13 +61,19 @@ class AccountInnerTube @Inject constructor(private val client: OkHttpClient) {
         response.body.string()
     }
 
-    fun post(session: AccountSession, endpoint: String, fields: JsonObjectBuilder.() -> Unit = {}): InnerTubeResponse {
+    fun post(
+        session: AccountSession,
+        endpoint: String,
+        client: InnerTubeClient = InnerTubeClient.WEB,
+        fields: JsonObjectBuilder.() -> Unit = {},
+    ): InnerTubeResponse {
         val localization = NewPipe.getPreferredLocalization()
         val body = buildJsonObject {
             putJsonObject("context") {
                 putJsonObject("client") {
-                    put("clientName", "WEB")
-                    put("clientVersion", YoutubeParsingHelper.getClientVersion())
+                    put("clientName", client.clientName)
+                    put("clientVersion", client.version)
+                    client.device.forEach { (key, value) -> put(key, value) }
                     put("hl", localization.localizationCode)
                     put("gl", NewPipe.getPreferredContentCountry().countryCode)
                     session.visitorData?.let { put("visitorData", it) }
@@ -65,16 +85,16 @@ class AccountInnerTube @Inject constructor(private val client: OkHttpClient) {
             .url("$YOUTUBE_ORIGIN/youtubei/v1/$endpoint?prettyPrint=false")
             .post(body.toString().toRequestBody(JsonType))
             .apply { session.headers(nowSeconds()).forEach { (name, value) -> header(name, value) } }
-            .header("X-YouTube-Client-Name", "1")
-            .header("X-YouTube-Client-Version", YoutubeParsingHelper.getClientVersion())
-        return execute(request).use { response ->
+            .header("X-YouTube-Client-Name", client.headerId)
+            .header("X-YouTube-Client-Version", client.version)
+        return execute(request, client.userAgent).use { response ->
             if (!response.isSuccessful) throw IOException("InnerTube $endpoint: HTTP ${response.code}")
             InnerTubeResponse(Json.parseToJsonElement(response.body.string()).jsonObject, response.setCookies())
         }
     }
 
-    private fun execute(request: Request.Builder): Response =
-        client.newCall(request.header("User-Agent", DESKTOP_USER_AGENT).header("Referer", "$YOUTUBE_ORIGIN/").build()).execute()
+    private fun execute(request: Request.Builder, userAgent: String = DESKTOP_USER_AGENT): Response =
+        http.newCall(request.header("User-Agent", userAgent).header("Referer", "$YOUTUBE_ORIGIN/").build()).execute()
 
     // OkHttp sprawdza domenę ciasteczek względem adresu, więc przyjmujemy tylko te dla youtube.com
     private fun Response.setCookies(): List<Cookie> = Cookie.parseAll(request.url, headers)

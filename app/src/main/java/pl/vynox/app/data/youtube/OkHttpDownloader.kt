@@ -38,4 +38,7 @@ class OkHttpDownloader @Inject constructor(private val client: OkHttpClient) : D
 }
 
 /** Ten sam rodzaj User-Agenta co w aplikacji NewPipe: YouTube oczekuje przeglądarki desktopowej. */
+/** Telewizor Samsung (Tizen), jak klient `tv_samsung` w yt-dlp; adresy wydane temu klientowi pobieramy z tym samym. */
+internal const val TV_USER_AGENT = "Mozilla/5.0 (SMART-TV; Linux; Tizen 2.4.0) AppleWebKit/538.1 (KHTML, like Gecko) Version/2.4.0 TV Safari/538.1"
+
 internal const val DESKTOP_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"

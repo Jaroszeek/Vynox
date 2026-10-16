@@ -7,13 +7,13 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import pl.vynox.app.data.innertube.AccountFeeds
+import pl.vynox.app.data.innertube.AccountPlaybackResolver
 import pl.vynox.app.data.innertube.HomeFeed
 import pl.vynox.app.data.youtube.InnerTubeShortsSource
 import pl.vynox.app.data.youtube.NewPipeChannelSource
 import pl.vynox.app.data.youtube.NewPipeKioskSource
 import pl.vynox.app.data.youtube.NewPipePlaylistSource
 import pl.vynox.app.data.youtube.NewPipeSearchSource
-import pl.vynox.app.data.youtube.NewPipeStreamResolver
 import pl.vynox.app.data.youtube.NewPipeSubscriptionFeed
 import pl.vynox.app.domain.repository.AccountFeedSource
 import pl.vynox.app.domain.repository.ChannelSource
@@ -45,7 +45,7 @@ object NetworkModule {
 abstract class YouTubeModule {
 
     @Binds
-    abstract fun bindStreamResolver(impl: NewPipeStreamResolver): StreamResolver
+    abstract fun bindStreamResolver(impl: AccountPlaybackResolver): StreamResolver
 
     @Binds
     abstract fun bindSearchSource(impl: NewPipeSearchSource): SearchSource

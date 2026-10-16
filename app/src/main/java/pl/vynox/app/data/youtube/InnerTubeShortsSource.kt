@@ -63,7 +63,7 @@ class InnerTubeShortsSource @Inject constructor(
 
     // Po zalogowaniu sekwencja pochodzi z konta (dopasowana do niego), poza tym jest anonimowa
     private suspend fun post(endpoint: String, fields: JsonObjectBuilder.() -> Unit): JsonObject {
-        if (accounts.session() != null) return accounts.post(endpoint, fields).getOrThrow()
+        if (accounts.session() != null) return accounts.post(endpoint, fields = fields).getOrThrow()
         val localization = NewPipe.getPreferredLocalization()
         val body = buildJsonObject {
             putJsonObject("context") {

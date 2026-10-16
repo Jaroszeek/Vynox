@@ -25,6 +25,7 @@ import okhttp3.Cookie
 import pl.vynox.app.core.AppError
 import pl.vynox.app.core.ApplicationScope
 import pl.vynox.app.data.innertube.AccountInnerTube
+import pl.vynox.app.data.innertube.InnerTubeClient
 import pl.vynox.app.data.innertube.parseAccountMenu
 import pl.vynox.app.data.youtube.toAppError
 import pl.vynox.app.domain.model.AccountProfile
@@ -104,10 +105,14 @@ class AccountRepository @Inject constructor(
     }
 
     /** Zapytanie InnerTube jako zalogowany; bez sesji albo po jej wygaśnięciu zwraca błąd. */
-    suspend fun post(endpoint: String, fields: JsonObjectBuilder.() -> Unit = {}): Result<JsonObject> = withContext(Dispatchers.IO) {
+    suspend fun post(
+        endpoint: String,
+        client: InnerTubeClient = InnerTubeClient.WEB,
+        fields: JsonObjectBuilder.() -> Unit = {},
+    ): Result<JsonObject> = withContext(Dispatchers.IO) {
         val session = session() ?: return@withContext Result.failure(AppError.Unknown())
         try {
-            val response = innerTube.post(session, endpoint, fields)
+            val response = innerTube.post(session, endpoint, client, fields)
             if (response.loggedOut) {
                 expire()
                 Result.failure(AppError.Unknown())

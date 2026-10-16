@@ -114,8 +114,8 @@
     <string name="action_copy_link">Copy link</string>
     <string name="error_no_internet">No internet connection</string>
     <string name="error_unavailable">This video is unavailable</string>
-    <string name="error_age_restricted">This video is age-restricted</string>
-    <string name="error_bot_check">YouTube wants to confirm you\'re not a bot. Try again later or on a different network.</string>
+    <string name="error_age_restricted">This video is age-restricted. To watch it, sign in with an age-verified account and turn on “Play through account when blocked” in Settings.</string>
+    <string name="error_bot_check">YouTube wants to confirm you\'re not a bot. Try again later or on a different network, or sign in and turn on “Play through account when blocked” in Settings.</string>
     <string name="error_unknown">Something went wrong</string>
     <string name="error_playback">Can\'t play this video</string>
     <string name="subtitles_auto_generated">%1$s (auto-generated)</string>

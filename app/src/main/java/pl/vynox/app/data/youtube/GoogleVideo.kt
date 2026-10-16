@@ -12,6 +12,7 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 internal object GoogleVideo {
 
     private const val YOUTUBE_ORIGIN = "https://www.youtube.com"
+    private val TvClient = Regex("[?&]c=TVHTML5(&|$)")
     val PostBody = byteArrayOf(0x78, 0)
 
     /** Strumienie wskazane w zapytaniu (`/videoplayback?…`); fragmenty transmisji HLS mają parametry w ścieżce. */
@@ -28,7 +29,15 @@ internal object GoogleVideo {
     }
 
     fun headers(url: String): Map<String, String> = buildMap {
-        put("User-Agent", if (YoutubeParsingHelper.isVisionOsStreamingUrl(url)) YoutubeParsingHelper.getVisionOsUserAgent(null) else DESKTOP_USER_AGENT)
+        put(
+            "User-Agent",
+            when {
+                YoutubeParsingHelper.isVisionOsStreamingUrl(url) -> YoutubeParsingHelper.getVisionOsUserAgent(null)
+                // Odtwarzanie przez konto: adresy wydane klientowi TV
+                TvClient.containsMatchIn(url) -> TV_USER_AGENT
+                else -> DESKTOP_USER_AGENT
+            },
+        )
         // Bez kompresji: odtwarzacz liczy bajty według długości z odpowiedzi
         put("Accept-Encoding", "identity")
         if (YoutubeParsingHelper.isWebStreamingUrl(url)) {

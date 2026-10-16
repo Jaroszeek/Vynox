@@ -223,6 +223,14 @@ Propozycja: domyślnie zawsze anonimowo, a sesja konta tylko awaryjnie i tylko z
 
 **Ryzyka:** to łamie regulamin YouTube. Google może zablokować logowanie w WebView albo samo konto. Odpowiedzi dla zalogowanego nie były testowane, bo w researchu nie było konta testowego. Przed Etapem 12 ponownie sprawdzę stan i pokażę Ci finalną wersję.
 
+**Zrealizowane w Etapie 12 (weryfikacja z 16.10.2026):**
+- logowanie jak w Grayjay (`ServiceLogin` → obsługa logowania YouTube → wybór kanału), koniec po wyjściu z wyboru kanału przy ciasteczkach `SAPISID` i `LOGIN_INFO`; dane WebView czyszczone od razu po odczycie ciasteczek,
+- WebView ma własną warstwę sprzętową, bo w warstwie nagrywanej pod efekt szkła gubił dolną część strony,
+- SAPISIDHASH w formacie yt-dlp (`ts_hash_u`, osobno `SAPISID1PHASH` i `SAPISID3PHASH`), ciasteczka odświeżane z `Set-Cookie` odpowiedzi,
+- feedy parsowane przeszukaniem drzewa odpowiedzi (stary `videoRenderer` i nowy `lockupViewModel`), żeby przesunięcia kontenerów nie psuły listy,
+- po zalogowaniu „Subskrybuj” działa na koncie (`subscription/subscribe`), lokalne subskrypcje wracają po wylogowaniu,
+- odtwarzanie przez konto: tylko przy blokadzie „nie jestem botem” albo ograniczeniu wiekowym i przy włączonym przełączniku; klient `tv_samsung` (domyślny w yt-dlp dla zalogowanych) z sesją, podpis i `n` rozszyfrowuje NewPipe, strumienie pobierane z User-Agentem tego klienta.
+
 ### 3.7 Pobieranie (5.8)
 
 Decyzja: **user-initiated data transfer job (UIDT)**, czyli platformowy `JobScheduler` (API 34+), z własnym prostym downloaderem na OkHttp. Wideo i audio jako osobne pliki, odtwarzane razem.

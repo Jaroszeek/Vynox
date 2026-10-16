@@ -102,8 +102,8 @@
     <string name="action_copy_link">Kopiuj link</string>
     <string name="error_no_internet">Brak połączenia z internetem</string>
     <string name="error_unavailable">Ten film jest niedostępny</string>
-    <string name="error_age_restricted">Ten film ma ograniczenie wiekowe</string>
-    <string name="error_bot_check">YouTube chce potwierdzić, że nie jesteś botem. Spróbuj później albo w innej sieci.</string>
+    <string name="error_age_restricted">Ten film ma ograniczenie wiekowe. Obejrzysz go po zalogowaniu kontem z potwierdzonym wiekiem i włączeniu „Odtwarzaj przez konto przy blokadzie” w Ustawieniach.</string>
+    <string name="error_bot_check">YouTube chce potwierdzić, że nie jesteś botem. Spróbuj później albo w innej sieci, ewentualnie zaloguj się i włącz „Odtwarzaj przez konto przy blokadzie” w Ustawieniach.</string>
     <string name="error_unknown">Coś poszło nie tak</string>
     <string name="error_playback">Nie udało się odtworzyć filmu</string>
     <string name="subtitles_auto_generated">%1$s (wygenerowane automatycznie)</string>
