@@ -1,101 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Logo Vynox: „V” z dwóch szklanych ostrzy; w miejscu nałożenia u dołu szkło jest jaśniejsze -->
+<!-- Logo Vynox: jedno „V” jak wygięty szklany pręt (obwódka, ciało jaśniejsze od lewej góry, refleks) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="73"
-        android:rotation="-22">
-        <!-- Półprzezroczyste szkło, jaśniejsze u góry -->
-        <path android:pathData="M48.5,37 A5.5,5.5 0 0 1 59.5,37 L59.5,73 A5.5,5.5 0 0 1 48.5,73 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:endColor="#47E6E4DF"
-                    android:endX="54"
-                    android:endY="79"
-                    android:startColor="#C7F2F0EB"
-                    android:startX="54"
-                    android:startY="31"
-                    android:type="linear" />
-            </aapt:attr>
-        </path>
-        <!-- Świecąca krawędź, mocniejsza u góry -->
-        <path
-            android:pathData="M48.5,37 A5.5,5.5 0 0 1 59.5,37 L59.5,73 A5.5,5.5 0 0 1 48.5,73 Z"
-            android:strokeWidth="0.9">
-            <aapt:attr name="android:strokeColor">
-                <gradient
-                    android:endColor="#33FFFFFF"
-                    android:endX="54"
-                    android:endY="79"
-                    android:startColor="#FFFFFFFF"
-                    android:startX="54"
-                    android:startY="31"
-                    android:type="linear" />
-            </aapt:attr>
-        </path>
-        <!-- Refleks przy krawędzi od strony światła -->
-        <path android:pathData="M50.3,37.5 A0.9,0.9 0 0 1 52.1,37.5 L52.1,57 A0.9,0.9 0 0 1 50.3,57 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:endColor="#00FFFFFF"
-                    android:endX="51.2"
-                    android:endY="57"
-                    android:startColor="#B3FFFFFF"
-                    android:startX="51.2"
-                    android:startY="36.6"
-                    android:type="linear" />
-            </aapt:attr>
-        </path>
-    </group>
-    <group
-        android:pivotX="54"
-        android:pivotY="73"
-        android:rotation="22">
-        <!-- Półprzezroczyste szkło, jaśniejsze u góry -->
-        <path android:pathData="M48.5,37 A5.5,5.5 0 0 1 59.5,37 L59.5,73 A5.5,5.5 0 0 1 48.5,73 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:endColor="#47E6E4DF"
-                    android:endX="54"
-                    android:endY="79"
-                    android:startColor="#C7F2F0EB"
-                    android:startX="54"
-                    android:startY="31"
-                    android:type="linear" />
-            </aapt:attr>
-        </path>
-        <!-- Świecąca krawędź, mocniejsza u góry -->
-        <path
-            android:pathData="M48.5,37 A5.5,5.5 0 0 1 59.5,37 L59.5,73 A5.5,5.5 0 0 1 48.5,73 Z"
-            android:strokeWidth="0.9">
-            <aapt:attr name="android:strokeColor">
-                <gradient
-                    android:endColor="#33FFFFFF"
-                    android:endX="54"
-                    android:endY="79"
-                    android:startColor="#FFFFFFFF"
-                    android:startX="54"
-                    android:startY="31"
-                    android:type="linear" />
-            </aapt:attr>
-        </path>
-        <!-- Refleks przy krawędzi od strony światła -->
-        <path android:pathData="M50.3,37.5 A0.9,0.9 0 0 1 52.1,37.5 L52.1,57 A0.9,0.9 0 0 1 50.3,57 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:endColor="#00FFFFFF"
-                    android:endX="51.2"
-                    android:endY="57"
-                    android:startColor="#B3FFFFFF"
-                    android:startX="51.2"
-                    android:startY="36.6"
-                    android:type="linear" />
-            </aapt:attr>
-        </path>
-    </group>
+    <!-- Świecąca obwódka, mocniejsza u góry -->
+    <path
+        android:pathData="M35,38 L54,72 L73,38"
+        android:strokeWidth="12.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endColor="#1FFFFFFF"
+                android:endX="0"
+                android:endY="80"
+                android:startColor="#99FFFFFF"
+                android:startX="0"
+                android:startY="30"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <!-- Szkło: jasne od strony światła, przygaszone w prawym dole -->
+    <path
+        android:pathData="M35,38 L54,72 L73,38"
+        android:strokeWidth="11"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endColor="#8CA9A59D"
+                android:endX="76"
+                android:endY="78"
+                android:startColor="#F2FFFFFF"
+                android:startX="30"
+                android:startY="32"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <!-- Długi refleks na lewym ramieniu i krótki na prawym -->
+    <path
+        android:pathData="M32.4,39.3 L45.4,62.6"
+        android:strokeWidth="2"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endColor="#00FFFFFF"
+                android:endX="46"
+                android:endY="63"
+                android:startColor="#F2FFFFFF"
+                android:startX="32"
+                android:startY="38"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M71.6,36.6 L69.2,40.9"
+        android:strokeColor="#8CFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.6" />
 </vector>

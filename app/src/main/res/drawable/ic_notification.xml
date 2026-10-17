@@ -7,22 +7,12 @@
     android:viewportHeight="52">
     <group
         android:translateX="-28"
-        android:translateY="-28">
-        <group
-            android:pivotX="54"
-            android:pivotY="73"
-            android:rotation="-22">
-            <path
-                android:fillColor="#FFFFFFFF"
-                android:pathData="M48.5,37 A5.5,5.5 0 0 1 59.5,37 L59.5,73 A5.5,5.5 0 0 1 48.5,73 Z" />
-        </group>
-        <group
-            android:pivotX="54"
-            android:pivotY="73"
-            android:rotation="22">
-            <path
-                android:fillColor="#FFFFFFFF"
-                android:pathData="M48.5,37 A5.5,5.5 0 0 1 59.5,37 L59.5,73 A5.5,5.5 0 0 1 48.5,73 Z" />
-        </group>
+        android:translateY="-29">
+        <path
+            android:pathData="M35,38 L54,72 L73,38"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="11" />
     </group>
 </vector>

@@ -1,24 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Logo do ikon z motywem i powiadomień: sam kształt „V”, kolor nadaje system -->
+<!-- Logo do ikon z motywem: sam kształt „V”, kolor nadaje system -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="73"
-        android:rotation="-22">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M48.5,37 A5.5,5.5 0 0 1 59.5,37 L59.5,73 A5.5,5.5 0 0 1 48.5,73 Z" />
-    </group>
-    <group
-        android:pivotX="54"
-        android:pivotY="73"
-        android:rotation="22">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M48.5,37 A5.5,5.5 0 0 1 59.5,37 L59.5,73 A5.5,5.5 0 0 1 48.5,73 Z" />
-    </group>
+    <path
+        android:pathData="M35,38 L54,72 L73,38"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="11" />
 </vector>

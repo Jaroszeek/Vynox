@@ -444,6 +444,7 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 - **Etap 11:** jakości pobierania według etykiet YouTube („1080p”), a nie krótszego boku: przy nietypowych proporcjach krótszy bok daje obce wartości (np. 1280p zamiast 1440p). Menu jakości w odtwarzaczu wciąż liczy krótszy bok, do ujednolicenia w Etapie 14.
 - **Etap 12:** przed implementacją ponowna weryfikacja podejścia (3.6), bo YouTube szybko zmienia API.
 - **Etap 14:** włączenie R8 (`optimization { enable = true }`) i sprawdzenie reguł.
+  - *Zrealizowane:* reguły z `keepRules/rules.keep` (NewPipe, Rhino) wystarczyły bez zmian (brak `missing_rules.txt`), APK 7,3 MB. Podpis z `keystore.properties` (poza repo), test migracji `room3-testing` na urządzeniu. Ikona zmieniona na wariant „Polerowane szkło” (jedno „V” jako gruby obrys z obwódką i refleksem), bo pierwsza wersja się nie podobała.
 
 ---
 
