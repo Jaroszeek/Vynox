@@ -46,6 +46,10 @@ val MiniPlayerGap = 8.dp
 val MiniVideoInset = 6.dp
 val MiniVideoWidth: Dp get() = (MiniPlayerHeight - MiniVideoInset * 2) * 16f / 9f
 
+/** Zaokrąglenia obrazu w mini-playerze: od strony końca pigułki współśrodkowe z nim, od środka łagodniejsze. */
+val MiniVideoOuterRadius: Dp get() = MiniPlayerHeight / 2 - MiniVideoInset
+val MiniVideoInnerRadius = 12.dp
+
 /** Tło mini-playera: szklana pigułka z załamaniem krawędzi, pod obrazem filmu. */
 @Composable
 fun MiniPlayerBackground(modifier: Modifier = Modifier) {

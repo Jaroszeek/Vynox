@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -203,6 +204,15 @@ fun WatchPanel(
                                 val scale = lerp(layout.miniScale, 1f, e)
                                 scaleX = scale
                                 scaleY = scale
+                                // Prostokątny obraz wystawałby poza pigułkę, więc przy zwijaniu nabiera jej zaokrągleń;
+                                // promień jest w układzie warstwy przed skalowaniem, stąd dzielenie przez skalę
+                                val collapse = 1f - e
+                                clip = collapse > 0f
+                                if (clip) {
+                                    val outer = MiniVideoOuterRadius.toPx() * collapse / scale
+                                    val inner = MiniVideoInnerRadius.toPx() * collapse / scale
+                                    shape = RoundedCornerShape(topStart = outer, topEnd = inner, bottomEnd = inner, bottomStart = outer)
+                                }
                                 translationX = lerp(layout.miniVideoLeft + swipe.value, 0f, e)
                                 translationY = lerp(layout.miniVideoTop() - layout.statusTop, 0f, e)
                                 alpha = 1f - abs(swipe.value) / layout.width
