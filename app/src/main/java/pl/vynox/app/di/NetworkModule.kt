@@ -11,12 +11,14 @@ import pl.vynox.app.data.innertube.AccountPlaybackResolver
 import pl.vynox.app.data.innertube.HomeFeed
 import pl.vynox.app.data.youtube.InnerTubeShortsSource
 import pl.vynox.app.data.youtube.NewPipeChannelSource
+import pl.vynox.app.data.youtube.InnerTubeCommentsSource
 import pl.vynox.app.data.youtube.NewPipeKioskSource
 import pl.vynox.app.data.youtube.NewPipePlaylistSource
 import pl.vynox.app.data.youtube.NewPipeSearchSource
 import pl.vynox.app.data.youtube.NewPipeSubscriptionFeed
 import pl.vynox.app.domain.repository.AccountFeedSource
 import pl.vynox.app.domain.repository.ChannelSource
+import pl.vynox.app.domain.repository.CommentsSource
 import pl.vynox.app.domain.repository.HomeFeedSource
 import pl.vynox.app.domain.repository.KioskSource
 import pl.vynox.app.domain.repository.PlaylistSource
@@ -52,6 +54,9 @@ abstract class YouTubeModule {
 
     @Binds
     abstract fun bindChannelSource(impl: NewPipeChannelSource): ChannelSource
+
+    @Binds
+    abstract fun bindCommentsSource(impl: InnerTubeCommentsSource): CommentsSource
 
     @Binds
     abstract fun bindPlaylistSource(impl: NewPipePlaylistSource): PlaylistSource

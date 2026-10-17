@@ -171,7 +171,7 @@ private fun JsonElement.channelRenderer(): ChannelSummary? {
 }
 
 /** Tekst InnerTube: `simpleText`, `content` albo połączone `runs`. */
-private fun JsonElement?.text(): String? =
+internal fun JsonElement?.text(): String? =
     at("simpleText").string() ?: at("content").string() ?: at("runs").array().mapNotNull { it.at("text").string() }.joinToString("").ifEmpty { null }
 
 private fun JsonElement?.lastUrl(): String? = this.array().lastOrNull().at("url").string()
@@ -180,7 +180,7 @@ private fun durationSeconds(text: String): Long? =
     runCatching { YoutubeParsingHelper.parseDurationString(text).toLong() }.getOrNull()?.takeIf { it > 0 }
 
 // „1,234,567 views”, „1.2M views”, „No views”: tekst w języku zapytań (en), jak w NewPipe
-private fun countOf(text: String): Long? {
+internal fun countOf(text: String): Long? {
     if (text.none(Char::isDigit)) return null
     val number = text.substringBefore(' ')
     // Skrót („1.2M”) liczy NewPipe, a pełną liczbę („1,234,567”) wystarczy oczyścić z separatorów
@@ -188,5 +188,5 @@ private fun countOf(text: String): Long? {
     return runCatching { Utils.mixedNumberWordToLong(number) }.getOrNull()
 }
 
-private fun timeAgo(text: String): Instant? =
+internal fun timeAgo(text: String): Instant? =
     runCatching { TimeAgoPatternsManager.getTimeAgoParserFor(Localization.DEFAULT)?.parse(text)?.instant }.getOrNull()

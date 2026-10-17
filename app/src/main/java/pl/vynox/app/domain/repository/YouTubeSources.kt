@@ -3,6 +3,9 @@ package pl.vynox.app.domain.repository
 import pl.vynox.app.domain.model.Channel
 import pl.vynox.app.domain.model.ChannelSummary
 import pl.vynox.app.domain.model.ChannelTab
+import pl.vynox.app.domain.model.Comment
+import pl.vynox.app.domain.model.CommentSort
+import pl.vynox.app.domain.model.CommentsPage
 import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
@@ -71,3 +74,11 @@ interface AccountFeedSource {
 
     suspend fun setSubscribed(channelId: String, subscribed: Boolean): Result<Unit>
 }
+
+/** Komentarze pod filmem i odpowiedzi na nie. */
+interface CommentsSource {
+    suspend fun comments(videoId: String, sort: CommentSort, page: PageToken? = null): Result<CommentsPage>
+
+    suspend fun replies(videoId: String, page: PageToken): Result<Paged<Comment>>
+}
+

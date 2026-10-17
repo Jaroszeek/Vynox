@@ -286,4 +286,28 @@
         <item quantity="many">Zaimportowano %1$d subskrypcji na tym urządzeniu. Zobaczysz je po wylogowaniu.</item>
         <item quantity="other">Zaimportowano %1$d subskrypcji na tym urządzeniu. Zobaczysz je po wylogowaniu.</item>
     </plurals>
+    <string name="comments_title">Komentarze</string>
+    <string name="comments_sort_top">Najlepsze</string>
+    <string name="comments_sort_newest">Najnowsze</string>
+    <string name="comments_disabled">Komentarze do tego filmu są wyłączone</string>
+    <string name="comments_empty">Nie ma jeszcze komentarzy</string>
+    <string name="comments_failed">Nie udało się wczytać komentarzy. Dotknij, aby spróbować ponownie.</string>
+    <string name="comments_pinned">Przypięty</string>
+    <string name="comments_hearted">Polubiony przez twórcę</string>
+    <string name="comments_edited">edytowany</string>
+    <string name="comments_hide_replies">Ukryj odpowiedzi</string>
+    <string name="comments_more_replies">Pokaż więcej odpowiedzi</string>
+    <string name="comments_replies_failed">Nie udało się wczytać odpowiedzi. Spróbuj ponownie</string>
+    <plurals name="comment_replies">
+        <item quantity="one">%1$d odpowiedź</item>
+        <item quantity="few">%1$d odpowiedzi</item>
+        <item quantity="many">%1$d odpowiedzi</item>
+        <item quantity="other">%1$d odpowiedzi</item>
+    </plurals>
+    <plurals name="like_count">
+        <item quantity="one">%1$s polubienie</item>
+        <item quantity="few">%1$s polubienia</item>
+        <item quantity="many">%1$s polubień</item>
+        <item quantity="other">%1$s polubienia</item>
+    </plurals>
 </resources>

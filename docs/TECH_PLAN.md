@@ -393,8 +393,9 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 | `androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.0 | ViewModel dla każdego wpisu back stacku | 3 |
 | plugin `kotlin.plugin.serialization` (+ `-core` z `-json`) | 2.4.21 | serializowalne klucze nawigacji (stos przetrwa śmierć procesu) | 3 |
 | OkHttp | 5.5.0 | jeden klient HTTP dla wszystkiego | 4 |
-| `kotlinx-serialization-json` | 1.11.0 | JSON z InnerTube (Shorts, konto) i SponsorBlock; nanojson z NewPipe nie jest dostępny poza nim | 8 |
+| `kotlinx-serialization-json` | 1.11.0 | JSON z InnerTube (Shorts, konto, komentarze) i SponsorBlock | 8 |
 | NewPipe Extractor (JitPack) | v0.26.5 | dane z YouTube bez konta | 4 |
+| nanojson (JitPack, `compileOnly`) | wersja z NewPipe | typy JSON do `YoutubeDescriptionHelper` (tekst komentarzy z linkami jako HTML); w działającej aplikacji jest kopia wnoszona przez NewPipe | 16 |
 | Media3 (`exoplayer`, `exoplayer-dash`, `exoplayer-hls`, `session`, `ui-compose`) | 1.11.1 | odtwarzacz, sesja multimedialna, wideo w Compose | 5 |
 | Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.6.3 | miniatury i avatary na wspólnym OkHttp | 7 |
 | *warunkowo:* `androidx.webkit` | 1.17.1 | tylko jeśli WebView (logowanie, PoToken) będzie wymagał funkcji spoza platformy | 5b / 12 |
@@ -452,6 +453,11 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 - Import łączy dane: historia (nowszy wpis wygrywa), playlisty rozpoznawane po nazwie i dacie utworzenia, subskrypcje bez nadpisywania istniejących, ustawienia z kopii.
 - Rozpoznawanie pliku: kopia Vynox (`"app": "Vynox"`), NewPipe (`subscriptions[]` z `service_id = 0`), Google Takeout (CSV, szukamy identyfikatora „UC…” w każdym wierszu, bo nagłówek bywa przetłumaczony).
 - Avatary zaimportowanych kanałów: `ChannelSource.channel()` po 3 naraz w tle.
+
+### Etap 16: komentarze (zrealizowane)
+- Źródło: własny parser InnerTube (`InnerTubeCommentsSource`, klient WEB jak w NewPipe) zamiast `CommentsInfo` z NewPipe, za zgodą użytkownika: NewPipe v0.26.5 nie widzi avatarów autorów (YouTube przeniósł je do `author.avatarThumbnailUrl`). Komentarze są encjami w `frameworkUpdates`, a wątki tylko wskazują na nie kluczami (`commentKey`, `toolbarStateKey`).
+- Tekst z linkami i znacznikami czasu: `YoutubeDescriptionHelper.attributedDescriptionToHtml` z NewPipe (stąd nanojson jako `compileOnly`).
+- Sortowanie „Najnowsze”: token z menu sortowania w nagłówku pierwszej strony; wyłączone komentarze rozpoznajemy po braku sekcji `comments-section` w odpowiedzi `next` na film.
 
 ---
 

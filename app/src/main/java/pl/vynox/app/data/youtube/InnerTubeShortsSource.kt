@@ -64,26 +64,7 @@ class InnerTubeShortsSource @Inject constructor(
     // Po zalogowaniu sekwencja pochodzi z konta (dopasowana do niego), poza tym jest anonimowa
     private suspend fun post(endpoint: String, fields: JsonObjectBuilder.() -> Unit): JsonObject {
         if (accounts.session() != null) return accounts.post(endpoint, fields = fields).getOrThrow()
-        val localization = NewPipe.getPreferredLocalization()
-        val body = buildJsonObject {
-            putJsonObject("context") {
-                putJsonObject("client") {
-                    put("clientName", "WEB")
-                    put("clientVersion", YoutubeParsingHelper.getClientVersion())
-                    put("hl", localization.localizationCode)
-                    put("gl", NewPipe.getPreferredContentCountry().countryCode)
-                }
-            }
-            fields()
-        }
-        val response = NewPipe.getDownloader().postWithContentTypeJson(
-            "https://www.youtube.com/youtubei/v1/$endpoint?prettyPrint=false",
-            YoutubeParsingHelper.getYouTubeHeaders(),
-            body.toString().toByteArray(),
-            localization,
-        )
-        if (response.responseCode() != 200) throw ExtractionException("InnerTube $endpoint: HTTP ${response.responseCode()}")
-        return Json.parseToJsonElement(response.responseBody()).jsonObject
+        return postWebInnerTube(endpoint, fields)
     }
 
     private fun ReelEntry.toVideo(): Video {
@@ -128,4 +109,31 @@ private fun JsonElement?.reelEntry(): ReelEntry? {
     val id = endpoint["videoId"].string() ?: return null
     val thumbnail = (endpoint.at("thumbnail", "thumbnails") as? JsonArray)?.firstOrNull()
     return ReelEntry(id, thumbnail.at("url").string())
+}
+
+/**
+ * Anonimowe zapytanie InnerTube jako klient WEB, przez downloader NewPipe: wersja klienta i nagłówki
+ * jak w jego własnych zapytaniach, więc wyglądają tak samo.
+ */
+internal fun postWebInnerTube(endpoint: String, fields: JsonObjectBuilder.() -> Unit): JsonObject {
+    val localization = NewPipe.getPreferredLocalization()
+    val body = buildJsonObject {
+        putJsonObject("context") {
+            putJsonObject("client") {
+                put("clientName", "WEB")
+                put("clientVersion", YoutubeParsingHelper.getClientVersion())
+                put("hl", localization.localizationCode)
+                put("gl", NewPipe.getPreferredContentCountry().countryCode)
+            }
+        }
+        fields()
+    }
+    val response = NewPipe.getDownloader().postWithContentTypeJson(
+        "https://www.youtube.com/youtubei/v1/$endpoint?prettyPrint=false",
+        YoutubeParsingHelper.getYouTubeHeaders(),
+        body.toString().toByteArray(),
+        localization,
+    )
+    if (response.responseCode() != 200) throw ExtractionException("InnerTube $endpoint: HTTP ${response.responseCode()}")
+    return Json.parseToJsonElement(response.responseBody()).jsonObject
 }

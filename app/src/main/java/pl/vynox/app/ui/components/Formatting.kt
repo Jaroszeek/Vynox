@@ -39,12 +39,17 @@ fun speedLabel(speed: Float): String {
     return stringResource(R.string.speed_value, NumberFormat.getInstance(locale).format(speed))
 }
 
+/** Liczba w skróconej formie zgodnej z językiem („1,2 tys.”). */
+@Composable
+@ReadOnlyComposable
+fun compactNumber(count: Long): String =
+    CompactDecimalFormat.getInstance(LocalConfiguration.current.locales[0], CompactDecimalFormat.CompactStyle.SHORT).format(count)
+
 /** Liczba w skróconej formie zgodnej z językiem, z odmienionym słowem („1,2 tys. wyświetleń”). */
 @Composable
 @ReadOnlyComposable
 fun countLabel(@PluralsRes plural: Int, count: Long): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val compact = CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT).format(count)
+    val compact = compactNumber(count)
     // Po skrócie („tys.”, „mln”) słowo stoi w dopełniaczu jak przy 1000, a nie jak przy ostatniej cyfrze
     val quantity = if (count >= 1000) 1000 else count.toInt()
     return pluralStringResource(plural, quantity, compact)

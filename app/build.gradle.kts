@@ -25,8 +25,8 @@ android {
         applicationId = "pl.vynox.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 15
-        versionName = "0.15.1"
+        versionCode = 16
+        versionName = "0.16.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -96,6 +96,8 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.media3.ui.compose)
     implementation(libs.newpipe.extractor)
+    // Typy JSON z API NewPipe; w działającej aplikacji jest wersja, którą wnosi sam ekstraktor
+    compileOnly(libs.nanojson)
     implementation(libs.okhttp)
     ksp(libs.androidx.room.compiler)
     ksp(libs.hilt.compiler)

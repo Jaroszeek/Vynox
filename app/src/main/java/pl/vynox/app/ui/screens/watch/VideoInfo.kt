@@ -24,28 +24,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.LinkInteractionListener
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -53,13 +43,9 @@ import coil3.compose.AsyncImage
 import pl.vynox.app.R
 import pl.vynox.app.core.AppError
 import pl.vynox.app.data.db.DownloadState
-import pl.vynox.app.domain.link.YouTubeLink
-import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.domain.model.StreamSet
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
-import pl.vynox.app.player.placeholderVideo
-import pl.vynox.app.ui.components.ContentActions
 import pl.vynox.app.ui.components.LocalContentActions
 import pl.vynox.app.ui.components.LocalDownloads
 import pl.vynox.app.ui.components.LocalLibraryState
@@ -80,7 +66,7 @@ import java.time.format.FormatStyle
 // Zwinięty opis pokazuje tyle linii
 private const val DESCRIPTION_COLLAPSED_LINES = 3
 
-/** Informacje pod odtwarzaczem: tytuł, przyciski akcji, kanał, rozwijany opis i podobne filmy. */
+/** Informacje pod odtwarzaczem: tytuł, przyciski akcji, kanał, rozwijany opis, [comments] i podobne filmy. */
 @Composable
 fun VideoInfo(
     content: WatchContent,
@@ -90,11 +76,12 @@ fun VideoInfo(
     onSeek: (Long) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    comments: @Composable () -> Unit = {},
 ) {
     when (content) {
         WatchContent.Loading -> InfoSkeleton(modifier)
         is WatchContent.Failed -> InfoError(content.error, onRetry, modifier)
-        is WatchContent.Ready -> InfoDetails(content.details, audioOnly, onToggleAudioOnly, onOpenQueue, onSeek, modifier)
+        is WatchContent.Ready -> InfoDetails(content.details, audioOnly, onToggleAudioOnly, onOpenQueue, onSeek, modifier, comments)
     }
 }
 
@@ -106,6 +93,7 @@ private fun InfoDetails(
     onOpenQueue: () -> Unit,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    comments: @Composable () -> Unit = {},
 ) {
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = bottom + 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -121,6 +109,7 @@ private fun InfoDetails(
                 ActionButtons(details.video, audioOnly, onToggleAudioOnly, onOpenQueue)
                 ChannelRow(details.video, details.channelSubscriberCount)
                 if (details.description.isNotBlank()) Description(details, onSeek)
+                comments()
             }
         }
         items(details.related, key = { "r" + it.id }) { VideoRow(it) }
@@ -204,28 +193,11 @@ private fun ChannelRow(video: Video, subscribers: Long?) {
     }
 }
 
-/**
- * Rozwijany opis; linki są podkreślone, bo akcent bywa bliski kolorowi tekstu. Linki do YouTube otwierają się w aplikacji, znaczniki czasu tego filmu
- * przewijają odtwarzacz, a pozostałe linki otwiera przeglądarka.
- */
+/** Rozwijany opis z linkami i znacznikami czasu ([rememberLinkedText]). */
 @Composable
 private fun Description(details: VideoDetails, onSeek: (Long) -> Unit) {
     var expanded by rememberSaveable(details.video.id) { mutableStateOf(false) }
-    val actions = LocalContentActions.current
-    val uriHandler = LocalUriHandler.current
-    val accent = VynoxTheme.colors.accent
-    val seek by rememberUpdatedState(onSeek)
-    val text = remember(details.description, accent) {
-        val listener = LinkInteractionListener { link ->
-            val url = (link as? LinkAnnotation.Url)?.url ?: return@LinkInteractionListener
-            if (!openInApp(url, details.video.id, actions) { seek(it) }) uriHandler.openUri(url)
-        }
-        if (details.descriptionIsHtml) {
-            AnnotatedString.fromHtml(details.description, TextLinkStyles(SpanStyle(color = accent, textDecoration = TextDecoration.Underline)), listener)
-        } else {
-            AnnotatedString(details.description)
-        }
-    }
+    val text = rememberLinkedText(details.description, details.descriptionIsHtml, details.video.id, onSeek)
     GlassCard(Modifier.fillMaxWidth().animateContentSize(), onClick = { expanded = !expanded }) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -241,22 +213,6 @@ private fun Description(details: VideoDetails, onSeek: (Long) -> Unit) {
             )
         }
     }
-}
-
-/** @return false, gdy link nie prowadzi do YouTube i trzeba go otworzyć poza aplikacją */
-private fun openInApp(url: String, currentVideoId: String, actions: ContentActions, seek: (Long) -> Unit): Boolean {
-    when (val link = YouTubeLinkParser.parse(url)) {
-        is YouTubeLink.Video -> if (link.id == currentVideoId && link.startSeconds != null) {
-            seek(link.startSeconds * 1000)
-        } else {
-            actions.openVideo(placeholderVideo(link.id))
-        }
-        is YouTubeLink.Short -> actions.openVideo(placeholderVideo(link.id))
-        is YouTubeLink.Playlist -> actions.openPlaylist(link.id)
-        is YouTubeLink.Channel -> actions.openChannel(link.id)
-        null -> return false
-    }
-    return true
 }
 
 @Composable

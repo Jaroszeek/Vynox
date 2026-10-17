@@ -282,4 +282,24 @@
         <item quantity="one">Imported %1$d subscription to this device. You\'ll see it after signing out.</item>
         <item quantity="other">Imported %1$d subscriptions to this device. You\'ll see them after signing out.</item>
     </plurals>
+    <string name="comments_title">Comments</string>
+    <string name="comments_sort_top">Top</string>
+    <string name="comments_sort_newest">Newest</string>
+    <string name="comments_disabled">Comments are turned off for this video</string>
+    <string name="comments_empty">No comments yet</string>
+    <string name="comments_failed">Couldn\'t load comments. Tap to try again.</string>
+    <string name="comments_pinned">Pinned</string>
+    <string name="comments_hearted">Liked by the creator</string>
+    <string name="comments_edited">edited</string>
+    <string name="comments_hide_replies">Hide replies</string>
+    <string name="comments_more_replies">Show more replies</string>
+    <string name="comments_replies_failed">Couldn\'t load replies. Try again</string>
+    <plurals name="comment_replies">
+        <item quantity="one">%1$d reply</item>
+        <item quantity="other">%1$d replies</item>
+    </plurals>
+    <plurals name="like_count">
+        <item quantity="one">%1$s like</item>
+        <item quantity="other">%1$s likes</item>
+    </plurals>
 </resources>

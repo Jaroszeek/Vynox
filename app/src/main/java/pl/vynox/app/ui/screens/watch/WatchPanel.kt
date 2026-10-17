@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -59,6 +61,7 @@ import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.SponsorSegment
 import pl.vynox.app.player.QueueState
 import pl.vynox.app.player.setAudioOnly
+import pl.vynox.app.ui.components.LocalContentActions
 import pl.vynox.app.ui.components.labelRes
 import pl.vynox.app.ui.glass.FlatGlass
 import pl.vynox.app.ui.glass.LocalSnackbarHostState
@@ -291,6 +294,15 @@ private fun ExpandedBackground(
     actions: WatchActions,
 ) {
     var queueOpen by remember { mutableStateOf(false) }
+    var commentsOpen by remember { mutableStateOf(false) }
+    val commentsModel: CommentsViewModel = hiltViewModel()
+    val comments by commentsModel.uiState.collectAsStateWithLifecycle()
+    val readyId = (content as? WatchContent.Ready)?.details?.video?.id
+    // Nowy film: jego komentarze od początku, a arkusz poprzedniego się zamyka
+    LaunchedEffect(readyId) {
+        commentsOpen = false
+        readyId?.let(commentsModel::load)
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -310,6 +322,7 @@ private fun ExpandedBackground(
                 onSeek = onSeek,
                 onRetry = actions.onRetry,
                 modifier = Modifier.weight(1f).graphicsLayer { translationY = (1f - expansion()) * 120.dp.toPx() },
+                comments = { CommentsTeaser(comments, onOpen = { commentsOpen = true }, onRetry = commentsModel::retry) },
             )
         }
     }
@@ -321,6 +334,27 @@ private fun ExpandedBackground(
         onMove = actions.onMove,
         onRemove = actions.onRemove,
     )
+    val contentActions = LocalContentActions.current
+    readyId?.let { id ->
+        CommentsSheet(
+            visible = commentsOpen,
+            state = comments,
+            videoId = id,
+            callbacks = CommentsCallbacks(
+                onSort = commentsModel::setSort,
+                onLoadMore = commentsModel::loadMore,
+                onRetry = commentsModel::retry,
+                onToggleReplies = commentsModel::toggleReplies,
+                onMoreReplies = commentsModel::moreReplies,
+                onSeek = onSeek,
+                onOpenChannel = { channelId ->
+                    commentsOpen = false
+                    contentActions.openChannel(channelId)
+                },
+            ),
+            onDismiss = { commentsOpen = false },
+        )
+    }
 }
 
 /**
