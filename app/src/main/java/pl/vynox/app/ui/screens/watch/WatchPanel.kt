@@ -126,7 +126,7 @@ fun WatchPanel(
     val fullscreen = rememberFullscreenState(visible && state.expanded, settings.fullscreenOnRotate, landscapeVideo)
     PanelBack(visible && state.expanded, fullscreen, expansion, actions)
     var videoBounds by remember { mutableStateOf<Rect?>(null) }
-    if (visible && player != null && playerState != null) PictureInPictureEffect(player, playerState, settings.autoPip, videoBounds)
+    if (visible && player != null && playerState != null) PictureInPictureEffect(player, playerState, settings.autoPip && !playerState.isRemote, videoBounds)
     val activity = LocalActivity.current
     // Odczyty animowanej wartości jako warunki: przebudowa tylko przy zmianie warunku, nie w każdej klatce
     val showsExpanded by remember { derivedStateOf { expansion.value > 0f } }

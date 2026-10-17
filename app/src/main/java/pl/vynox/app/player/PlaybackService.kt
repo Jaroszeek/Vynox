@@ -6,7 +6,10 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.annotation.OptIn
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
@@ -40,7 +43,8 @@ const val SEEK_STEP_MS = 15_000L
 /**
  * Jedyny odtwarzacz w aplikacji. UI łączy się z nim przez [PlayerConnection], więc ekran filmu,
  * mini-player, PiP i tło korzystają z tej samej instancji, a MediaSession daje powiadomienie
- * i sterowanie z ekranu blokady. Co gra, decyduje [PlaybackQueue].
+ * i sterowanie z ekranu blokady. Co gra, decyduje [PlaybackQueue]. [CastPlayer] przenosi
+ * odtwarzanie między telefonem a urządzeniem Cast, gdy użytkownik połączy się z telewizorem.
  */
 // Część API Media3 do budowy odtwarzacza i powiadomień jest oznaczona jako niestabilna
 @OptIn(UnstableApi::class)
@@ -65,14 +69,26 @@ class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var sponsorSkips: SponsorSkips
 
+    @Inject lateinit var castProxy: CastProxy
+
     private val scope = MainScope()
     private var session: MediaSession? = null
     private var settings = AppSettings()
 
     override fun onCreate() {
         super.onCreate()
-        val player = buildPlayer()
-        player.addListener(DefaultQuality(player))
+        val local = buildPlayer()
+        local.addListener(DefaultQuality(local))
+        val remote = RemoteCastPlayer.Builder(this)
+            .setMediaItemConverter(CastMediaItems(castProxy))
+            .setSeekBackIncrementMs(SEEK_STEP_MS)
+            .setSeekForwardIncrementMs(SEEK_STEP_MS)
+            .build()
+        val player = CastPlayer.Builder(this)
+            .setLocalPlayer(local)
+            .setRemotePlayer(remote)
+            .setTransferCallback(CastTransfer(local, queue, castProxy))
+            .build()
         session = MediaSession.Builder(this, player)
             .setSessionActivity(
                 PendingIntent.getActivity(
@@ -85,24 +101,27 @@ class PlaybackService : MediaSessionService() {
             .build()
         // W powiadomieniu i na ekranie blokady logo Vynox zamiast ogólnej ikony Media3
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) })
-        observeSettings(player)
+        observeSettings(player, local)
         QueueSync(player, queue, videos, downloads, mediaItems, history, { settings }, scope).start(settingsRepository.settings)
         SponsorSkipper(player, sponsorBlock, sponsorSkips, { settings }, scope).start()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
-    // Bez odtwarzania w tle nie ma powiadomienia: film gra tylko przy widocznej aplikacji (albo w PiP)
+    // Bez odtwarzania w tle nie ma powiadomienia: film gra tylko przy widocznej aplikacji (albo w PiP).
+    // Wyjątek to Cast: bez usługi na pierwszym planie system zamknąłby pośrednika, z którego gra telewizor
     override fun onUpdateNotificationAsync(session: MediaSession, startInForegroundRequired: Boolean): ListenableFuture<Void?> {
-        if (settings.backgroundPlayback) return super.onUpdateNotificationAsync(session, startInForegroundRequired)
+        if (settings.backgroundPlayback || isCasting()) return super.onUpdateNotificationAsync(session, startInForegroundRequired)
         stopForeground(STOP_FOREGROUND_REMOVE)
         getSystemService(NotificationManager::class.java).cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
         return Futures.immediateVoidFuture()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (settings.backgroundPlayback) super.onTaskRemoved(rootIntent) else pauseAllPlayersAndStopSelf()
+        if (settings.backgroundPlayback || isCasting()) super.onTaskRemoved(rootIntent) else pauseAllPlayersAndStopSelf()
     }
+
+    private fun isCasting() = session?.player?.deviceInfo?.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
 
     override fun onDestroy() {
         session?.run {
@@ -110,6 +129,7 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         session = null
+        castProxy.stop()
         scope.cancel()
         super.onDestroy()
     }
@@ -125,15 +145,16 @@ class PlaybackService : MediaSessionService() {
     }
 
     // Ustawienia domyślne obowiązują całą sesję; zmiana w Ustawieniach działa od razu,
-    // a zmiana w odtwarzaczu zostaje, dopóki to samo ustawienie nie zmieni się ponownie
-    private fun observeSettings(player: Player) {
+    // a zmiana w odtwarzaczu zostaje, dopóki to samo ustawienie nie zmieni się ponownie.
+    // Wybór ścieżek dotyczy tylko telefonu: telewizor sam dobiera jakość z manifestu
+    private fun observeSettings(player: Player, local: Player) {
         val flow = settingsRepository.settings
         scope.launch { flow.collect { settings = it } }
         scope.launch { flow.map { it.playbackSpeed }.distinctUntilChanged().collect(player::setPlaybackSpeed) }
-        scope.launch { flow.map { it.audioOnlyByDefault }.distinctUntilChanged().collect(player::setAudioOnly) }
+        scope.launch { flow.map { it.audioOnlyByDefault }.distinctUntilChanged().collect(local::setAudioOnly) }
         scope.launch {
             flow.map { it.subtitlesByDefault to it.subtitleLanguage }.distinctUntilChanged().collect { (enabled, language) ->
-                player.setSubtitlePreference(enabled, language.ifEmpty { resources.configuration.locales[0].language })
+                local.setSubtitlePreference(enabled, language.ifEmpty { resources.configuration.locales[0].language })
             }
         }
         scope.launch { flow.map { it.backgroundPlayback }.distinctUntilChanged().drop(1).collect { triggerNotificationUpdate() } }

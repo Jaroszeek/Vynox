@@ -62,6 +62,9 @@
     <string name="yt_debug_muxed">Video with audio and manifests</string>
     <string name="yt_debug_subtitles">Subtitles (* = automatic)</string>
     <string name="yt_debug_related">Related (tap to load)</string>
+    <string name="yt_debug_cast_proxy">Cast proxy</string>
+    <string name="yt_debug_cast_proxy_info">Starts the server a Cast device plays this video from. Open the address in a DASH/HLS player on a computer in the same Wi-Fi network.</string>
+    <string name="yt_debug_cast_proxy_start">Start proxy</string>
     <string name="yt_debug_durability">Stream durability test</string>
     <string name="yt_debug_durability_info">Fetches the same stream URL now and after 70 s. A 2xx code twice (200 or 206) means playback will last; 403 the second time is the known YouTube issue.</string>
     <string name="yt_debug_durability_start">Run test (70 s)</string>

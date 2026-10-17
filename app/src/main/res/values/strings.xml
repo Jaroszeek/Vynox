@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Vynox</string>
 
     <string name="nav_subscriptions">Subscriptions</string>
@@ -302,4 +302,9 @@
         <item quantity="one">%1$s like</item>
         <item quantity="other">%1$s likes</item>
     </plurals>
+    <string name="player_casting">Playing on a Cast device</string>
+    <!-- Opisy przycisku Cast z Media3 (biblioteka nie ma polskiego tłumaczenia) -->
+    <string name="media_route_button_disconnected" tools:ignore="UnusedResources">Cast</string>
+    <string name="media_route_button_connecting" tools:ignore="UnusedResources">Cast. Connecting</string>
+    <string name="media_route_button_connected" tools:ignore="UnusedResources">Cast. Connected</string>
 </resources>

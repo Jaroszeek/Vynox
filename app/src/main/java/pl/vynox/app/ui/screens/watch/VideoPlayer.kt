@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.media3.cast.rememberMediaRouteButtonState
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.text.Cue
@@ -122,13 +124,16 @@ fun VideoPlayer(
     var controlsVisible by remember { mutableStateOf(true) }
     var interactions by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf<PlayerMenu?>(null) }
-    LaunchedEffect(controlsVisible, state.isPlaying, interactions, menu) {
-        if (controlsVisible && state.isPlaying && menu == null) {
+    // Okno wyboru urządzenia Cast należy do przycisku: schowane kontrolki zamknęłyby je
+    val castPicker = rememberMediaRouteButtonState()
+    LaunchedEffect(controlsVisible, state.isPlaying, interactions, menu, castPicker.isPickerVisible) {
+        if (controlsVisible && state.isPlaying && menu == null && !castPicker.isPickerVisible) {
             delay(CONTROLS_TIMEOUT_MS)
             controlsVisible = false
         }
     }
-    KeepScreenOn(state.isPlaying)
+    // Przy filmie na telewizorze telefon może zgasnąć
+    KeepScreenOn(state.isPlaying && !state.isRemote)
 
     val subtitles = state.tracks.subtitleOptions()
     val audioTracks = state.tracks.audioOptions()
@@ -160,6 +165,7 @@ fun VideoPlayer(
         hasPrevious = hasPrevious,
         hasNext = hasNext,
         marks = marks,
+        casting = state.isRemote,
     )
     // Każde dotknięcie kontrolek odsuwa ich schowanie
     fun interacted(action: () -> Unit): () -> Unit = {
@@ -169,7 +175,7 @@ fun VideoPlayer(
 
     Box(modifier.background(Color.Black)) {
         ContentFrame(player, Modifier.fillMaxSize(), shutter = { Artwork(thumbnailUrl) })
-        if (state.audioOnly) Artwork(thumbnailUrl)
+        if (state.audioOnly || state.isRemote) Artwork(thumbnailUrl)
         Subtitles(
             cues = state.cues,
             large = fullscreen,
@@ -187,9 +193,13 @@ fun VideoPlayer(
                 ),
             )
             GestureIndicators(gestures)
+            if (state.isRemote) {
+                CastingBadge(Modifier.align(Alignment.BottomCenter).padding(bottom = if (controlsVisible && showControls) 72.dp else 12.dp))
+            }
             AnimatedVisibility(controlsVisible && showControls, enter = fadeIn(), exit = fadeOut()) {
                 PlayerControls(
                     model = model,
+                    castPicker = castPicker,
                     onPlayPause = interacted { Util.handlePlayPauseButtonAction(player) },
                     onSeek = { position ->
                         interactions++
@@ -291,6 +301,18 @@ private fun qualityLabel(option: QualityOption): String = buildString {
 @Composable
 private fun trackLabel(option: TrackOption): String =
     option.label ?: option.language?.let { languageName(it) } ?: stringResource(R.string.player_track_default)
+
+@Composable
+private fun CastingBadge(modifier: Modifier = Modifier) {
+    Row(
+        modifier.background(Color.Black.copy(alpha = 0.6f), VynoxShapes.Pill).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.media_route_button_connected), contentDescription = null, Modifier.size(18.dp), tint = Color.White)
+        Text(stringResource(R.string.player_casting), style = MaterialTheme.typography.labelMedium, color = Color.White)
+    }
+}
 
 @Composable
 private fun Artwork(url: String?) {

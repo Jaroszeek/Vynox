@@ -79,8 +79,8 @@ class PlaybackQueue @Inject constructor(
 
     fun next() = skipTo(state.value.index + 1)
 
-    /** Po błędzie odtwarzania: ten sam film od nowa, od [positionMs]. */
-    fun reload(positionMs: Long) = state.update { it.copy(command = command(positionMs, reload = true)) }
+    /** Ten sam film od nowa od [positionMs], np. po błędzie odtwarzania albo po powrocie z telewizora. */
+    fun reload(positionMs: Long, play: Boolean = true) = state.update { it.copy(command = command(positionMs, play, reload = true)) }
 
     /** Odtwarzacz sam przeszedł do kolejnego filmu (z kolejki albo z autoodtwarzania). */
     fun advanceTo(video: Video) = state.update {

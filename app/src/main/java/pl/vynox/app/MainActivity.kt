@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.animation.doOnEnd
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.DeviceInfo
 import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.channels.Channel
@@ -105,7 +106,10 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         // Zamknięcie okna PiP zatrzymuje aktywność, gdy wciąż jest w trybie PiP: wtedy film też staje.
         // Bez odtwarzania w tle film staje po wyjściu z aplikacji (wejście w PiP aktywności nie zatrzymuje).
-        if (!isChangingConfigurations && (isInPictureInPictureMode || !backgroundPlayback)) playerConnection.player.value?.pause()
+        // Film na urządzeniu Cast gra dalej niezależnie od tych ustawień
+        val player = playerConnection.player.value
+        val casting = player?.deviceInfo?.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+        if (!isChangingConfigurations && !casting && (isInPictureInPictureMode || !backgroundPlayback)) player?.pause()
         playerConnection.disconnect()
         super.onStop()
     }

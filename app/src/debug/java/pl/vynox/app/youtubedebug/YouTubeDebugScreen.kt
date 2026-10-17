@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,11 +62,11 @@ import pl.vynox.app.ui.theme.VynoxTheme
 @Composable
 fun YouTubeDebugRoute(viewModel: YouTubeDebugViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    YouTubeDebugScreen(state, viewModel::load, viewModel::runDurabilityTest)
+    YouTubeDebugScreen(state, viewModel::load, viewModel::runDurabilityTest, viewModel::startCastProxy)
 }
 
 @Composable
-private fun YouTubeDebugScreen(state: YouTubeDebugUiState, onLoad: (String) -> Unit, onDurability: () -> Unit) {
+private fun YouTubeDebugScreen(state: YouTubeDebugUiState, onLoad: (String) -> Unit, onDurability: () -> Unit, onCastProxy: () -> Unit) {
     var input by rememberSaveable { mutableStateOf("") }
     val open: (String) -> Unit = { url ->
         input = url
@@ -93,7 +94,10 @@ private fun YouTubeDebugScreen(state: YouTubeDebugUiState, onLoad: (String) -> U
                 item { Section(R.string.yt_debug_error) { Mono(error, color = VynoxTheme.colors.error) } }
             }
             when (val result = state.result) {
-                is DebugResult.VideoResult -> videoSections(result.details, state.durability, onDurability, open)
+                is DebugResult.VideoResult -> {
+                    item { CastProxyCard(state.castUrl, onCastProxy) }
+                    videoSections(result.details, state.durability, onDurability, open)
+                }
                 is DebugResult.PlaylistResult -> item {
                     val details = result.details
                     Section(R.string.yt_debug_playlist) {
@@ -164,6 +168,15 @@ private fun LazyListScope.videoSections(
         }
     }
     item { Section(R.string.yt_debug_related) { details.related.take(10).forEach { ItemRow(it, open) } } }
+}
+
+@Composable
+private fun CastProxyCard(url: String?, onStart: () -> Unit) {
+    Section(R.string.yt_debug_cast_proxy) {
+        Text(stringResource(R.string.yt_debug_cast_proxy_info), style = MaterialTheme.typography.bodySmall, color = VynoxTheme.colors.textSecondary)
+        url?.let { SelectionContainer { Mono(it) } }
+        GlassButton(onClick = onStart, enabled = url == null) { Text(stringResource(R.string.yt_debug_cast_proxy_start)) }
+    }
 }
 
 @Composable

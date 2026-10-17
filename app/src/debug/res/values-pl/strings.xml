@@ -61,6 +61,9 @@
     <string name="yt_debug_muxed">Obraz z dźwiękiem i manifesty</string>
     <string name="yt_debug_subtitles">Napisy (* = automatyczne)</string>
     <string name="yt_debug_related">Podobne (dotknij, by wczytać)</string>
+    <string name="yt_debug_cast_proxy">Pośrednik Cast</string>
+    <string name="yt_debug_cast_proxy_info">Uruchamia serwer, z którego urządzenie Cast odtwarza ten film. Adres otwórz w odtwarzaczu DASH/HLS na komputerze w tej samej sieci Wi-Fi.</string>
+    <string name="yt_debug_cast_proxy_start">Uruchom pośrednika</string>
     <string name="yt_debug_durability">Test trwałości strumienia</string>
     <string name="yt_debug_durability_info">Pobiera ten sam adres strumienia teraz i po 70 s. Dwa razy kod 2xx (200 lub 206) oznacza, że odtwarzanie wytrzyma; 403 za drugim razem to znany problem YouTube.</string>
     <string name="yt_debug_durability_start">Uruchom test (70 s)</string>

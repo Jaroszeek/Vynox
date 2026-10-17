@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="nav_subscriptions">Subskrypcje</string>
     <string name="nav_home">Główna</string>
     <string name="nav_shorts">Shorts</string>
@@ -310,4 +310,9 @@
         <item quantity="many">%1$s polubień</item>
         <item quantity="other">%1$s polubienia</item>
     </plurals>
+    <string name="player_casting">Odtwarzanie na urządzeniu Cast</string>
+    <!-- Opisy przycisku Cast z Media3 (biblioteka nie ma polskiego tłumaczenia) -->
+    <string name="media_route_button_disconnected" tools:ignore="UnusedResources">Przesyłaj na urządzenie Cast</string>
+    <string name="media_route_button_connecting" tools:ignore="UnusedResources">Przesyłanie: łączenie</string>
+    <string name="media_route_button_connected" tools:ignore="UnusedResources">Przesyłanie: połączono</string>
 </resources>

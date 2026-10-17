@@ -5,7 +5,9 @@ Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 - odtwarzanie z linku (także ze schowka), wyszukiwarka z podpowiedziami i filtrami
 - ekran główny z propozycjami, Shorts w pionowym przewijaniu, subskrypcje
 - odtwarzacz z wyborem jakości (do 4K), prędkością, napisami, ścieżkami audio, trybem „tylko audio”, gestami, mini-playerem, PiP i odtwarzaniem w tle
-- historia, ulubione, własne playlisty i kolejka (w pamięci telefonu)
+- komentarze pod filmem z sortowaniem i odpowiedziami
+- Chromecast: wysyłanie filmu na telewizor i z powrotem bez utraty miejsca
+- historia, ulubione, własne playlisty i kolejka (w pamięci telefonu), kopia zapasowa do pliku i import subskrypcji z Google Takeout i NewPipe
 - SponsorBlock: pomijanie sponsorów, intro, przypomnień o subskrypcji itd.
 - pobieranie filmów i dźwięku do oglądania bez internetu
 - opcjonalne konto Google: propozycje, subskrypcje i Shorts z Twojego konta YouTube
@@ -15,7 +17,8 @@ Vynox nie jest powiązany z YouTube ani Google. Blokowanie reklam narusza regula
 
 ## Prywatność
 
-- Bez analityki, telemetrii i usług Google Play.
+- Bez analityki i telemetrii. Usługi Google Play służą wyłącznie do Chromecasta (Google Cast SDK); bez nich aplikacja działa, tylko przycisk Cast się nie pokazuje.
+- Podczas Cast telewizor pobiera film przez telefon (lokalny serwer w sieci Wi-Fi, tylko na czas sesji, z losowym tokenem w adresie), bo serwery YouTube nie wpuszczają odbiornika Cast bezpośrednio. Telefon musi być w tej samej sieci co telewizor.
 - Dane trafiają tylko do YouTube i Google (treści, opcjonalne logowanie) oraz do SponsorBlock (`sponsor.ajay.app`, tylko skrót identyfikatora filmu, a nie sam identyfikator; wyłączony SponsorBlock nie wysyła nic).
 - Logowanie jest nieoficjalne: odbywa się na stronie Google w aplikacji, hasło nie przechodzi przez kod Vynox, a sesja jest szyfrowana kluczem z Android Keystore. YouTube może taką metodę w każdej chwili zablokować albo ograniczyć konto.
 

@@ -25,8 +25,8 @@ android {
         applicationId = "pl.vynox.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 16
-        versionName = "0.16.0"
+        versionCode = 17
+        versionName = "0.17.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -94,6 +94,8 @@ dependencies {
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.session)
+    // Chromecast (Google Cast SDK): jedyny wyjątek od zakazu Play Services, uzgodniony dla Etapu 17
+    implementation(libs.media3.cast)
     implementation(libs.media3.ui.compose)
     implementation(libs.newpipe.extractor)
     // Typy JSON z API NewPipe; w działającej aplikacji jest wersja, którą wnosi sam ekstraktor

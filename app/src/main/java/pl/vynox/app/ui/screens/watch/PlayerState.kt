@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -58,6 +59,10 @@ class PlayerState internal constructor(private val player: Player) {
     var mediaId by mutableStateOf<String?>(null)
         private set
 
+    /** Film gra na urządzeniu Cast, a telefon jest tylko pilotem. */
+    var isRemote by mutableStateOf(false)
+        private set
+
     val isBuffering: Boolean get() = playbackState == Player.STATE_BUFFERING
 
     internal fun update() {
@@ -75,6 +80,7 @@ class PlayerState internal constructor(private val player: Player) {
         seekable = player.isCurrentMediaItemSeekable
         videoSize = player.videoSize
         mediaId = player.currentMediaItem?.mediaId
+        isRemote = player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
     }
 }
 

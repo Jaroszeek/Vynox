@@ -1,6 +1,7 @@
 package pl.vynox.app.ui.screens.watch
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +39,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.media3.cast.MediaRouteButton
+import androidx.media3.cast.MediaRouteButtonState
+import androidx.media3.cast.rememberMediaRouteButtonState
+import androidx.media3.common.util.UnstableApi
 import pl.vynox.app.R
 import pl.vynox.app.domain.model.SponsorCategory
 import pl.vynox.app.ui.components.formatDuration
@@ -67,6 +75,8 @@ data class ControlsModel(
     val hasNext: Boolean,
     /** Segmenty SponsorBlock na pasku postępu. */
     val marks: List<SliderMark> = emptyList(),
+    /** Film gra na urządzeniu Cast: jakość, napisy i ścieżki wybiera telewizor. */
+    val casting: Boolean = false,
 )
 
 enum class PlayerMenu { QUALITY, SPEED, SUBTITLES, AUDIO }
@@ -75,9 +85,11 @@ enum class PlayerMenu { QUALITY, SPEED, SUBTITLES, AUDIO }
  * Kontrolki nad obrazem. Wideo leży na SurfaceView, którego żadne szkło nie rozmyje, więc to
  * „szkło bez próbkowania”: półprzezroczyste wypełnienie, świecąca krawędź i refleks.
  */
+@OptIn(UnstableApi::class)
 @Composable
 fun PlayerControls(
     model: ControlsModel,
+    castPicker: MediaRouteButtonState,
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onMenu: (PlayerMenu) -> Unit,
@@ -94,7 +106,7 @@ fun PlayerControls(
 ) {
     var seekPreviewMs by remember { mutableStateOf<Long?>(null) }
     Box(modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).padding(contentPadding)) {
-        TopRow(model, onMenu, onToggleAudioOnly, onCollapse, onPip, Modifier.align(Alignment.TopCenter))
+        TopRow(model, castPicker, onMenu, onToggleAudioOnly, onCollapse, onPip, Modifier.align(Alignment.TopCenter))
         val preview = seekPreviewMs
         if (preview != null) {
             SeekPreview(preview, model.durationMs, Modifier.align(Alignment.Center))
@@ -156,9 +168,11 @@ private fun QueueButton(available: Boolean, @DrawableRes icon: Int, description:
     if (available) ControlButton(icon, description, onClick) else Spacer(Modifier.size(48.dp))
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 private fun TopRow(
     model: ControlsModel,
+    castPicker: MediaRouteButtonState,
     onMenu: (PlayerMenu) -> Unit,
     onToggleAudioOnly: () -> Unit,
     onCollapse: () -> Unit,
@@ -168,6 +182,11 @@ private fun TopRow(
     Row(modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         ControlButton(R.drawable.ic_collapse, stringResource(R.string.player_collapse), onCollapse)
         Spacer(Modifier.weight(1f))
+        CastButton(castPicker)
+        if (model.casting) {
+            ControlButton(R.drawable.ic_speed, stringResource(R.string.player_speed)) { onMenu(PlayerMenu.SPEED) }
+            return@Row
+        }
         if (!model.audioOnly) ControlButton(R.drawable.ic_quality, stringResource(R.string.player_quality)) { onMenu(PlayerMenu.QUALITY) }
         ControlButton(R.drawable.ic_speed, stringResource(R.string.player_speed)) { onMenu(PlayerMenu.SPEED) }
         if (model.hasSubtitles) {
@@ -184,6 +203,15 @@ private fun TopRow(
         )
         if (!model.audioOnly) ControlButton(R.drawable.ic_pip, stringResource(R.string.player_pip), onPip)
     }
+}
+
+/** Przycisk Media3 otwiera systemowy wybór urządzenia; bez Usług Google sam się nie pokazuje. */
+@OptIn(UnstableApi::class)
+@Composable
+private fun CastButton(state: MediaRouteButtonState) {
+    // W podglądzie Compose nie ma Cast
+    if (LocalInspectionMode.current) return
+    CompositionLocalProvider(LocalContentColor provides VynoxTheme.colors.textPrimary) { MediaRouteButton(Modifier.size(48.dp), state) }
 }
 
 @Composable
@@ -274,21 +302,23 @@ private val PreviewModel = ControlsModel(
 )
 
 @Preview(backgroundColor = 0xFF303036, showBackground = true, widthDp = 400)
+@OptIn(UnstableApi::class)
 @Composable
 private fun PlayerControlsPreview() {
     VynoxTheme {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-            PlayerControls(PreviewModel, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            PlayerControls(PreviewModel, rememberMediaRouteButtonState(), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }
 
 @Preview(backgroundColor = 0xFF303036, showBackground = true, widthDp = 400)
+@OptIn(UnstableApi::class)
 @Composable
 private fun PlayerControlsLivePreview() {
     VynoxTheme {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-            PlayerControls(PreviewModel.copy(isLive = true, atLiveEdge = false, showPlay = true), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            PlayerControls(PreviewModel.copy(isLive = true, atLiveEdge = false, showPlay = true), rememberMediaRouteButtonState(), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

@@ -26,6 +26,7 @@ import pl.vynox.app.domain.repository.ChannelSource
 import pl.vynox.app.domain.repository.PlaylistSource
 import pl.vynox.app.domain.repository.SearchSource
 import pl.vynox.app.domain.repository.StreamResolver
+import pl.vynox.app.player.CastProxy
 import javax.inject.Inject
 
 sealed interface DebugResult {
@@ -49,6 +50,8 @@ data class YouTubeDebugUiState(
     val result: DebugResult? = null,
     val error: String? = null,
     val durability: DurabilityTest? = null,
+    /** Adres filmu w pośredniku Cast (do sprawdzenia w przeglądarce w tej samej sieci). */
+    val castUrl: String? = null,
 )
 
 const val DURABILITY_WAIT_SECONDS = 70
@@ -60,6 +63,7 @@ class YouTubeDebugViewModel @Inject constructor(
     private val channels: ChannelSource,
     private val playlists: PlaylistSource,
     private val client: OkHttpClient,
+    private val castProxy: CastProxy,
 ) : ViewModel() {
 
     private val state = MutableStateFlow(YouTubeDebugUiState())
@@ -92,6 +96,13 @@ class YouTubeDebugViewModel @Inject constructor(
             }
         }
     }
+
+    fun startCastProxy() {
+        val video = (state.value.result as? DebugResult.VideoResult)?.details?.video ?: return
+        state.update { it.copy(castUrl = castProxy.mediaUrl(video.id, video.isLive)) }
+    }
+
+    override fun onCleared() = castProxy.stop()
 
     /** Bierze najmniejszą ścieżkę obrazu (mało danych) i sprawdza, czy po minucie adres wciąż działa. */
     fun runDurabilityTest() {

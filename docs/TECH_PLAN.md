@@ -397,6 +397,7 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 | NewPipe Extractor (JitPack) | v0.26.5 | dane z YouTube bez konta | 4 |
 | nanojson (JitPack, `compileOnly`) | wersja z NewPipe | typy JSON do `YoutubeDescriptionHelper` (tekst komentarzy z linkami jako HTML); w działającej aplikacji jest kopia wnoszona przez NewPipe | 16 |
 | Media3 (`exoplayer`, `exoplayer-dash`, `exoplayer-hls`, `session`, `ui-compose`) | 1.11.1 | odtwarzacz, sesja multimedialna, wideo w Compose | 5 |
+| Media3 `cast` (z Google Cast SDK `play-services-cast-framework` 22.3.1 i MediaRouter) | 1.11.1 | Chromecast: `CastPlayer` przenoszący odtwarzanie, przycisk Cast w Compose; jedyny uzgodniony wyjątek od zakazu Play Services | 17 |
 | Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.6.3 | miniatury i avatary na wspólnym OkHttp | 7 |
 | *warunkowo:* `androidx.webkit` | 1.17.1 | tylko jeśli WebView (logowanie, PoToken) będzie wymagał funkcji spoza platformy | 5b / 12 |
 
@@ -453,6 +454,14 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 - Import łączy dane: historia (nowszy wpis wygrywa), playlisty rozpoznawane po nazwie i dacie utworzenia, subskrypcje bez nadpisywania istniejących, ustawienia z kopii.
 - Rozpoznawanie pliku: kopia Vynox (`"app": "Vynox"`), NewPipe (`subscriptions[]` z `service_id = 0`), Google Takeout (CSV, szukamy identyfikatora „UC…” w każdym wierszu, bo nagłówek bywa przetłumaczony).
 - Avatary zaimportowanych kanałów: `ChannelSource.channel()` po 3 naraz w tle.
+
+### Etap 17: Chromecast (zrealizowane)
+- `CastPlayer` z Media3 1.11 (`setLocalPlayer`): sesja ma jeden odtwarzacz, który sam przenosi kolejkę i pozycję na urządzenie Cast i z powrotem; odbiornik domyślny Media3 (CAF, Shaka).
+- Odbiornik nie pobierze strumieni YouTube sam: googlevideo nie wysyła nagłówków CORS i wymaga zapytań jak z aplikacji YouTube (POST, `range`, `rn`, User-Agent). Dlatego `CastProxy`: serwer HTTP w telefonie (tylko w trakcie sesji, adres Wi-Fi, losowy token, wyłącznie hosty `googlevideo.com`), manifest DASH z adresami przez pośrednika, HLS transmisji z przepisanymi listami, fragmenty przez to samo `YouTubeDataSource` co lokalne odtwarzanie (odświeżanie po 403), typ fragmentów HLS rozpoznawany po pierwszych bajtach (TS / AAC z ID3). Tak samo robi Grayjay.
+- Powrót z TV: adresy pośrednika poza sesją nie działają, więc `CastTransfer` ładuje bieżący film z kolejki od nowa w tym samym miejscu (`PlaybackQueue.reload`).
+- W trakcie Cast: powiadomienie zostaje mimo wyłączonego odtwarzania w tle (usługa na pierwszym planie trzyma pośrednika), `WAKE_LOCK` na czas sesji (bez niego procesor przy wygaszonym ekranie zatrzymałby wysyłanie), brak automatycznego PiP i pauzy po wyjściu z aplikacji.
+- Weryfikacja bez urządzenia Cast: Shaka Player w Chrome odtwarzał przez pośrednika z emulatora film 1080p (z przewijaniem) i transmisję HLS; ekran debug ma kartę „Pośrednik Cast” z adresem manifestu.
+- Okno wyboru urządzenia na Androidzie ≤ 16 to dialog Media3 (nadpisany ciemny styl `AppThemeDialog`); od Androida 17 przy targetSdk 37 systemowy przełącznik wyjścia.
 
 ### Etap 16: komentarze (zrealizowane)
 - Źródło: własny parser InnerTube (`InnerTubeCommentsSource`, klient WEB jak w NewPipe) zamiast `CommentsInfo` z NewPipe, za zgodą użytkownika: NewPipe v0.26.5 nie widzi avatarów autorów (YouTube przeniósł je do `author.avatarThumbnailUrl`). Komentarze są encjami w `frameworkUpdates`, a wątki tylko wskazują na nie kluczami (`commentKey`, `toolbarStateKey`).
