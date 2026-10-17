@@ -264,4 +264,22 @@
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_info">Signing out removes the session and all sign-in data from this device.</string>
     <string name="account_expired">Your YouTube session has expired</string>
+
+    <string name="settings_backup">Backup</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_export_summary">History, favorites, playlists, subscriptions and settings to a file</string>
+    <string name="backup_import">Import from file</string>
+    <string name="backup_import_summary">Vynox backup, YouTube subscriptions (Google Takeout) or NewPipe</string>
+    <string name="backup_exported">Backup saved</string>
+    <string name="backup_restored">Backup restored</string>
+    <string name="backup_unrecognized">This file isn\'t a Vynox backup or a subscriptions export</string>
+    <string name="backup_failed">Couldn\'t read or save the file</string>
+    <plurals name="backup_subscriptions">
+        <item quantity="one">Imported %1$d subscription</item>
+        <item quantity="other">Imported %1$d subscriptions</item>
+    </plurals>
+    <plurals name="backup_subscriptions_local">
+        <item quantity="one">Imported %1$d subscription to this device. You\'ll see it after signing out.</item>
+        <item quantity="other">Imported %1$d subscriptions to this device. You\'ll see them after signing out.</item>
+    </plurals>
 </resources>

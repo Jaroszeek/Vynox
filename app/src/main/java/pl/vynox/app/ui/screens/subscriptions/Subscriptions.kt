@@ -112,7 +112,12 @@ class SubscriptionsViewModel @Inject constructor(
                     shorts = page.items.filter(Video::isShort).take(SHELF_MAX),
                 )
             }
-            false -> combine(channels, feed, shorts) { list, videos, shortVideos -> SubscriptionsUiState(list.orEmpty(), list != null, videos, shortVideos) }
+            false -> combine(channels, feed, shorts) { list, videos, shortVideos ->
+                // RSS nie podaje avatarów; bierzemy je z subskrypcji, także te dociągnięte po imporcie
+                val avatars = list.orEmpty().associate { it.id to it.avatarUrl }
+                val withAvatar = { video: Video -> video.copy(channelAvatarUrl = video.channelAvatarUrl ?: avatars[video.channelId]) }
+                SubscriptionsUiState(list.orEmpty(), list != null, videos.copy(items = videos.items.map(withAvatar)), shortVideos.map(withAvatar))
+            }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubscriptionsUiState())
 
@@ -152,13 +157,10 @@ class SubscriptionsViewModel @Inject constructor(
         }
         feed.update { if (refresh && it.items.isNotEmpty()) it.copy(refreshing = true) else PagedState() }
         job = viewModelScope.launch {
-            // RSS nie podaje avatarów, a mamy je z chwili subskrypcji
-            val avatars = list.associate { it.id to it.avatarUrl }
             source.latest(list.map { it.id }, refresh).fold(
                 onSuccess = { videos ->
-                    val withAvatars = videos.map { it.copy(channelAvatarUrl = it.channelAvatarUrl ?: avatars[it.channelId]) }
-                    feed.value = PagedState(withAvatars.filterNot { it.isShort }, loading = false, endReached = true)
-                    shorts.value = withAvatars.filter { it.isShort }.take(SHELF_MAX)
+                    feed.value = PagedState(videos.filterNot { it.isShort }, loading = false, endReached = true)
+                    shorts.value = videos.filter { it.isShort }.take(SHELF_MAX)
                 },
                 onFailure = { error ->
                     val appError = error as? AppError ?: AppError.Unknown(error)

@@ -264,4 +264,26 @@
     <string name="account_sign_out">Wyloguj</string>
     <string name="account_sign_out_info">Wylogowanie usuwa z urządzenia sesję i wszystkie dane logowania.</string>
     <string name="account_expired">Sesja YouTube wygasła</string>
+
+    <string name="settings_backup">Kopia zapasowa</string>
+    <string name="backup_export">Eksportuj kopię zapasową</string>
+    <string name="backup_export_summary">Historia, ulubione, playlisty, subskrypcje i ustawienia do pliku</string>
+    <string name="backup_import">Importuj z pliku</string>
+    <string name="backup_import_summary">Kopia Vynox, subskrypcje z YouTube (Google Takeout) albo z NewPipe</string>
+    <string name="backup_exported">Zapisano kopię zapasową</string>
+    <string name="backup_restored">Przywrócono kopię zapasową</string>
+    <string name="backup_unrecognized">To nie jest kopia Vynox ani eksport subskrypcji</string>
+    <string name="backup_failed">Nie udało się odczytać albo zapisać pliku</string>
+    <plurals name="backup_subscriptions">
+        <item quantity="one">Zaimportowano %1$d subskrypcję</item>
+        <item quantity="few">Zaimportowano %1$d subskrypcje</item>
+        <item quantity="many">Zaimportowano %1$d subskrypcji</item>
+        <item quantity="other">Zaimportowano %1$d subskrypcji</item>
+    </plurals>
+    <plurals name="backup_subscriptions_local">
+        <item quantity="one">Zaimportowano %1$d subskrypcję na tym urządzeniu. Zobaczysz ją po wylogowaniu.</item>
+        <item quantity="few">Zaimportowano %1$d subskrypcje na tym urządzeniu. Zobaczysz je po wylogowaniu.</item>
+        <item quantity="many">Zaimportowano %1$d subskrypcji na tym urządzeniu. Zobaczysz je po wylogowaniu.</item>
+        <item quantity="other">Zaimportowano %1$d subskrypcji na tym urządzeniu. Zobaczysz je po wylogowaniu.</item>
+    </plurals>
 </resources>

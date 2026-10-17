@@ -29,6 +29,9 @@ interface WatchHistoryDao {
 
     @Query("DELETE FROM watch_history")
     suspend fun deleteAll()
+
+    @Query("SELECT * FROM watch_history")
+    suspend fun allOnce(): List<WatchHistoryEntity>
 }
 
 /** Ile filmu obejrzano: pasek postępu na kartach. */

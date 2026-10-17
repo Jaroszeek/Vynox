@@ -292,7 +292,7 @@ Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i 
 - Testy jednostkowe: parser linków, mapowanie NewPipe → modele domenowe, logika wyboru jakości, logika SponsorBlock.
 
 ## 8. Czego nie robić
-- Nie dodawaj analityki, telemetrii, reklam, Firebase ani Google Play Services bez mojej zgody.
+- Nie dodawaj analityki, telemetrii, reklam, Firebase ani Google Play Services bez mojej zgody. (Wyjątek uzgodniony 2026-10-17: Google Cast SDK w Etapie 17, tylko do Chromecasta.)
 - Nie wysyłaj danych nigdzie poza YouTube/Google i SponsorBlock (inne serwisy tylko po mojej zgodzie).
 - Nie implementuj funkcji spoza tej specyfikacji bez pytania. Pomysły dopisuj do sekcji 10.
 - Nie używaj wycofanych API. Przy wątpliwościach sprawdź dokumentację.
@@ -372,10 +372,25 @@ Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i 
 - Przeprowadź mnie przez utworzenie klucza do podpisywania APK (hasła wpisuję sam, klucz nie trafia do repo).
 - **Gotowe, gdy** podpisany release APK instaluje się i działa na czystym emulatorze.
 
+### Etapy po wydaniu (wybrane z sekcji 10, 2026-10-17)
+
+### Etap 15: Kopia zapasowa i import subskrypcji
+- Eksport i import danych do pliku wybranego przez użytkownika (historia, ulubione, playlisty, lokalne subskrypcje, historia wyszukiwań, ustawienia); bez sesji konta i bez pobranych plików.
+- Import subskrypcji z YouTube (Google Takeout, `subscriptions.csv`) i z NewPipe (eksport subskrypcji JSON).
+- **Gotowe, gdy** kopia z jednej instalacji przywraca dane w drugiej, a subskrypcje z obu źródeł pojawiają się w zakładce Subskrypcje.
+
+### Etap 16: Komentarze pod filmem
+- Komentarze na ekranie filmu (z NewPipe): sortowanie, odpowiedzi, przewijanie bez końca, stany ładowania i błędów, w stylu szkła.
+- **Gotowe, gdy** komentarze i odpowiedzi wczytują się dla zwykłych filmów, a filmy z wyłączonymi komentarzami pokazują czytelną informację.
+
+### Etap 17: Chromecast
+- Wysyłanie filmu na urządzenie Cast z odtwarzacza (Google Cast SDK; zgoda na Google Play Services tylko na potrzeby tej funkcji), przełączanie między telefonem a telewizorem bez utraty pozycji.
+- **Gotowe, gdy** film odtwarza się na urządzeniu Cast, a sterowanie z telefonu działa.
+
 ---
 
 ## 10. Pomysły na później (nie realizuj bez mojej decyzji)
-- Komentarze pod filmem, Chromecast, widżet na ekran główny, import subskrypcji, kopia zapasowa danych.
+- Widżet na ekran główny.
 
 ---
 
@@ -397,3 +412,6 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - [x] Etap 12: Konto Google — 2026-10-16: logowanie na stronie Google w WebView (bez wstrzykiwania kodu) z wyborem kanału, sesja zaszyfrowana kluczem z Keystore, zapytania tylko do youtube.com (SAPISIDHASH jak w yt-dlp), Główna, Subskrypcje i Shorts z konta, „Subskrybuj” na koncie, wygaśnięcie sesji z powrotem do źródeł anonimowych, wylogowanie czyści wszystko. Odtwarzanie przez konto przy blokadzie (klient TV) przetestowane tylko testami jednostkowymi. Odłożone: wysyłanie historii oglądania do YouTube (poza specyfikacją).
 - [x] Etap 13: Ikona i ekran startowy — 2026-10-17: logo „V” z dwóch szklanych ostrzy (półprzezroczyste wypełnienie, świecąca krawędź, refleks, jaśniejsze nałożenie u dołu) jako ikona adaptacyjna z warstwą monochromatyczną, wszystko w wektorach (usunięte szablonowe bitmapy); natywny ekran startowy z przejściem, w którym logo rośnie, rozmywa się i znika; to samo „V” w powiadomieniu odtwarzania. Ikona z motywem nie była sprawdzana w launcherze emulatora.
 - [x] Etap 14: Szlif i wydanie — 2026-10-17: release z R8 (7,3 MB zamiast 52 MB, start ok. 0,36 s), podpis kluczem użytkownika z `keystore.properties` spoza repo, podpisany APK sprawdzony na czystym emulatorze (Główna, odtwarzanie, Shorts, ekran startowy, ikona), instrumentalny test migracji bazy 1→4, jedna reguła etykiet jakości w odtwarzaczu i pobieraniu, poprawki dostępności i komunikatów, komplet tłumaczeń, README, nowa ikona „Polerowane szkło” (wybrana z trzech wariantów). Wydania na GitHub zawierają odtąd podpisany APK release (bez ekranów debug). Odłożone: profil bazowy (wymaga osobnego modułu), ocena płynności na prawdziwym telefonie.
+- [x] Etap 15: Kopia zapasowa i import subskrypcji — 2026-10-17: eksport i import jednego pliku JSON przez systemowy wybór pliku (historia, ulubione, playlisty, lokalne subskrypcje, historia wyszukiwań, ustawienia; bez sesji konta i pobranych plików), import dokłada dane zamiast kasować, jeden przycisk rozpoznaje kopię Vynox, Google Takeout (CSV) i eksport NewPipe (JSON), avatary zaimportowanych kanałów dociągane w tle. Odłożone: import subskrypcji prosto na konto YouTube (po zalogowaniu trafiają do lokalnych).
+- [ ] Etap 16: Komentarze pod filmem
+- [ ] Etap 17: Chromecast

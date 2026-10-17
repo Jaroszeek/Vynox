@@ -446,6 +446,13 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 - **Etap 14:** włączenie R8 (`optimization { enable = true }`) i sprawdzenie reguł.
   - *Zrealizowane:* reguły z `keepRules/rules.keep` (NewPipe, Rhino) wystarczyły bez zmian (brak `missing_rules.txt`), APK 7,3 MB. Podpis z `keystore.properties` (poza repo), test migracji `room3-testing` na urządzeniu. Ikona zmieniona na wariant „Polerowane szkło” (jedno „V” jako gruby obrys z obwódką i refleksem), bo pierwsza wersja się nie podobała.
 
+### Etap 15: kopia zapasowa (zrealizowane)
+- Format: jeden JSON (`VynoxBackup`) z encjami Room i `AppSettings` oznaczonymi `@Serializable`; `ignoreUnknownKeys` i wartości domyślne, więc kopie działają między wersjami. Bez sesji konta (klucz zostaje w Keystore urządzenia) i bez pobranych plików.
+- Zapis i odczyt przez Storage Access Framework (`CreateDocument`/`OpenDocument`), bez uprawnień do pamięci.
+- Import łączy dane: historia (nowszy wpis wygrywa), playlisty rozpoznawane po nazwie i dacie utworzenia, subskrypcje bez nadpisywania istniejących, ustawienia z kopii.
+- Rozpoznawanie pliku: kopia Vynox (`"app": "Vynox"`), NewPipe (`subscriptions[]` z `service_id = 0`), Google Takeout (CSV, szukamy identyfikatora „UC…” w każdym wierszu, bo nagłówek bywa przetłumaczony).
+- Avatary zaimportowanych kanałów: `ChannelSource.channel()` po 3 naraz w tle.
+
 ---
 
 ## 7. Pytania do Ciebie

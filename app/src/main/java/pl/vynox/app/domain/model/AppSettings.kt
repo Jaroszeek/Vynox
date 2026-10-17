@@ -1,6 +1,9 @@
 package pl.vynox.app.domain.model
 
+import kotlinx.serialization.Serializable
+
 /** Wszystkie ustawienia z ekranu Ustawień (specyfikacja 5.9); wartości domyślne obowiązują po instalacji. */
+@Serializable
 data class AppSettings(
     val theme: AppTheme = AppTheme.DARK,
     val customAccent: Int = DEFAULT_ACCENT,

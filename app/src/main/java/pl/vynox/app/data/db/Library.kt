@@ -11,10 +11,12 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 import pl.vynox.app.domain.model.ChannelSummary
 import pl.vynox.app.domain.model.Video
 
 /** Dane karty filmu zapisane razem z nim (ulubione, playlisty), żeby listy działały bez sieci. */
+@Serializable
 data class VideoColumns(
     @ColumnInfo(name = "video_id") val videoId: String,
     val title: String,
@@ -31,12 +33,14 @@ data class VideoColumns(
 
 fun Video.toColumns() = VideoColumns(id, title, channelName, channelId, channelAvatarUrl, thumbnailUrl, durationSeconds, isLive, isShort)
 
+@Serializable
 @Entity(tableName = "favorites", primaryKeys = ["video_id"])
 data class FavoriteEntity(
     @Embedded val video: VideoColumns,
     @ColumnInfo(name = "added_at") val addedAt: Long,
 )
 
+@Serializable
 @Entity(tableName = "playlists")
 data class PlaylistEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -44,6 +48,7 @@ data class PlaylistEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
 )
 
+@Serializable
 @Entity(tableName = "playlist_items", primaryKeys = ["playlist_id", "video_id"], indices = [Index("video_id")])
 data class PlaylistItemEntity(
     @ColumnInfo(name = "playlist_id") val playlistId: Long,
@@ -61,6 +66,7 @@ data class PlaylistOverview(
 )
 
 /** Lokalna subskrypcja kanału (bez konta); [channelId] to zawsze „UC…”, bo z niego powstaje adres RSS. */
+@Serializable
 @Entity(tableName = "subscriptions")
 data class SubscriptionEntity(
     @PrimaryKey @ColumnInfo(name = "channel_id") val channelId: String,
@@ -78,6 +84,12 @@ interface FavoritesDao {
 
     @Query("SELECT video_id FROM favorites")
     fun ids(): Flow<List<String>>
+
+    @Query("SELECT * FROM favorites")
+    suspend fun allOnce(): List<FavoriteEntity>
+
+    @Upsert
+    suspend fun upsertAll(entries: List<FavoriteEntity>)
 
     @Upsert
     suspend fun upsert(entry: FavoriteEntity)
@@ -103,6 +115,9 @@ interface PlaylistDao {
 
     @Query("SELECT * FROM playlists WHERE id = :id")
     suspend fun playlistOnce(id: Long): PlaylistEntity?
+
+    @Query("SELECT * FROM playlists ORDER BY created_at")
+    suspend fun playlistsOnce(): List<PlaylistEntity>
 
     @Query("SELECT * FROM playlist_items WHERE playlist_id = :playlistId ORDER BY position")
     fun items(playlistId: Long): Flow<List<PlaylistItemEntity>>
@@ -172,6 +187,19 @@ interface SubscriptionDao {
 
     @Upsert
     suspend fun upsert(entry: SubscriptionEntity)
+
+    @Query("SELECT * FROM subscriptions")
+    suspend fun allOnce(): List<SubscriptionEntity>
+
+    @Upsert
+    suspend fun upsertAll(entries: List<SubscriptionEntity>)
+
+    /** Kanały bez avatara, np. z importu subskrypcji (Takeout ich nie podaje). */
+    @Query("SELECT channel_id FROM subscriptions WHERE avatar_url IS NULL")
+    suspend fun withoutAvatar(): List<String>
+
+    @Query("UPDATE subscriptions SET avatar_url = :avatarUrl, name = CASE WHEN name = '' THEN :name ELSE name END WHERE channel_id = :channelId")
+    suspend fun setChannelInfo(channelId: String, name: String, avatarUrl: String?)
 
     @Query("DELETE FROM subscriptions WHERE channel_id = :channelId")
     suspend fun delete(channelId: String)

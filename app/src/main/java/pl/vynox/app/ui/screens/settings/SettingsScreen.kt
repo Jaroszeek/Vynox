@@ -1,6 +1,8 @@
 package pl.vynox.app.ui.screens.settings
 
 import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -42,6 +44,7 @@ import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.glass.VynoxSwitchRow
 import pl.vynox.app.ui.theme.VynoxTheme
 import pl.vynox.app.ui.theme.labelRes
+import java.time.LocalDate
 
 private val SubtitleLanguages = listOf("", "pl", "en", "de", "es", "fr", "it", "uk", "pt", "ja")
 
@@ -56,7 +59,17 @@ fun SettingsRoute(
     val snackbarHostState = LocalSnackbarHostState.current
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
-        viewModel.messages.collect { snackbarHostState.showSnackbar(resources.getString(it)) }
+        viewModel.messages.collect { message ->
+            val text = message.count?.let { resources.getQuantityString(message.res, it, it) } ?: resources.getString(message.res)
+            snackbarHostState.showSnackbar(text)
+        }
+    }
+    // Systemowy wybór pliku: bez uprawnień do pamięci, a plik może trafić też do chmury
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let(viewModel::exportBackup)
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::importFile)
     }
     state?.let {
         SettingsScreen(
@@ -70,6 +83,9 @@ fun SettingsRoute(
                 clearCache = viewModel::clearCache,
                 openAccount = onOpenAccount,
                 openAbout = onOpenAbout,
+                exportBackup = { exportLauncher.launch("vynox-${LocalDate.now()}.json") },
+                // Takeout zapisuje CSV, a nie każdy menedżer plików zna jego typ, więc bez filtra
+                importFile = { importLauncher.launch(arrayOf("*/*")) },
             ),
         )
     }
@@ -83,6 +99,8 @@ class SettingsActions(
     val clearCache: () -> Unit,
     val openAccount: () -> Unit,
     val openAbout: () -> Unit,
+    val exportBackup: () -> Unit,
+    val importFile: () -> Unit,
 )
 
 @Composable
@@ -95,6 +113,7 @@ fun SettingsScreen(state: SettingsUiState, contentPadding: PaddingValues, action
         item { DownloadsSection(state.settings, actions.update, sectionModifier) }
         item { AccountSection(state.settings, state.accountName, actions, sectionModifier) }
         item { PrivacySection(state, actions, sectionModifier) }
+        item { BackupSection(actions, sectionModifier) }
         item {
             SettingsSection(R.string.settings_about, sectionModifier) {
                 SettingsRow(
@@ -271,6 +290,14 @@ private fun PrivacySection(state: SettingsUiState, actions: SettingsActions, mod
 }
 
 @Composable
+private fun BackupSection(actions: SettingsActions, modifier: Modifier) {
+    SettingsSection(R.string.settings_backup, modifier) {
+        SettingsRow(stringResource(R.string.backup_export), onClick = actions.exportBackup, subtitle = stringResource(R.string.backup_export_summary))
+        SettingsRow(stringResource(R.string.backup_import), onClick = actions.importFile, subtitle = stringResource(R.string.backup_import_summary))
+    }
+}
+
+@Composable
 private fun qualityLabel(quality: VideoQuality): String =
     quality.height?.let { stringResource(R.string.quality_value, it) } ?: stringResource(R.string.quality_auto)
 
@@ -299,7 +326,7 @@ private fun SettingsScreenPreview() {
         SettingsScreen(
             state = SettingsUiState(AppSettings(), AppLanguage.SYSTEM, cacheBytes = 12_345_678),
             contentPadding = PaddingValues(vertical = 16.dp),
-            actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+            actions = SettingsActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 }

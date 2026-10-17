@@ -18,4 +18,10 @@ interface SearchHistoryDao {
 
     @Query("DELETE FROM search_history")
     suspend fun deleteAll()
+
+    @Query("SELECT * FROM search_history")
+    suspend fun allOnce(): List<SearchHistoryEntity>
+
+    @Upsert
+    suspend fun upsertAll(entries: List<SearchHistoryEntity>)
 }

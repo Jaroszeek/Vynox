@@ -1,5 +1,6 @@
 package pl.vynox.app.ui.screens.settings
 
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.data.account.AccountRepository
+import pl.vynox.app.data.backup.BackupManager
+import pl.vynox.app.data.backup.ImportResult
 import pl.vynox.app.data.settings.AppDataCleaner
 import pl.vynox.app.data.settings.AppLanguageStore
 import pl.vynox.app.data.settings.SettingsRepository
@@ -31,20 +34,24 @@ data class SettingsUiState(
     val accountName: String? = null,
 )
 
+/** Komunikat w snackbarze: tekst albo (z [count]) odmiana liczbowa. */
+data class SettingsMessage(val res: Int, val count: Int? = null)
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val languageStore: AppLanguageStore,
     private val cleaner: AppDataCleaner,
-    accounts: AccountRepository,
+    private val backups: BackupManager,
+    private val accounts: AccountRepository,
 ) : ViewModel() {
 
     private val language = MutableStateFlow(languageStore.current())
     private val cacheBytes = MutableStateFlow(0L)
-    private val messageChannel = Channel<Int>(Channel.BUFFERED)
+    private val messageChannel = Channel<SettingsMessage>(Channel.BUFFERED)
 
-    /** Komunikaty do pokazania w snackbarze (identyfikatory tekstów). */
-    val messages: Flow<Int> = messageChannel.receiveAsFlow()
+    /** Komunikaty do pokazania w snackbarze. */
+    val messages: Flow<SettingsMessage> = messageChannel.receiveAsFlow()
 
     val uiState: StateFlow<SettingsUiState?> = combine(settingsRepository.settings, language, cacheBytes, accounts.state) { settings, language, cache, account ->
         SettingsUiState(settings, language, cache, (account as? AccountState.SignedIn)?.profile?.name)
@@ -70,10 +77,37 @@ class SettingsViewModel @Inject constructor(
         cacheBytes.value = cleaner.cacheSize()
     }
 
+    fun exportBackup(uri: Uri) {
+        viewModelScope.launch {
+            val message = runCatching { backups.export(uri) }.fold({ R.string.backup_exported }, { R.string.backup_failed })
+            messageChannel.send(SettingsMessage(message))
+        }
+    }
+
+    fun importFile(uri: Uri) {
+        viewModelScope.launch {
+            val message = runCatching { backups.import(uri) }.fold(
+                onSuccess = { result ->
+                    when (result) {
+                        ImportResult.Restored -> SettingsMessage(R.string.backup_restored)
+                        ImportResult.Unrecognized -> SettingsMessage(R.string.backup_unrecognized)
+                        // Po zalogowaniu zakładka pokazuje subskrypcje z konta, a import trafia do lokalnych
+                        is ImportResult.Subscriptions -> SettingsMessage(
+                            if (accounts.state.value is AccountState.SignedIn) R.plurals.backup_subscriptions_local else R.plurals.backup_subscriptions,
+                            result.added,
+                        )
+                    }
+                },
+                onFailure = { SettingsMessage(R.string.backup_failed) },
+            )
+            messageChannel.send(message)
+        }
+    }
+
     private fun runAndReport(@StringRes message: Int, action: suspend () -> Unit) {
         viewModelScope.launch {
             action()
-            messageChannel.send(message)
+            messageChannel.send(SettingsMessage(message))
         }
     }
 }

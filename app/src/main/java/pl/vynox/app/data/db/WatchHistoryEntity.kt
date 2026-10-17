@@ -3,9 +3,11 @@ package pl.vynox.app.data.db
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
+import kotlinx.serialization.Serializable
 import pl.vynox.app.domain.model.Video
 
 /** Obejrzany film z miejscem, w którym skończono oglądanie (wznawianie, historia, pasek postępu na kartach). */
+@Serializable
 @Entity(tableName = "watch_history")
 data class WatchHistoryEntity(
     @PrimaryKey @ColumnInfo(name = "video_id") val videoId: String,
