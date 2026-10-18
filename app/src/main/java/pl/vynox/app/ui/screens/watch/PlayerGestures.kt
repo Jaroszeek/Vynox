@@ -119,7 +119,8 @@ class PlayerGestureState {
 /**
  * Gesty z 5.3: dwuklik po prawej/lewej przewija o 15 s, a przytrzymanie gra 2x. W pełnym ekranie
  * przesunięcie od krawędzi do środka w skrajnej ćwiartce wysuwa pasek: z lewej jasności okna,
- * z prawej głośności (przy Cast: telewizora); potem ruch w pionie zmienia poziom. Samo pionowe
+ * z prawej głośności (przy Cast: telewizora); potem ruch w pionie zmienia poziom, a ruch z powrotem
+ * do krawędzi chowa pasek. Samo pionowe
  * przesunięcie (np. ściąganie powiadomień) niczego nie zmienia. W zwykłym widoku pionowe
  * przeciągnięcie zwija film do mini-playera ([onPanelDrag], [onPanelDragStopped]).
  */
@@ -194,6 +195,13 @@ private suspend fun PointerInputScope.detectLevelDrags(
         }
     }
 
+    fun hide(target: LevelBar) {
+        when (target) {
+            LevelBar.BRIGHTNESS -> state.brightness = null
+            LevelBar.VOLUME -> state.volume = null
+        }
+    }
+
     fun reveal(target: LevelBar) {
         when (target) {
             LevelBar.BRIGHTNESS -> state.brightness = brightness.current()
@@ -218,8 +226,16 @@ private suspend fun PointerInputScope.detectLevelDrags(
             // Każde przeciągnięcie konsumujemy, żeby nie skończyło się dotknięciem (pokazaniem kontrolek)
             change.consume()
             val target = bar ?: return@detectDragGestures
+            inward += if (target == LevelBar.BRIGHTNESS) amount.x else -amount.x
             if (revealed) {
-                adjust(target, -amount.y / (size.height * LEVEL_DRAG_HEIGHT))
+                // Ruch z powrotem w stronę krawędzi chowa pasek
+                if (inward < -revealDistance) {
+                    hide(target)
+                    bar = null
+                    state.adjusting = false
+                } else {
+                    adjust(target, -amount.y / (size.height * LEVEL_DRAG_HEIGHT))
+                }
                 return@detectDragGestures
             }
             // Ruch zaczęty w pionie to nie wysuwanie paska (np. ściąganie powiadomień)
@@ -228,11 +244,12 @@ private suspend fun PointerInputScope.detectLevelDrags(
                 return@detectDragGestures
             }
             first = false
-            inward += if (target == LevelBar.BRIGHTNESS) amount.x else -amount.x
             if (inward > revealDistance) {
                 reveal(target)
                 revealed = shown(target)
                 state.adjusting = revealed
+                // Od tej chwili liczymy, czy palec nie wraca do krawędzi
+                inward = 0f
             }
         },
         onDragEnd = { state.adjusting = false },
