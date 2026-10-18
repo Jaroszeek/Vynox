@@ -149,6 +149,7 @@
     <string name="player_seek_back_action">15 sekund wstecz</string>
     <string name="player_seek_forward_action">15 sekund do przodu</string>
     <string name="player_brightness">Jasność</string>
+    <string name="player_volume">Głośność</string>
     <string name="player_previous">Poprzedni film</string>
     <string name="player_next">Następny film</string>
     <string name="player_pip">Obraz w obrazie</string>

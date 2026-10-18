@@ -155,6 +155,7 @@
     <string name="player_seek_back_action">Back 15 seconds</string>
     <string name="player_seek_forward_action">Forward 15 seconds</string>
     <string name="player_brightness">Brightness</string>
+    <string name="player_volume">Volume</string>
     <string name="player_previous">Previous video</string>
     <string name="player_next">Next video</string>
     <string name="player_pip">Picture-in-picture</string>
