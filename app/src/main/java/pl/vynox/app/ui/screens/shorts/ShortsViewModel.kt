@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.vynox.app.core.AppError
 import pl.vynox.app.data.account.AccountRepository
+import pl.vynox.app.data.settings.SettingsRepository
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.data.youtube.shortThumbnail
 import pl.vynox.app.domain.model.Video
@@ -54,6 +55,7 @@ class ShortsViewModel @AssistedInject constructor(
     private val mediaItems: StreamMediaItems,
     private val shorts: ShortsPlayer,
     accounts: AccountRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -101,6 +103,8 @@ class ShortsViewModel @AssistedInject constructor(
     }
 
     fun retry() = loader.refresh()
+
+    fun toggleMinimal() = settings.update { it.copy(shortsMinimal = !it.shortsMinimal) }
 
     fun retryShort(videoId: String) {
         errors.update { it - videoId }

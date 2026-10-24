@@ -1,6 +1,7 @@
 package pl.vynox.app.ui.screens.shorts
 
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -81,9 +83,9 @@ private const val SPINNER_DELAY_MS = 1_000L
 // Pionowe Shorts wypełniają ekran (z przycięciem boków), szersze mieszczą się w całości
 private const val CROP_MAX_ASPECT = 0.6f
 
-/** [startId]: Short otwarty z karty albo linku; null to zakładka Shorts. */
+/** [startId]: Short otwarty z karty albo linku; null to zakładka Shorts. [minimal]: widok minimalistyczny z ustawień. */
 @Composable
-fun ShortsScreenRoute(startId: String?, contentPadding: PaddingValues) {
+fun ShortsScreenRoute(startId: String?, contentPadding: PaddingValues, minimal: Boolean) {
     val viewModel = hiltViewModel<ShortsViewModel, ShortsViewModel.Factory>(creationCallback = { it.create(startId) })
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Wyjście z ekranu albo z aplikacji wstrzymuje Shorts, powrót wznawia
@@ -91,7 +93,7 @@ fun ShortsScreenRoute(startId: String?, contentPadding: PaddingValues) {
         viewModel.setActive(true)
         onStopOrDispose { viewModel.setActive(false) }
     }
-    ShortsScreen(state, viewModel.player, contentPadding, viewModel::onPageSelected, viewModel::retry, viewModel::retryShort)
+    ShortsScreen(state, viewModel.player, contentPadding, minimal, viewModel::onPageSelected, viewModel::retry, viewModel::retryShort, viewModel::toggleMinimal)
 }
 
 /** Pełnoekranowy pionowy pager Shorts: przewinięcie zmienia film, dotknięcie wstrzymuje, przytrzymanie gra 2x. */
@@ -100,9 +102,11 @@ fun ShortsScreen(
     state: ShortsUiState,
     player: Player,
     contentPadding: PaddingValues,
+    minimal: Boolean,
     onPageSelected: (Int) -> Unit,
     onRetry: () -> Unit,
     onRetryShort: (String) -> Unit,
+    onToggleMinimal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val feed = state.feed
@@ -111,7 +115,15 @@ fun ShortsScreen(
             feed.loading -> CircularProgressIndicator(color = VynoxTheme.colors.accent)
             feed.error != null -> ErrorMessage(feed.error, onRetry)
             feed.items.isEmpty() -> ScreenMessage(stringResource(R.string.shorts_empty), icon = R.drawable.ic_shorts)
-            else -> ShortsPager(state, player, contentPadding, onPageSelected, onRetryShort)
+            else -> ShortsPager(state, player, contentPadding, minimal, onPageSelected, onRetryShort, onToggleMinimal)
+        }
+        // Bez filmów nie ma nakładki, a paski są schowane, więc z widoku minimalistycznego wyprowadza sam przełącznik
+        if (minimal && (feed.loading || feed.error != null || feed.items.isEmpty())) {
+            MinimalToggle(
+                minimal = true,
+                onToggleMinimal,
+                Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = contentPadding.calculateBottomPadding()),
+            )
         }
     }
 }
@@ -121,8 +133,10 @@ private fun ShortsPager(
     state: ShortsUiState,
     player: Player,
     contentPadding: PaddingValues,
+    minimal: Boolean,
     onPageSelected: (Int) -> Unit,
     onRetryShort: (String) -> Unit,
+    onToggleMinimal: () -> Unit,
 ) {
     val items = state.feed.items
     val pagerState = rememberPagerState { items.size }
@@ -142,7 +156,9 @@ private fun ShortsPager(
             player = player.takeIf { current && playerState.mediaId == short.id },
             playerState = playerState,
             contentPadding = contentPadding,
+            minimal = minimal,
             onRetry = { onRetryShort(short.id) },
+            onToggleMinimal = onToggleMinimal,
         )
     }
 }
@@ -157,7 +173,9 @@ private fun ShortPage(
     player: Player?,
     playerState: PlayerState?,
     contentPadding: PaddingValues,
+    minimal: Boolean,
     onRetry: () -> Unit,
+    onToggleMinimal: () -> Unit,
 ) {
     var aspect by remember { mutableFloatStateOf(SHORT_ASPECT) }
     val scale = if (aspect < CROP_MAX_ASPECT) ContentScale.Crop else ContentScale.Fit
@@ -180,18 +198,24 @@ private fun ShortPage(
         } else {
             frame()
         }
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(320.dp)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))),
-        )
+        if (!minimal) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(320.dp)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))),
+            )
+        }
+        // Nakładka zjeżdża w dół razem z chowaną wyspą nawigacji
+        val bottom by animateDpAsState(contentPadding.calculateBottomPadding(), label = "shortInfoBottom")
         ShortInfo(
             info,
+            minimal,
+            onToggleMinimal,
             Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 16.dp, end = 8.dp, bottom = contentPadding.calculateBottomPadding()),
+                .padding(start = 16.dp, end = 8.dp, bottom = bottom),
         )
         val playbackError = playerState?.error.takeIf { player != null }
         val waiting = current && (player == null || (playerState?.isBuffering == true && !playerState.showPlay))
@@ -242,13 +266,15 @@ private fun Modifier.shortsGestures(player: Player, state: PlayerGestureState): 
         }
 }
 
-/** Kanał, tytuł i szklane przyciski po prawej. */
+/** Kanał, tytuł i szklane przyciski po prawej; widok [minimal] zostawia tylko kanał, tytuł i swój przełącznik. */
 @Composable
-private fun ShortInfo(video: Video, modifier: Modifier = Modifier) {
+private fun ShortInfo(video: Video, minimal: Boolean, onToggleMinimal: () -> Unit, modifier: Modifier = Modifier) {
     val actions = LocalContentActions.current
     val copyLink = rememberCopyLink()
+    // Bez gradientu jasny obraz zlewałby się z tekstem, więc cień trzyma kontrast
+    val shadow = if (minimal) Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 8f) else null
     Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(if (minimal) 4.dp else 8.dp)) {
             video.channelName?.let { name ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -263,26 +289,52 @@ private fun ShortInfo(video: Video, modifier: Modifier = Modifier) {
                         AsyncImage(
                             video.channelAvatarUrl,
                             contentDescription = null,
-                            Modifier.size(32.dp).clip(VynoxShapes.Pill).background(VynoxTheme.colors.surface),
+                            Modifier.size(if (minimal) 24.dp else 32.dp).clip(VynoxShapes.Pill).background(VynoxTheme.colors.surface),
                         )
-                        Text(name, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            name,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleSmall.copy(shadow = shadow),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    SubscribeButton(video.channelId, name, video.channelAvatarUrl)
+                    if (!minimal) SubscribeButton(video.channelId, name, video.channelAvatarUrl)
                 }
             }
-            Text(video.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                video.title,
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium.copy(shadow = shadow),
+                maxLines = if (minimal) 1 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val favorite = video.id in LocalLibraryState.current.favorites
-            GlassIconButton(
-                { actions.toggleFavorite(video) },
-                painterResource(if (favorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite),
-                stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
-            )
-            GlassIconButton({ copyLink(video) }, painterResource(R.drawable.ic_link), stringResource(R.string.action_copy_link))
-            VideoMenuButton(video, glass = true)
+            if (!minimal) {
+                val favorite = video.id in LocalLibraryState.current.favorites
+                GlassIconButton(
+                    { actions.toggleFavorite(video) },
+                    painterResource(if (favorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite),
+                    stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+                )
+                GlassIconButton({ copyLink(video) }, painterResource(R.drawable.ic_link), stringResource(R.string.action_copy_link))
+                VideoMenuButton(video, glass = true)
+            }
+            // Przełącznik zostaje w tym samym miejscu w obu widokach
+            MinimalToggle(minimal, onToggleMinimal)
         }
     }
+}
+
+@Composable
+private fun MinimalToggle(minimal: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    GlassIconButton(
+        onToggle,
+        painterResource(if (minimal) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen),
+        stringResource(if (minimal) R.string.shorts_minimal_off else R.string.shorts_minimal_on),
+        modifier,
+    )
 }
 
 @Composable
@@ -311,6 +363,14 @@ private val PreviewShort = Video(
 @Composable
 private fun ShortPagePreview() {
     VynoxTheme {
-        ShortPage(PreviewShort, PreviewShort, null, current = false, player = null, playerState = null, PaddingValues(bottom = 104.dp), onRetry = {})
+        ShortPage(PreviewShort, PreviewShort, null, current = false, player = null, playerState = null, PaddingValues(bottom = 104.dp), minimal = false, {}, {})
+    }
+}
+
+@Preview(backgroundColor = 0xFF000000, showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun ShortPageMinimalPreview() {
+    VynoxTheme {
+        ShortPage(PreviewShort, PreviewShort, null, current = false, player = null, playerState = null, PaddingValues(bottom = 16.dp), minimal = true, {}, {})
     }
 }

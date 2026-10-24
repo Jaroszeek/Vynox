@@ -204,7 +204,8 @@
     </plurals>
     <string name="shorts_empty">Na razie brak Shorts do pokazania</string>
     <string name="player_play_pause">Odtwórz lub wstrzymaj</string>
-    <string name="action_show_bar">Pokaż górny pasek</string>
+    <string name="shorts_minimal_on">Widok minimalistyczny</string>
+    <string name="shorts_minimal_off">Pełny widok</string>
 
     <string name="channel_subscribe">Subskrybuj</string>
     <string name="channel_subscribed">Subskrybujesz</string>

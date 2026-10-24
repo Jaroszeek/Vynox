@@ -30,6 +30,8 @@ data class AppSettings(
     /** Odtwarzanie przez sesję konta, gdy anonimowe jest zablokowane; grozi blokadą konta, więc domyślnie wyłączone. */
     val accountPlaybackFallback: Boolean = false,
     val watchHistoryPaused: Boolean = false,
+    /** Shorts tylko z kanałem i tytułem, bez pasków i przycisków; przełącza go przycisk na Shorts. */
+    val shortsMinimal: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_ACCENT = 0xFFE6E4DF.toInt()

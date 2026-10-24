@@ -170,6 +170,7 @@ pl.vynox.app
 - Pełnoekranowy pionowy pager, autoodtwarzanie, zapętlenie, wstępne ładowanie sąsiednich filmów (bez czarnych ekranów przy przewijaniu).
 - Nakładka: tytuł, kanał z przyciskiem Subskrybuj, szklane przyciski po prawej (Ulubione, Kopiuj link, ⋮).
 - Dotknięcie → pauza, przytrzymanie → 2x.
+- Przycisk widoku minimalistycznego (dodane 2026-10-24): zostają tylko kanał i tytuł, a znikają paski, przyciski i gradient. Vynox pamięta wybór, dopóki się go nie wyłączy.
 - Źródło: zalogowany → Shorts z konta; niezalogowany → najlepsze dostępne źródło anonimowe (ustal w Etapie 0), np. Shorts z subskrybowanych kanałów.
 
 ### 5.5 Dane lokalne (Room)
@@ -423,3 +424,4 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - [x] Etap 17: Chromecast — 2026-10-18: przycisk Cast w odtwarzaczu, `CastPlayer` z Media3 przenosi film na urządzenie Cast i z powrotem bez utraty pozycji, plansza „Odtwarzanie na urządzeniu Cast” i sterowanie z telefonu (odtwórz/pauza, przewijanie, prędkość, kolejka, SponsorBlock, ekran blokady). Telewizor pobiera film przez pośrednika w telefonie (DASH do 1080p+, transmisje HLS), sprawdzonego Shaka Playerem w Chrome; samego Chromecasta nie testowaliśmy (brak urządzenia). Nowe uprawnienie `WAKE_LOCK` tylko na czas sesji Cast. Odłożone: napisy na telewizorze, pobrane filmy grają na TV z sieci.
 - Poprawka 2026-10-18 (0.17.1–0.17.2): jasność i głośność w pełnym ekranie dopiero po wysunięciu paska przesunięciem od krawędzi (ruch z powrotem do krawędzi go chowa), żeby ściąganie powiadomień nie zmieniało jasności.
 - [x] Etap 18: Powiadomienia o nowych filmach — 2026-10-24: dzwonek przy kanale (tabela `channel_notifications`, migracja bazy 4→5, także w kopii zapasowej), okresowe zadanie w JobScheduler czyta RSS kanałów z dzwonkiem (działa też po zalogowaniu) i porównuje z datą najnowszego znanego filmu, powiadomienie z miniaturą 16:9 otwiera film; częstotliwość w ustawieniach, zgoda na powiadomienia przy pierwszym dzwonku. Odłożone: premiery i transmisje zapowiedziane z wyprzedzeniem mogą nie dać powiadomienia (RSS podaje datę zapowiedzi).
+- Poprawka 2026-10-24 (0.18.1): w Shorts nie da się już zsunąć górnego paska do połowy; nowy przycisk widoku minimalistycznego (tylko kanał i tytuł, bez pasków, przycisków i gradientu) zapamiętany w ustawieniach.

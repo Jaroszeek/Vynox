@@ -86,6 +86,7 @@ private object Keys {
     val newVideoCheck = stringPreferencesKey("new_video_check")
     val accountPlaybackFallback = booleanPreferencesKey("account_playback_fallback")
     val watchHistoryPaused = booleanPreferencesKey("watch_history_paused")
+    val shortsMinimal = booleanPreferencesKey("shorts_minimal")
 
     fun sponsorBlock(category: SponsorCategory) = stringPreferencesKey("sponsorblock_${category.apiKey}")
 }
@@ -116,6 +117,7 @@ private fun Preferences.toSettings(): AppSettings {
         newVideoCheck = enumOr(this[Keys.newVideoCheck], d.newVideoCheck),
         accountPlaybackFallback = this[Keys.accountPlaybackFallback] ?: d.accountPlaybackFallback,
         watchHistoryPaused = this[Keys.watchHistoryPaused] ?: d.watchHistoryPaused,
+        shortsMinimal = this[Keys.shortsMinimal] ?: d.shortsMinimal,
     )
 }
 
@@ -145,6 +147,7 @@ private fun MutablePreferences.write(old: AppSettings, new: AppSettings) {
     put(Keys.newVideoCheck, old.newVideoCheck.name, new.newVideoCheck.name)
     put(Keys.accountPlaybackFallback, old.accountPlaybackFallback, new.accountPlaybackFallback)
     put(Keys.watchHistoryPaused, old.watchHistoryPaused, new.watchHistoryPaused)
+    put(Keys.shortsMinimal, old.shortsMinimal, new.shortsMinimal)
 }
 
 // Zapisujemy tylko zmienione wartości, żeby późniejsza zmiana domyślnych objęła nieruszone ustawienia

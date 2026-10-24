@@ -208,7 +208,8 @@
     </plurals>
     <string name="shorts_empty">No Shorts to show right now</string>
     <string name="player_play_pause">Play or pause</string>
-    <string name="action_show_bar">Show top bar</string>
+    <string name="shorts_minimal_on">Minimal view</string>
+    <string name="shorts_minimal_off">Full view</string>
 
     <string name="channel_subscribe">Subscribe</string>
     <string name="channel_subscribed">Subscribed</string>

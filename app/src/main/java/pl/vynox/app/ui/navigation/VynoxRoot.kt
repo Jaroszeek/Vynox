@@ -3,7 +3,6 @@ package pl.vynox.app.ui.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -17,9 +16,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,8 +65,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -134,16 +128,12 @@ import pl.vynox.app.ui.screens.watch.WatchViewModel
 import pl.vynox.app.ui.screens.watch.rememberPlayerState
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 // Miejsce zajmowane przez pływające paski: wysokość + marginesy + oddech dla treści
 private val TopBarSpace = 80.dp
 private val BottomBarSpace = 104.dp
 
-// Zsunięty górny pasek pokazuje dolną połowę pigułki (z marginesem); tyle drogi ma przeciągnięcie
-private val TopBarPeekTravel = 36.dp
-private const val BAR_FLING_VELOCITY = 1_000f
 private val BarSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
 
 private const val TAB_ROOT = "vynox.tabRoot"
@@ -171,8 +161,11 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     val mainPlaying = player?.let { rememberPlayerState(it) }?.isPlaying == true
     val miniPlayerHidden = route.isShorts() && !mainPlaying
     val miniPlayerShown = watchState.videoId != null && !watchState.expanded && !miniPlayerHidden
-    // Paski pod rozwiniętym ekranem filmu są niewidoczne, więc znikają też dla TalkBack
+    // Widok minimalistyczny Shorts chowa oba paski, dopóki się go nie wyłączy
+    val shortsMinimal = route.isShorts() && settings.shortsMinimal
+    // Paski pod rozwiniętym ekranem filmu albo schowane w Shorts są niewidoczne, więc znikają też dla TalkBack
     val hiddenUnderWatch = if (watchState.videoId != null && watchState.expanded) Modifier.clearAndSetSemantics { } else Modifier
+    val barsGone = if (shortsMinimal) Modifier.clearAndSetSemantics { } else Modifier
     val snackbarHostState = remember { SnackbarHostState() }
     val topBarSlot = remember { TopBarSlot() }
     val density = LocalDensity.current
@@ -185,7 +178,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     val showBottomBar = route.showsBottomBar()
     // Shorts przewija się pionowym pagerem, który chowałby paski przy każdym filmie
     val barsHidden by animateFloatAsState(
-        targetValue = if (hideOnScroll.visible || route.isShorts()) 0f else 1f,
+        targetValue = if (shortsMinimal || (!hideOnScroll.visible && !route.isShorts())) 1f else 0f,
         animationSpec = BarSpring,
         label = "barsHidden",
     )
@@ -237,8 +230,10 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     val entryProvider = entryProvider {
         entry<HomeRoute>(metadata = TabRootMetadata) { HomeRoute(screenPadding(it, miniPlayerShown)) }
         entry<SubscriptionsRoute>(metadata = TabRootMetadata) { SubscriptionsScreenRoute(screenPadding(it, miniPlayerShown)) }
-        entry<ShortsRoute>(metadata = TabRootMetadata) { ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown)) }
-        entry<ShortsPlayerRoute> { ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown)) }
+        entry<ShortsRoute>(metadata = TabRootMetadata) {
+            ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), settings.shortsMinimal)
+        }
+        entry<ShortsPlayerRoute> { ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), settings.shortsMinimal) }
         entry<SearchRoute> {
             SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink)
         }
@@ -273,9 +268,8 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
             modifier = Modifier.nestedScroll(hideOnScroll.connection),
             chrome = {
                 CollapsibleTopBar(
-                    collapsible = route.isShorts(),
                     hidden = { barsHidden },
-                    modifier = Modifier.align(Alignment.TopCenter).then(hiddenUnderWatch),
+                    modifier = Modifier.align(Alignment.TopCenter).then(hiddenUnderWatch).then(barsGone),
                 ) {
                     VynoxTopBar(
                         route = route,
@@ -304,7 +298,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                             items = Tab.entries.map { it.barItem },
                             selectedIndex = navigator.currentTab.ordinal,
                             onSelect = { navigator.selectTab(Tab.entries[it]) },
-                            modifier = Modifier.onSizeChanged { bottomBarHeight = it.height },
+                            modifier = Modifier.onSizeChanged { bottomBarHeight = it.height }.then(barsGone),
                         )
                     }
                 }
@@ -368,64 +362,35 @@ private val Forward: ContentTransform =
 private val Pop: ContentTransform =
     fadeIn(tween(200)) togetherWith (slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { it / 5 } + fadeOut())
 
-/** Odstępy treści od pływających pasków, mini-playera i krawędzi ekranu. */
+/** Odstępy treści od pływających pasków ([bars]: czy są na ekranie), mini-playera i krawędzi ekranu. */
 @Composable
-private fun screenPadding(route: NavKey, miniPlayer: Boolean): PaddingValues {
+private fun screenPadding(route: NavKey, miniPlayer: Boolean, bars: Boolean = true): PaddingValues {
     val insets = BarInsets.asPaddingValues()
     val layoutDirection = LocalLayoutDirection.current
     return PaddingValues(
         start = insets.calculateStartPadding(layoutDirection),
         end = insets.calculateEndPadding(layoutDirection),
-        top = insets.calculateTopPadding() + TopBarSpace,
-        bottom = insets.calculateBottomPadding() + (if (route.showsBottomBar()) BottomBarSpace else 16.dp) +
+        top = insets.calculateTopPadding() + if (bars) TopBarSpace else 0.dp,
+        bottom = insets.calculateBottomPadding() + (if (bars && route.showsBottomBar()) BottomBarSpace else 16.dp) +
             if (miniPlayer) MiniPlayerHeight + MiniPlayerGap else 0.dp,
     )
 }
 
-/**
- * Górny pasek chowa się pod krawędź paska stanu: cały przy przewijaniu ([hidden], 0..1), a na Shorts
- * ([collapsible]) zsunięty palcem w górę do połowy. Wtedy dotknięcie albo przeciągnięcie w dół go przywraca.
- */
+/** Górny pasek chowa się pod krawędź paska stanu ([hidden], 0..1). */
 @Composable
-private fun CollapsibleTopBar(collapsible: Boolean, hidden: () -> Float, modifier: Modifier = Modifier, bar: @Composable () -> Unit) {
-    var collapsed by rememberSaveable { mutableStateOf(false) }
-    val peek = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    val travel = with(LocalDensity.current) { TopBarPeekTravel.toPx() }
-    LaunchedEffect(collapsible, collapsed) { peek.animateTo(if (collapsible && collapsed) 1f else 0f, BarSpring) }
-    val peeked = collapsible && collapsed
+private fun CollapsibleTopBar(hidden: () -> Float, modifier: Modifier = Modifier, bar: @Composable () -> Unit) {
     Box(
         modifier
             .windowInsetsPadding(WindowInsets.statusBars)
             // Przycięcie tylko od góry, żeby nie obciąć cienia pod paskiem
             .drawWithContent { clipRect(left = -size.width, top = 0f, right = size.width * 2, bottom = size.height * 4) { this@drawWithContent.drawContent() } }
-            .draggable(
-                rememberDraggableState { delta -> scope.launch { peek.snapTo((peek.value - delta / travel).coerceIn(0f, 1f)) } },
-                Orientation.Vertical,
-                enabled = collapsible,
-                onDragStopped = { velocity ->
-                    collapsed = velocity < -BAR_FLING_VELOCITY || (velocity <= BAR_FLING_VELOCITY && peek.value > 0.5f)
-                    peek.animateTo(if (collapsed) 1f else 0f, BarSpring)
-                },
-            )
             // Pasek wysuwa się w górę, a obszar dotyku kurczy się razem z nim (bez przesuwania układu pod palcem)
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
-                val shift = max(placeable.height * hidden(), travel * peek.value).roundToInt().coerceAtMost(placeable.height)
+                val shift = (placeable.height * hidden()).roundToInt()
                 layout(placeable.width, placeable.height - shift) { placeable.place(0, -shift) }
             },
-    ) {
-        val showLabel = stringResource(R.string.action_show_bar)
-        Box(if (peeked) Modifier.clearAndSetSemantics { } else Modifier) { bar() }
-        if (peeked) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .clickable(onClickLabel = showLabel) { collapsed = false }
-                    .semantics { contentDescription = showLabel },
-            )
-        }
-    }
+    ) { bar() }
 }
 
 @Composable
