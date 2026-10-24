@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import pl.vynox.app.core.array
 import pl.vynox.app.core.at
 import pl.vynox.app.core.string
+import pl.vynox.app.data.db.ChannelNotificationEntity
 import pl.vynox.app.data.db.FavoriteEntity
 import pl.vynox.app.data.db.PlaylistEntity
 import pl.vynox.app.data.db.PlaylistItemEntity
@@ -44,6 +45,7 @@ data class VynoxBackup(
     val playlists: List<PlaylistBackup> = emptyList(),
     val subscriptions: List<SubscriptionEntity> = emptyList(),
     val searchHistory: List<SearchHistoryEntity> = emptyList(),
+    val channelNotifications: List<ChannelNotificationEntity> = emptyList(),
 )
 
 /** Kanał z obcego eksportu subskrypcji; [name] bywa pusta. */

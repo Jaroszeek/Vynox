@@ -9,6 +9,7 @@ import android.view.animation.PathInterpolator
 import android.window.SplashScreenView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.animation.doOnEnd
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,10 +21,13 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import pl.vynox.app.data.download.ACTION_OPEN_DOWNLOADS
+import pl.vynox.app.data.notifications.ACTION_OPEN_VIDEO
+import pl.vynox.app.data.notifications.EXTRA_VIDEO_ID
 import pl.vynox.app.data.settings.SettingsRepository
 import pl.vynox.app.player.PlayerConnection
 import pl.vynox.app.ui.navigation.DownloadsRoute
 import pl.vynox.app.ui.navigation.VynoxRoot
+import pl.vynox.app.ui.screens.watch.WatchViewModel
 import pl.vynox.app.ui.theme.VynoxTheme
 import pl.vynox.app.ui.theme.enableDarkEdgeToEdge
 import javax.inject.Inject
@@ -40,6 +44,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var playerConnection: PlayerConnection
+
+    // Ten sam egzemplarz co w VynoxRoot (właścicielem obu jest aktywność)
+    private val watch: WatchViewModel by viewModels()
 
     private var backgroundPlayback = true
 
@@ -94,7 +101,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent) {
-        if (intent.action == ACTION_OPEN_DOWNLOADS) launchRoutes.trySend(DownloadsRoute)
+        when (intent.action) {
+            ACTION_OPEN_DOWNLOADS -> launchRoutes.trySend(DownloadsRoute)
+            ACTION_OPEN_VIDEO -> intent.getStringExtra(EXTRA_VIDEO_ID)?.let { watch.open(it) }
+        }
     }
 
     // Połączenie z odtwarzaczem tylko przy widocznej aktywności; odtwarzanie w usłudze trwa dalej

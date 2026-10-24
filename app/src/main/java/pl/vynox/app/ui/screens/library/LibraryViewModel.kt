@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.vynox.app.data.account.AccountRepository
 import pl.vynox.app.data.account.AccountSubscriptions
+import pl.vynox.app.data.db.ChannelNotificationDao
+import pl.vynox.app.data.db.ChannelNotificationEntity
 import pl.vynox.app.data.db.FavoriteEntity
 import pl.vynox.app.data.db.FavoritesDao
 import pl.vynox.app.data.db.PlaylistDao
@@ -41,15 +43,22 @@ class LibraryViewModel @Inject constructor(
     private val favorites: FavoritesDao,
     private val playlists: PlaylistDao,
     private val subscriptions: SubscriptionDao,
+    private val notifications: ChannelNotificationDao,
     private val accountSubscriptions: AccountSubscriptions,
     private val accounts: AccountRepository,
 ) : ViewModel() {
 
     // Stan potrzebny od razu przy pierwszym dotknięciu przycisku, więc zbierany cały czas.
     // Po zalogowaniu „Subskrybuj” dotyczy konta YouTube, a lokalne subskrypcje wracają po wylogowaniu.
-    val state: StateFlow<LibraryState> = combine(favorites.ids(), subscriptions.all(), accountSubscriptions.channels, accounts.state) { favoriteIds, local, account, accountState ->
+    val state: StateFlow<LibraryState> = combine(
+        favorites.ids(),
+        subscriptions.all(),
+        accountSubscriptions.channels,
+        accounts.state,
+        notifications.ids(),
+    ) { favoriteIds, local, account, accountState, notified ->
         val subscribed = if (accountState is AccountState.SignedIn) account.orEmpty().map { it.id } else local.map { it.channelId }
-        LibraryState(favoriteIds.toSet(), subscribed.toHashSet())
+        LibraryState(favoriteIds.toSet(), subscribed.toHashSet(), notified.toHashSet())
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryState())
 
     private val saving = MutableStateFlow<Video?>(null)
@@ -68,6 +77,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun toggleSubscription(channel: ChannelSummary) {
+        if (channel.id in state.value.subscriptions) viewModelScope.launch { notifications.delete(channel.id) }
         if (accounts.state.value is AccountState.SignedIn) {
             accountSubscriptions.toggle(channel)
             return
@@ -77,6 +87,17 @@ class LibraryViewModel @Inject constructor(
                 subscriptions.delete(channel.id)
             } else {
                 subscriptions.upsert(SubscriptionEntity(channel.id, channel.name, channel.avatarUrl, System.currentTimeMillis()))
+            }
+        }
+    }
+
+    /** Nowy dzwonek liczy filmy od teraz, więc nie powiadomi o starszych. */
+    fun toggleNotifications(channelId: String) {
+        viewModelScope.launch {
+            if (channelId in state.value.notified) {
+                notifications.delete(channelId)
+            } else {
+                notifications.upsertAll(listOf(ChannelNotificationEntity(channelId, System.currentTimeMillis())))
             }
         }
     }

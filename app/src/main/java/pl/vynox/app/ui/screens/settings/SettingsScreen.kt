@@ -30,6 +30,7 @@ import pl.vynox.app.R
 import pl.vynox.app.domain.model.AppLanguage
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.AppTheme
+import pl.vynox.app.domain.model.CheckInterval
 import pl.vynox.app.domain.model.SegmentAction
 import pl.vynox.app.domain.model.SponsorCategory
 import pl.vynox.app.domain.model.VideoQuality
@@ -111,6 +112,7 @@ fun SettingsScreen(state: SettingsUiState, contentPadding: PaddingValues, action
         item { PlaybackSection(state.settings, actions.update, sectionModifier) }
         item { SponsorBlockSection(state.settings, actions.update, sectionModifier) }
         item { DownloadsSection(state.settings, actions.update, sectionModifier) }
+        item { NotificationsSection(state.settings, actions.update, sectionModifier) }
         item { AccountSection(state.settings, state.accountName, actions, sectionModifier) }
         item { PrivacySection(state, actions, sectionModifier) }
         item { BackupSection(actions, sectionModifier) }
@@ -242,6 +244,27 @@ private fun DownloadsSection(settings: AppSettings, update: ((AppSettings) -> Ap
             onSelect = { value -> update { it.copy(downloadQuality = value) } },
         )
     }
+}
+
+/** Częstotliwość sprawdzania; same powiadomienia włącza dzwonek przy kanale. */
+@Composable
+private fun NotificationsSection(settings: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit, modifier: Modifier) {
+    SettingsSection(R.string.settings_notifications, modifier) {
+        ChoiceRow(
+            title = stringResource(R.string.settings_check_interval),
+            options = CheckInterval.entries,
+            selected = settings.newVideoCheck,
+            optionLabel = { stringResource(it.labelRes()) },
+            onSelect = { value -> update { it.copy(newVideoCheck = value) } },
+        )
+    }
+}
+
+private fun CheckInterval.labelRes() = when (this) {
+    CheckInterval.MIN_15 -> R.string.check_interval_15_min
+    CheckInterval.HOUR_1 -> R.string.check_interval_1_hour
+    CheckInterval.HOUR_3 -> R.string.check_interval_3_hours
+    CheckInterval.HOUR_6 -> R.string.check_interval_6_hours
 }
 
 @Composable

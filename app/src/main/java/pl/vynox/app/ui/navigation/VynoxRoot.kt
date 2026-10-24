@@ -217,6 +217,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
             toggleSubscription = library::toggleSubscription,
             saveToPlaylist = library::openSave,
             download = downloads::open,
+            toggleNotifications = library::toggleNotifications,
         )
     }
     // Ekran wskazany z zewnątrz, np. Pobrane z powiadomienia pobierania

@@ -1,5 +1,11 @@
 package pl.vynox.app.ui.components
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,6 +14,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -16,22 +23,29 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.domain.model.ChannelSummary
 import pl.vynox.app.ui.glass.GlassButton
 import pl.vynox.app.ui.glass.GlassDialog
+import pl.vynox.app.ui.glass.GlassIconButton
 import pl.vynox.app.ui.glass.GlassScaffold
+import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
 
@@ -42,6 +56,8 @@ private const val PLAYLIST_NAME_MAX = 100
 data class LibraryState(
     val favorites: Set<String> = emptySet(),
     val subscriptions: Set<String> = emptySet(),
+    /** Kanały z włączonym dzwonkiem. */
+    val notified: Set<String> = emptySet(),
 )
 
 val LocalLibraryState = compositionLocalOf { LibraryState() }
@@ -59,6 +75,44 @@ fun SubscribeButton(channelId: String?, name: String?, avatarUrl: String?, modif
     ) {
         Text(stringResource(if (subscribed) R.string.channel_subscribed else R.string.channel_subscribe))
     }
+}
+
+/**
+ * Dzwonek: powiadomienia o nowych filmach kanału. Widać go przy subskrypcji, a włączony także bez niej
+ * (np. po wylogowaniu), żeby dało się go wyłączyć. Włączenie najpierw prosi o zgodę na powiadomienia.
+ */
+@Composable
+fun NotificationBell(channelId: String?, modifier: Modifier = Modifier) {
+    val library = LocalLibraryState.current
+    if (channelId == null || (channelId !in library.subscriptions && channelId !in library.notified)) return
+    val actions = LocalContentActions.current
+    val context = LocalContext.current
+    val host = LocalSnackbarHostState.current
+    val scope = rememberCoroutineScope()
+    val blocked = stringResource(R.string.notifications_blocked)
+    val settings = stringResource(R.string.title_settings)
+    // Po dwóch odmowach system już nie pyta, więc komunikat prowadzi do ustawień powiadomień aplikacji
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            actions.toggleNotifications(channelId)
+        } else {
+            scope.launch {
+                if (host.showSnackbar(blocked, actionLabel = settings) == SnackbarResult.ActionPerformed) {
+                    context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                }
+            }
+        }
+    }
+    val on = channelId in library.notified
+    GlassIconButton(
+        onClick = {
+            val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (on || allowed) actions.toggleNotifications(channelId) else permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        },
+        painter = painterResource(if (on) R.drawable.ic_notifications_active else R.drawable.ic_notifications),
+        contentDescription = stringResource(if (on) R.string.notifications_off else R.string.notifications_on),
+        modifier = modifier,
+    )
 }
 
 /** Dialog z nazwą playlisty: tworzenie i zmiana nazwy. */

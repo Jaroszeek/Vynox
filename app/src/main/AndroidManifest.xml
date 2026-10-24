@@ -58,6 +58,12 @@
             android:name=".data.download.DownloadActionReceiver"
             android:exported="false" />
 
+        <!-- Okresowe sprawdzanie nowych filmów kanałów z dzwonkiem -->
+        <service
+            android:name=".data.notifications.NewVideoJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- Systemowy przełącznik wyjścia przenosi film na urządzenie Cast bez otwierania aplikacji -->
         <receiver
             android:name="androidx.mediarouter.media.MediaTransferReceiver"

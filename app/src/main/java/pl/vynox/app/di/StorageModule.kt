@@ -14,6 +14,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import pl.vynox.app.data.db.ChannelNotificationDao
 import pl.vynox.app.data.db.DownloadDao
 import pl.vynox.app.data.db.FavoritesDao
 import pl.vynox.app.data.db.PlaylistDao
@@ -64,4 +65,7 @@ object StorageModule {
 
     @Provides
     fun provideDownloadDao(database: VynoxDatabase): DownloadDao = database.downloadDao()
+
+    @Provides
+    fun provideChannelNotificationDao(database: VynoxDatabase): ChannelNotificationDao = database.channelNotificationDao()
 }

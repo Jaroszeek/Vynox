@@ -25,8 +25,8 @@ android {
         applicationId = "pl.vynox.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 17
-        versionName = "0.17.2"
+        versionCode = 18
+        versionName = "0.18.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

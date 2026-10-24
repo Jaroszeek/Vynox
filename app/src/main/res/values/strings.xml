@@ -85,6 +85,12 @@
     <string name="settings_downloads">Downloads</string>
     <string name="settings_download_wifi">Download over Wi‑Fi only</string>
     <string name="settings_download_quality">Default download quality</string>
+    <string name="settings_notifications">New video notifications</string>
+    <string name="settings_check_interval">Check for new videos</string>
+    <string name="check_interval_15_min">Every 15 minutes</string>
+    <string name="check_interval_1_hour">Every hour</string>
+    <string name="check_interval_3_hours">Every 3 hours</string>
+    <string name="check_interval_6_hours">Every 6 hours</string>
     <string name="settings_account">Account</string>
     <string name="settings_sign_in">Sign in with Google</string>
     <string name="settings_account_playback">Play through account when blocked</string>
@@ -206,6 +212,10 @@
 
     <string name="channel_subscribe">Subscribe</string>
     <string name="channel_subscribed">Subscribed</string>
+    <string name="notifications_on">Turn on new video notifications</string>
+    <string name="notifications_off">Turn off new video notifications</string>
+    <string name="notifications_blocked">Notifications are turned off in system settings</string>
+    <string name="new_videos_channel">New videos</string>
     <string name="favorite_add">Add to favorites</string>
     <string name="favorite_remove">Remove from favorites</string>
     <string name="action_save_to_playlist">Save to playlist</string>

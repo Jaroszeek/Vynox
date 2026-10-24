@@ -79,6 +79,12 @@
     <string name="settings_downloads">Pobieranie</string>
     <string name="settings_download_wifi">Pobieraj tylko przez Wi‑Fi</string>
     <string name="settings_download_quality">Domyślna jakość pobierania</string>
+    <string name="settings_notifications">Powiadomienia o nowych filmach</string>
+    <string name="settings_check_interval">Sprawdzaj nowe filmy</string>
+    <string name="check_interval_15_min">Co 15 minut</string>
+    <string name="check_interval_1_hour">Co godzinę</string>
+    <string name="check_interval_3_hours">Co 3 godziny</string>
+    <string name="check_interval_6_hours">Co 6 godzin</string>
     <string name="settings_account">Konto</string>
     <string name="settings_sign_in">Zaloguj przez Google</string>
     <string name="settings_account_playback">Odtwarzaj przez konto przy blokadzie</string>
@@ -202,6 +208,10 @@
 
     <string name="channel_subscribe">Subskrybuj</string>
     <string name="channel_subscribed">Subskrybujesz</string>
+    <string name="notifications_on">Włącz powiadomienia o nowych filmach</string>
+    <string name="notifications_off">Wyłącz powiadomienia o nowych filmach</string>
+    <string name="notifications_blocked">Powiadomienia są wyłączone w ustawieniach systemu</string>
+    <string name="new_videos_channel">Nowe filmy</string>
     <string name="favorite_add">Dodaj do ulubionych</string>
     <string name="favorite_remove">Usuń z ulubionych</string>
     <string name="action_save_to_playlist">Zapisz do playlisty</string>

@@ -26,6 +26,7 @@ data class AppSettings(
         SponsorCategory.entries.associateWith { it.defaultAction },
     val downloadWifiOnly: Boolean = true,
     val downloadQuality: VideoQuality = VideoQuality.P720,
+    val newVideoCheck: CheckInterval = CheckInterval.HOUR_1,
     /** Odtwarzanie przez sesję konta, gdy anonimowe jest zablokowane; grozi blokadą konta, więc domyślnie wyłączone. */
     val accountPlaybackFallback: Boolean = false,
     val watchHistoryPaused: Boolean = false,
@@ -42,6 +43,9 @@ enum class AppTheme { DARK, OLED, MIDNIGHT, AMBER, SAGE, AMETHYST, CUSTOM }
 enum class VideoQuality(val height: Int?) {
     AUTO(null), P144(144), P240(240), P360(360), P480(480), P720(720), P1080(1080), P1440(1440), P2160(2160),
 }
+
+/** Co ile zadanie w tle sprawdza nowe filmy kanałów z dzwonkiem. */
+enum class CheckInterval(val minutes: Long) { MIN_15(15), HOUR_1(60), HOUR_3(180), HOUR_6(360) }
 
 enum class SegmentAction { SKIP, SHOW_BUTTON, IGNORE }
 

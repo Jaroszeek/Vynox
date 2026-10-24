@@ -49,6 +49,7 @@ import pl.vynox.app.domain.model.VideoDetails
 import pl.vynox.app.ui.components.LocalContentActions
 import pl.vynox.app.ui.components.LocalDownloads
 import pl.vynox.app.ui.components.LocalLibraryState
+import pl.vynox.app.ui.components.NotificationBell
 import pl.vynox.app.ui.components.SubscribeButton
 import pl.vynox.app.ui.components.VideoRow
 import pl.vynox.app.ui.components.countLabel
@@ -190,6 +191,7 @@ private fun ChannelRow(video: Video, subscribers: Long?) {
             }
         }
         SubscribeButton(video.channelId, video.channelName, video.channelAvatarUrl)
+        NotificationBell(video.channelId)
     }
 }
 

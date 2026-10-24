@@ -204,3 +204,33 @@ interface SubscriptionDao {
     @Query("DELETE FROM subscriptions WHERE channel_id = :channelId")
     suspend fun delete(channelId: String)
 }
+
+/**
+ * Kanał z włączonym dzwonkiem (powiadomienia o nowych filmach), niezależnie od tego, czy subskrypcja
+ * jest lokalna, czy na koncie. [lastVideoAt]: data najnowszego znanego filmu; nowsze dają powiadomienie.
+ */
+@Serializable
+@Entity(tableName = "channel_notifications")
+data class ChannelNotificationEntity(
+    @PrimaryKey @ColumnInfo(name = "channel_id") val channelId: String,
+    @ColumnInfo(name = "last_video_at") val lastVideoAt: Long,
+)
+
+@Dao
+interface ChannelNotificationDao {
+    @Query("SELECT channel_id FROM channel_notifications")
+    fun ids(): Flow<List<String>>
+
+    @Query("SELECT * FROM channel_notifications")
+    suspend fun allOnce(): List<ChannelNotificationEntity>
+
+    @Upsert
+    suspend fun upsertAll(entries: List<ChannelNotificationEntity>)
+
+    /** Tylko dla kanałów, które wciąż mają dzwonek (użytkownik mógł go wyłączyć w trakcie sprawdzania). */
+    @Query("UPDATE channel_notifications SET last_video_at = :lastVideoAt WHERE channel_id = :channelId")
+    suspend fun setLastVideoAt(channelId: String, lastVideoAt: Long)
+
+    @Query("DELETE FROM channel_notifications WHERE channel_id = :channelId")
+    suspend fun delete(channelId: String)
+}

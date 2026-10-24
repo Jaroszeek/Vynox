@@ -468,6 +468,12 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 - Tekst z linkami i znacznikami czasu: `YoutubeDescriptionHelper.attributedDescriptionToHtml` z NewPipe (stąd nanojson jako `compileOnly`).
 - Sortowanie „Najnowsze”: token z menu sortowania w nagłówku pierwszej strony; wyłączone komentarze rozpoznajemy po braku sekcji `comments-section` w odpowiedzi `next` na film.
 
+### Etap 18: powiadomienia o nowych filmach (zrealizowane)
+- Dzwonek per kanał w osobnej tabeli `channel_notifications` (nie kolumna w `subscriptions`), bo subskrypcje po zalogowaniu żyją na koncie, a nie w bazie. Rezygnacja z subskrypcji w aplikacji wyłącza dzwonek; włączony dzwonek widać także bez subskrypcji, żeby dało się go wyłączyć.
+- Sprawdzanie: okresowe zadanie w platformowym `JobScheduler` (`setPeriodic`, wymagana sieć, `setPersisted`), bez WorkManagera. Zadanie istnieje tylko, gdy jest choć jeden dzwonek; zmiana częstotliwości planuje je od nowa.
+- Źródło: RSS kanałów przez `SubscriptionFeedSource` (także po zalogowaniu; feed konta podaje tylko przybliżone daty). Nowy = data filmu późniejsza niż najnowszy znany film kanału (`last_video_at`), a nie chwila sprawdzenia, bo RSS pokazuje film z opóźnieniem. Nowy dzwonek i przywrócona kopia liczą od teraz.
+- Powiadomienie: jedno na film (tag = ID filmu), miniatura `hq720` (16:9) przez Coil, najwyżej 8 na sprawdzenie, Shorts pomijane; bez zgody na powiadomienia daty i tak się przesuwają.
+
 ---
 
 ## 7. Pytania do Ciebie

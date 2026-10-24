@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import pl.vynox.app.core.ApplicationScope
+import pl.vynox.app.data.db.ChannelNotificationDao
 import pl.vynox.app.data.db.FavoritesDao
 import pl.vynox.app.data.db.PlaylistDao
 import pl.vynox.app.data.db.SearchHistoryDao
@@ -48,6 +49,7 @@ class BackupManager @Inject constructor(
     private val favorites: FavoritesDao,
     private val playlists: PlaylistDao,
     private val subscriptions: SubscriptionDao,
+    private val notifications: ChannelNotificationDao,
     private val searchHistory: SearchHistoryDao,
     private val settings: SettingsRepository,
     private val channels: ChannelSource,
@@ -62,6 +64,7 @@ class BackupManager @Inject constructor(
             playlists = playlists.playlistsOnce().map { PlaylistBackup(it, playlists.itemsOnce(it.id)) },
             subscriptions = subscriptions.allOnce(),
             searchHistory = searchHistory.allOnce(),
+            channelNotifications = notifications.allOnce(),
         )
         val output = context.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open $uri")
         output.use { it.write(encodeBackup(backup).toByteArray()) }
@@ -95,6 +98,10 @@ class BackupManager @Inject constructor(
         searchHistory.upsertAll(backup.searchHistory)
         val knownChannels = subscriptions.allOnce().mapTo(HashSet()) { it.channelId }
         subscriptions.upsertAll(backup.subscriptions.filter { it.channelId !in knownChannels })
+        // Przywrócony dzwonek liczy filmy od teraz, żeby nie powiadomić o wszystkim od daty kopii
+        val now = System.currentTimeMillis()
+        val bells = notifications.allOnce().mapTo(HashSet()) { it.channelId }
+        notifications.upsertAll(backup.channelNotifications.filter { it.channelId !in bells }.map { it.copy(lastVideoAt = now) })
         val existingPlaylists = playlists.playlistsOnce()
         backup.playlists.forEach { (playlist, items) ->
             val same = existingPlaylists.firstOrNull { it.name == playlist.name && it.createdAt == playlist.createdAt }

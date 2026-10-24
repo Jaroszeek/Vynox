@@ -26,9 +26,11 @@ class ContentActions(
     val saveToPlaylist: (Video) -> Unit,
     /** Arkusz „Pobierz” z wyborem jakości. */
     val download: (Video) -> Unit,
+    /** Dzwonek kanału (powiadomienia o nowych filmach). */
+    val toggleNotifications: (String) -> Unit,
 )
 
-val LocalContentActions = staticCompositionLocalOf { ContentActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}) }
+val LocalContentActions = staticCompositionLocalOf { ContentActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
 
 /** Pobrania według filmu (stan przycisku „Pobierz” na ekranie filmu). */
 val LocalDownloads = compositionLocalOf { emptyMap<String, DownloadEntity>() }

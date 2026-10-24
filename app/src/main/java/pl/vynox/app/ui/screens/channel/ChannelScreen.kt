@@ -40,6 +40,7 @@ import pl.vynox.app.ui.components.ErrorMessage
 import pl.vynox.app.ui.components.LoadMoreEffect
 import pl.vynox.app.ui.components.LoadMoreFooter
 import pl.vynox.app.ui.components.ScreenMessage
+import pl.vynox.app.ui.components.NotificationBell
 import pl.vynox.app.ui.components.SubscribeButton
 import pl.vynox.app.ui.components.VideoCardSkeleton
 import pl.vynox.app.ui.components.YouTubeItemCard
@@ -118,7 +119,10 @@ private fun ChannelHeader(channel: Channel) {
                 }
             }
         }
-        SubscribeButton(channel.id, channel.name, channel.avatarUrl)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SubscribeButton(channel.id, channel.name, channel.avatarUrl)
+            NotificationBell(channel.id)
+        }
     }
 }
 

@@ -83,6 +83,7 @@ private object Keys {
     val sponsorBlockEnabled = booleanPreferencesKey("sponsorblock_enabled")
     val downloadWifiOnly = booleanPreferencesKey("download_wifi_only")
     val downloadQuality = stringPreferencesKey("download_quality")
+    val newVideoCheck = stringPreferencesKey("new_video_check")
     val accountPlaybackFallback = booleanPreferencesKey("account_playback_fallback")
     val watchHistoryPaused = booleanPreferencesKey("watch_history_paused")
 
@@ -112,6 +113,7 @@ private fun Preferences.toSettings(): AppSettings {
         },
         downloadWifiOnly = this[Keys.downloadWifiOnly] ?: d.downloadWifiOnly,
         downloadQuality = enumOr(this[Keys.downloadQuality], d.downloadQuality),
+        newVideoCheck = enumOr(this[Keys.newVideoCheck], d.newVideoCheck),
         accountPlaybackFallback = this[Keys.accountPlaybackFallback] ?: d.accountPlaybackFallback,
         watchHistoryPaused = this[Keys.watchHistoryPaused] ?: d.watchHistoryPaused,
     )
@@ -140,6 +142,7 @@ private fun MutablePreferences.write(old: AppSettings, new: AppSettings) {
     }
     put(Keys.downloadWifiOnly, old.downloadWifiOnly, new.downloadWifiOnly)
     put(Keys.downloadQuality, old.downloadQuality.name, new.downloadQuality.name)
+    put(Keys.newVideoCheck, old.newVideoCheck.name, new.newVideoCheck.name)
     put(Keys.accountPlaybackFallback, old.accountPlaybackFallback, new.accountPlaybackFallback)
     put(Keys.watchHistoryPaused, old.watchHistoryPaused, new.watchHistoryPaused)
 }

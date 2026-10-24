@@ -220,6 +220,8 @@ Ekran podzielony na szklane sekcje. Każda opcja włącz/wyłącz to **VynoxTogg
 
 **Pobieranie:** tylko przez Wi-Fi, domyślna jakość pobierania
 
+**Powiadomienia o nowych filmach:** jak często sprawdzać (15 min / 1 h / 3 h / 6 h)
+
 **Konto:** Zaloguj przez Google / Wyloguj, stan sesji
 
 **Prywatność i dane:** wstrzymaj historię oglądania, wyczyść historię oglądania, wyczyść historię wyszukiwania, wyczyść pamięć podręczną (z rozmiarem)
@@ -387,6 +389,10 @@ Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i 
 - Wysyłanie filmu na urządzenie Cast z odtwarzacza (Google Cast SDK; zgoda na Google Play Services tylko na potrzeby tej funkcji), przełączanie między telefonem a telewizorem bez utraty pozycji.
 - **Gotowe, gdy** film odtwarza się na urządzeniu Cast, a sterowanie z telefonu działa.
 
+### Etap 18: Powiadomienia o nowych filmach (zlecone 2026-10-24)
+- Dzwonek przy kanale (obok Subskrybuj na stronie kanału i na ekranie filmu): powiadomienia tylko z wybranych kanałów, bez Shorts. Sprawdzanie w tle co 15 min / 1 h / 3 h / 6 h (wybór w ustawieniach), dotknięcie powiadomienia otwiera film.
+- **Gotowe, gdy** nowy film kanału z dzwonkiem daje powiadomienie z miniaturą, a wyłączenie wszystkich dzwonków usuwa zadanie w tle.
+
 ---
 
 ## 10. Pomysły na później (nie realizuj bez mojej decyzji)
@@ -416,3 +422,4 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - [x] Etap 16: Komentarze pod filmem — 2026-10-17: karta „Komentarze” z liczbą i podglądem pod opisem, szklany arkusz z sortowaniem Najlepsze/Najnowsze, przewijaniem bez końca, odpowiedziami rozwijanymi pod komentarzem („Pokaż więcej odpowiedzi”), przypięciem, sercem od twórcy, „edytowany”, klikalnymi linkami i znacznikami czasu; wyłączone komentarze mają czytelny komunikat. Odstępstwo: komentarze z własnego parsera InnerTube zamiast NewPipe (NewPipe v0.26.5 gubi avatary).
 - [x] Etap 17: Chromecast — 2026-10-18: przycisk Cast w odtwarzaczu, `CastPlayer` z Media3 przenosi film na urządzenie Cast i z powrotem bez utraty pozycji, plansza „Odtwarzanie na urządzeniu Cast” i sterowanie z telefonu (odtwórz/pauza, przewijanie, prędkość, kolejka, SponsorBlock, ekran blokady). Telewizor pobiera film przez pośrednika w telefonie (DASH do 1080p+, transmisje HLS), sprawdzonego Shaka Playerem w Chrome; samego Chromecasta nie testowaliśmy (brak urządzenia). Nowe uprawnienie `WAKE_LOCK` tylko na czas sesji Cast. Odłożone: napisy na telewizorze, pobrane filmy grają na TV z sieci.
 - Poprawka 2026-10-18 (0.17.1–0.17.2): jasność i głośność w pełnym ekranie dopiero po wysunięciu paska przesunięciem od krawędzi (ruch z powrotem do krawędzi go chowa), żeby ściąganie powiadomień nie zmieniało jasności.
+- [x] Etap 18: Powiadomienia o nowych filmach — 2026-10-24: dzwonek przy kanale (tabela `channel_notifications`, migracja bazy 4→5, także w kopii zapasowej), okresowe zadanie w JobScheduler czyta RSS kanałów z dzwonkiem (działa też po zalogowaniu) i porównuje z datą najnowszego znanego filmu, powiadomienie z miniaturą 16:9 otwiera film; częstotliwość w ustawieniach, zgoda na powiadomienia przy pierwszym dzwonku. Odłożone: premiery i transmisje zapowiedziane z wyprzedzeniem mogą nie dać powiadomienia (RSS podaje datę zapowiedzi).
