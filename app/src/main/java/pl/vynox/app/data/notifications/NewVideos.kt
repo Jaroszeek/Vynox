@@ -13,6 +13,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
+import android.icu.text.DateFormat
+import android.os.PersistableBundle
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -35,8 +37,13 @@ import pl.vynox.app.data.db.ChannelNotificationDao
 import pl.vynox.app.data.db.ChannelNotificationEntity
 import pl.vynox.app.data.settings.SettingsRepository
 import pl.vynox.app.domain.model.CheckInterval
+import pl.vynox.app.domain.model.UpcomingBroadcast
 import pl.vynox.app.domain.model.Video
+import pl.vynox.app.domain.repository.BroadcastSource
 import pl.vynox.app.domain.repository.SubscriptionFeedSource
+import java.time.Duration
+import java.time.Instant
+import java.util.Date
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -47,6 +54,18 @@ private const val NOTIFICATION_ID = 3001
 
 // Kanał, który wrzucił naraz kilkanaście filmów, nie zasypie powiadomieniami
 private const val MAX_PER_CHECK = 8
+
+// Zadania na start zapowiedzi mają własną przestrzeń numerów (numer z identyfikatora filmu)
+private const val BROADCASTS = "broadcasts"
+private const val EXTRA_TITLE = "title"
+private const val EXTRA_CHANNEL = "channel"
+private const val EXTRA_CHANNEL_ID = "channelId"
+private const val EXTRA_THUMBNAIL = "thumbnail"
+private const val EXTRA_STARTS_AT = "startsAt"
+
+// Spóźniony start sprawdzamy co kilka minut, a po 2 h od planowanego startu dajemy spokój
+private val RETRY = Duration.ofMinutes(5)
+private val GIVE_UP = Duration.ofHours(2)
 
 /** Otwiera film z powiadomienia o nowym filmie. */
 const val ACTION_OPEN_VIDEO = "pl.vynox.app.OPEN_VIDEO"
@@ -69,20 +88,46 @@ internal fun findNewVideos(channels: List<ChannelNotificationEntity>, videos: Li
     return fresh.sortedByDescending { it.second }.map { it.first } to newest
 }
 
+/** Co zrobić w chwili planowanego startu zapowiedzi. */
+internal sealed interface StartCheck {
+    data object Notify : StartCheck
+
+    /** Jeszcze się nie zaczęło: sprawdzić ponownie o [checkAt]; [plannedAt] zmienia przełożenie terminu. */
+    data class Later(val plannedAt: Instant, val checkAt: Instant) : StartCheck
+
+    /** Zakończone dawno temu, usunięte albo porzucone. */
+    data object Drop : StartCheck
+}
+
+internal fun startCheck(status: Result<UpcomingBroadcast?>, plannedAt: Instant, now: Instant): StartCheck {
+    val late = now > plannedAt + GIVE_UP
+    val upcoming = status.getOrElse { return if (late) StartCheck.Drop else StartCheck.Later(plannedAt, now + RETRY) }
+    val startsAt = upcoming?.startsAt
+    return when {
+        upcoming == null -> if (late) StartCheck.Drop else StartCheck.Notify
+        startsAt != null && startsAt > now + RETRY -> StartCheck.Later(startsAt, startsAt)
+        late -> StartCheck.Drop
+        else -> StartCheck.Later(plannedAt, now + RETRY)
+    }
+}
+
 /**
  * Powiadomienia o nowych filmach kanałów z dzwonkiem: okresowe zadanie w JobScheduler (co tyle, ile
  * wybrano w ustawieniach) czyta RSS tych kanałów, także po zalogowaniu, bo RSS działa bez konta.
- * Bez żadnego dzwonka zadania nie ma wcale.
+ * Zapowiedź premiery lub transmisji daje powiadomienie z terminem i jednorazowe zadanie na chwilę
+ * startu, które powiadamia drugi raz. Bez żadnego dzwonka zadań nie ma wcale.
  */
 @Singleton
 class NewVideoAlerts @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dao: ChannelNotificationDao,
     private val feed: SubscriptionFeedSource,
+    private val broadcasts: BroadcastSource,
     private val settings: SettingsRepository,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
     private val jobs = context.getSystemService(JobScheduler::class.java)
+    private val startJobs = jobs.forNamespace(BROADCASTS)
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     /** Planuje albo odwołuje zadanie przy każdej zmianie dzwonków i częstotliwości; raz, przy starcie aplikacji. */
@@ -97,6 +142,7 @@ class NewVideoAlerts @Inject constructor(
     private fun schedule(interval: CheckInterval?) {
         if (interval == null) {
             jobs.cancel(JOB_ID)
+            startJobs.cancelAll()
             return
         }
         val period = TimeUnit.MINUTES.toMillis(interval.minutes)
@@ -116,40 +162,104 @@ class NewVideoAlerts @Inject constructor(
         val videos = feed.latest(channels.map { it.channelId }, refresh = true).getOrNull() ?: return
         val (fresh, newest) = findNewVideos(channels, videos)
         // Bez zgody na powiadomienia tylko przesuwamy daty, żeby po jej udzieleniu nie przyszły stare filmy
-        if (manager.areNotificationsEnabled()) fresh.take(MAX_PER_CHECK).forEach { notify(it) }
+        if (manager.areNotificationsEnabled()) fresh.take(MAX_PER_CHECK).forEach { announce(it) }
         newest.forEach { (channelId, at) -> dao.setLastVideoAt(channelId, at) }
     }
 
-    private suspend fun notify(video: Video) {
+    private suspend fun announce(video: Video) {
+        val startsAt = upcomingStart(video)
+        val status = startsAt?.let { context.getString(R.string.new_videos_scheduled, formatStart(it)) }
+        notify(video.id, video.channelName, video.title, status, video.uploadedAt, video.thumbnailUrl)
+        if (startsAt == null) return
+        val extras = PersistableBundle().apply {
+            putString(EXTRA_VIDEO_ID, video.id)
+            putString(EXTRA_TITLE, video.title)
+            putString(EXTRA_CHANNEL, video.channelName)
+            putString(EXTRA_CHANNEL_ID, video.channelId)
+            putString(EXTRA_THUMBNAIL, video.thumbnailUrl)
+        }
+        scheduleStart(extras, startsAt, startsAt)
+    }
+
+    // Zapowiedź ma w RSS 0 wyświetleń, więc tylko wtedy pytamy YouTube o termin
+    private suspend fun upcomingStart(video: Video): Instant? {
+        if ((video.viewCount ?: 0L) > 0L) return null
+        val startsAt = broadcasts.upcoming(video.id).getOrNull()?.startsAt ?: return null
+        // Zapowiedź dawno po terminie (porzucona transmisja) traktujemy jak zwykły film
+        return startsAt.takeIf { it > Instant.now() - GIVE_UP }
+    }
+
+    private fun scheduleStart(extras: PersistableBundle, plannedAt: Instant, checkAt: Instant) {
+        extras.putLong(EXTRA_STARTS_AT, plannedAt.toEpochMilli())
+        val job = JobInfo.Builder(extras.getString(EXTRA_VIDEO_ID).hashCode(), ComponentName(context, NewVideoJobService::class.java))
+            .setMinimumLatency(Duration.between(Instant.now(), checkAt).toMillis().coerceAtLeast(0))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setPersisted(true)
+            .setExtras(extras)
+            .build()
+        startJobs.schedule(job)
+    }
+
+    /**
+     * Sprawdza zapowiedź w chwili planowanego startu. [finish] kończy bieżące zadanie przed
+     * zaplanowaniem kolejnego o tym samym numerze (inaczej system zatrzymałby bieżące).
+     */
+    suspend fun checkStart(extras: PersistableBundle, finish: () -> Unit) {
+        val videoId = extras.getString(EXTRA_VIDEO_ID) ?: return finish()
+        // Dzwonek wyłączony po zapowiedzi: już nie powiadamiamy
+        val belled = dao.allOnce().any { it.channelId == extras.getString(EXTRA_CHANNEL_ID) }
+        val next = if (belled) startCheck(broadcasts.upcoming(videoId), Instant.ofEpochMilli(extras.getLong(EXTRA_STARTS_AT)), Instant.now()) else StartCheck.Drop
+        // Ten sam znacznik co zapowiedź, więc powiadomienie z terminem zmienia się w „już się zaczęło”
+        if (next == StartCheck.Notify) {
+            notify(videoId, extras.getString(EXTRA_CHANNEL), extras.getString(EXTRA_TITLE).orEmpty(), context.getString(R.string.new_videos_started), thumbnailUrl = extras.getString(EXTRA_THUMBNAIL))
+        }
+        finish()
+        if (next is StartCheck.Later) scheduleStart(extras, next.plannedAt, next.checkAt)
+    }
+
+    // Strefa telefonu i język aplikacji; krótko („29 paź, 11:45”), żeby zmieściło się w nagłówku
+    private fun formatStart(at: Instant): String =
+        DateFormat.getInstanceForSkeleton("MMMdjmm", context.resources.configuration.locales[0]).format(Date.from(at))
+
+    private suspend fun notify(
+        videoId: String,
+        channelName: String?,
+        title: String,
+        status: String? = null,
+        postedAt: Instant? = null,
+        thumbnailUrl: String? = null,
+    ) {
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, context.getString(R.string.new_videos_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
             context,
-            video.id.hashCode(),
-            Intent(context, MainActivity::class.java).setAction(ACTION_OPEN_VIDEO).putExtra(EXTRA_VIDEO_ID, video.id).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            videoId.hashCode(),
+            Intent(context, MainActivity::class.java).setAction(ACTION_OPEN_VIDEO).putExtra(EXTRA_VIDEO_ID, videoId).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(video.channelName)
-            .setContentText(video.title)
+            .setContentTitle(channelName)
+            .setContentText(title)
+            .setSubText(status)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_RECOMMENDATION)
-        video.uploadedAt?.let { builder.setWhen(it.toEpochMilli()).setShowWhen(true) }
-        thumbnail(video)?.let { builder.setLargeIcon(it).setStyle(Notification.BigPictureStyle().bigPicture(it).bigLargeIcon(null as Icon?)) }
-        manager.notify(video.id, NOTIFICATION_ID, builder.build())
+        // Przy zapowiedzi liczy się termin, a czas publikacji tylko zabierałby mu miejsce
+        if (status != null) builder.setShowWhen(false) else postedAt?.let { builder.setWhen(it.toEpochMilli()).setShowWhen(true) }
+        thumbnail(videoId, thumbnailUrl)?.let { builder.setLargeIcon(it).setStyle(Notification.BigPictureStyle().bigPicture(it).bigLargeIcon(null as Icon?)) }
+        manager.notify(videoId, NOTIFICATION_ID, builder.build())
     }
 
     // RSS podaje miniaturę 4:3 z czarnymi pasami; hq720 jest 16:9, ale nie każdy film ją ma
-    private suspend fun thumbnail(video: Video): Bitmap? =
-        listOfNotNull("https://i.ytimg.com/vi/${video.id}/hq720.jpg", video.thumbnailUrl).firstNotNullOfOrNull { url ->
+    private suspend fun thumbnail(videoId: String, fallbackUrl: String?): Bitmap? =
+        listOfNotNull("https://i.ytimg.com/vi/$videoId/hq720.jpg", fallbackUrl).firstNotNullOfOrNull { url ->
             // Bitmapa sprzętowa nie przejdzie do procesu systemu
             val request = ImageRequest.Builder(context).data(url).allowHardware(false).build()
             (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
         }
 }
 
-/** Jedno sprawdzenie nowych filmów; moment w obrębie okresu wybiera system. */
+/** Jedno sprawdzenie nowych filmów (moment w obrębie okresu wybiera system) albo startu zapowiedzi. */
 @AndroidEntryPoint
 class NewVideoJobService : JobService() {
 
@@ -159,8 +269,12 @@ class NewVideoJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         scope.launch {
-            alerts.check()
-            jobFinished(params, false)
+            if (params.jobNamespace == BROADCASTS) {
+                alerts.checkStart(params.extras) { jobFinished(params, false) }
+            } else {
+                alerts.check()
+                jobFinished(params, false)
+            }
         }
         return true
     }

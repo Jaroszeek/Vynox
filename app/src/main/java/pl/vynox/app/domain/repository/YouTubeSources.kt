@@ -10,6 +10,7 @@ import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
 import pl.vynox.app.domain.model.PlaylistDetails
+import pl.vynox.app.domain.model.UpcomingBroadcast
 import pl.vynox.app.domain.model.SearchFilter
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
@@ -73,6 +74,12 @@ interface AccountFeedSource {
     suspend fun subscriptionFeed(page: PageToken? = null): Result<Paged<Video>>
 
     suspend fun setSubscribed(channelId: String, subscribed: Boolean): Result<Unit>
+}
+
+/** Zapowiedzi premier i transmisji (RSS ich nie odróżnia od zwykłych filmów). */
+interface BroadcastSource {
+    /** null: zwykły film albo premiera lub transmisja, która już się zaczęła. */
+    suspend fun upcoming(videoId: String): Result<UpcomingBroadcast?>
 }
 
 /** Komentarze pod filmem i odpowiedzi na nie. */

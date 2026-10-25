@@ -213,6 +213,8 @@
     <string name="notifications_off">Wyłącz powiadomienia o nowych filmach</string>
     <string name="notifications_blocked">Powiadomienia są wyłączone w ustawieniach systemu</string>
     <string name="new_videos_channel">Nowe filmy</string>
+    <string name="new_videos_scheduled">Zaplanowano na %1$s</string>
+    <string name="new_videos_started">Już się zaczęło</string>
     <string name="favorite_add">Dodaj do ulubionych</string>
     <string name="favorite_remove">Usuń z ulubionych</string>
     <string name="action_save_to_playlist">Zapisz do playlisty</string>
@@ -293,11 +295,11 @@
         <item quantity="many">Zaimportowano %1$d subskrypcji</item>
         <item quantity="other">Zaimportowano %1$d subskrypcji</item>
     </plurals>
-    <plurals name="backup_subscriptions_local">
-        <item quantity="one">Zaimportowano %1$d subskrypcję na tym urządzeniu. Zobaczysz ją po wylogowaniu.</item>
-        <item quantity="few">Zaimportowano %1$d subskrypcje na tym urządzeniu. Zobaczysz je po wylogowaniu.</item>
-        <item quantity="many">Zaimportowano %1$d subskrypcji na tym urządzeniu. Zobaczysz je po wylogowaniu.</item>
-        <item quantity="other">Zaimportowano %1$d subskrypcji na tym urządzeniu. Zobaczysz je po wylogowaniu.</item>
+    <plurals name="backup_subscriptions_account">
+        <item quantity="one">Zaimportowano %1$d kanał. Vynox zasubskrybuje go w tle na koncie YouTube.</item>
+        <item quantity="few">Zaimportowano %1$d kanały. Vynox zasubskrybuje je w tle na koncie YouTube.</item>
+        <item quantity="many">Zaimportowano %1$d kanałów. Vynox zasubskrybuje je w tle na koncie YouTube.</item>
+        <item quantity="other">Zaimportowano %1$d kanału. Vynox zasubskrybuje je w tle na koncie YouTube.</item>
     </plurals>
     <string name="comments_title">Komentarze</string>
     <string name="comments_sort_top">Najlepsze</string>

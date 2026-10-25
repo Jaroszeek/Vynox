@@ -217,6 +217,8 @@
     <string name="notifications_off">Turn off new video notifications</string>
     <string name="notifications_blocked">Notifications are turned off in system settings</string>
     <string name="new_videos_channel">New videos</string>
+    <string name="new_videos_scheduled">Scheduled for %1$s</string>
+    <string name="new_videos_started">Started</string>
     <string name="favorite_add">Add to favorites</string>
     <string name="favorite_remove">Remove from favorites</string>
     <string name="action_save_to_playlist">Save to playlist</string>
@@ -291,9 +293,9 @@
         <item quantity="one">Imported %1$d subscription</item>
         <item quantity="other">Imported %1$d subscriptions</item>
     </plurals>
-    <plurals name="backup_subscriptions_local">
-        <item quantity="one">Imported %1$d subscription to this device. You\'ll see it after signing out.</item>
-        <item quantity="other">Imported %1$d subscriptions to this device. You\'ll see them after signing out.</item>
+    <plurals name="backup_subscriptions_account">
+        <item quantity="one">Imported %1$d channel. Vynox will subscribe to it on your YouTube account in the background.</item>
+        <item quantity="other">Imported %1$d channels. Vynox will subscribe to them on your YouTube account in the background.</item>
     </plurals>
     <string name="comments_title">Comments</string>
     <string name="comments_sort_top">Top</string>

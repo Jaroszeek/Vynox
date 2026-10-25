@@ -9,6 +9,7 @@ import okhttp3.OkHttpClient
 import pl.vynox.app.data.innertube.AccountFeeds
 import pl.vynox.app.data.innertube.AccountPlaybackResolver
 import pl.vynox.app.data.innertube.HomeFeed
+import pl.vynox.app.data.youtube.InnerTubeBroadcastSource
 import pl.vynox.app.data.youtube.InnerTubeCommentsSource
 import pl.vynox.app.data.youtube.InnerTubeShortsSource
 import pl.vynox.app.data.youtube.NewPipeChannelSource
@@ -17,6 +18,7 @@ import pl.vynox.app.data.youtube.NewPipePlaylistSource
 import pl.vynox.app.data.youtube.NewPipeSearchSource
 import pl.vynox.app.data.youtube.NewPipeSubscriptionFeed
 import pl.vynox.app.domain.repository.AccountFeedSource
+import pl.vynox.app.domain.repository.BroadcastSource
 import pl.vynox.app.domain.repository.ChannelSource
 import pl.vynox.app.domain.repository.CommentsSource
 import pl.vynox.app.domain.repository.HomeFeedSource
@@ -75,4 +77,7 @@ abstract class YouTubeModule {
 
     @Binds
     abstract fun bindAccountFeedSource(impl: AccountFeeds): AccountFeedSource
+
+    @Binds
+    abstract fun bindBroadcastSource(impl: InnerTubeBroadcastSource): BroadcastSource
 }

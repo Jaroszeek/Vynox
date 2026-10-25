@@ -7,11 +7,11 @@ Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 - odtwarzacz z wyborem jakości (do 4K), prędkością, napisami, ścieżkami audio, trybem „tylko audio”, gestami, mini-playerem, PiP i odtwarzaniem w tle
 - komentarze pod filmem z sortowaniem i odpowiedziami
 - Chromecast: wysyłanie filmu na telewizor i z powrotem bez utraty miejsca, z napisami wybranymi w odtwarzaczu
-- powiadomienia o nowych filmach z kanałów z włączonym dzwonkiem
+- powiadomienia o nowych filmach z kanałów z włączonym dzwonkiem, a przy premierach i zapowiedzianych transmisjach z terminem i drugie przy starcie
 - historia (osobno filmy i Shorts), ulubione, własne playlisty i kolejka (w pamięci telefonu), kopia zapasowa do pliku i import subskrypcji z Google Takeout i NewPipe
 - SponsorBlock: pomijanie sponsorów, intro, przypomnień o subskrypcji itd.
 - pobieranie filmów i dźwięku do oglądania bez internetu (pobrane Shorts w pionowym przewijaniu)
-- opcjonalne konto Google: propozycje, subskrypcje i Shorts z Twojego konta YouTube
+- opcjonalne konto Google: propozycje, subskrypcje i Shorts z Twojego konta YouTube; zaimportowane subskrypcje trafiają też na konto
 - motywy (także „prawdziwa czerń” i własny kolor akcentu), język polski i angielski
 
 Vynox nie jest powiązany z YouTube ani Google. Blokowanie reklam narusza regulamin YouTube, dlatego aplikacja jest rozpowszechniana wyłącznie poza Google Play.

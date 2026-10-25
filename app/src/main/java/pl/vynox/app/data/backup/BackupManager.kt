@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import pl.vynox.app.core.ApplicationScope
+import pl.vynox.app.data.account.AccountSubscriptionImport
 import pl.vynox.app.data.db.ChannelNotificationDao
 import pl.vynox.app.data.db.FavoritesDao
 import pl.vynox.app.data.db.PlaylistDao
@@ -32,7 +33,8 @@ private const val AVATAR_REQUESTS = 3
 sealed interface ImportResult {
     data object Restored : ImportResult
 
-    data class Subscriptions(val added: Int) : ImportResult
+    /** [toAccount]: kanały z pliku, które po zalogowaniu subskrybujemy też na koncie (0 bez konta). */
+    data class Subscriptions(val added: Int, val toAccount: Int) : ImportResult
 
     /** Plik nie jest kopią Vynox ani eksportem subskrypcji. */
     data object Unrecognized : ImportResult
@@ -55,6 +57,7 @@ class BackupManager @Inject constructor(
     private val searchHistory: SearchHistoryDao,
     private val settings: SettingsRepository,
     private val channels: ChannelSource,
+    private val accountImport: AccountSubscriptionImport,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
@@ -87,7 +90,8 @@ class BackupManager @Inject constructor(
                 val added = file.channels.filter { it.id !in known }.map { SubscriptionEntity(it.id, it.name, avatarUrl = null, subscribedAt = now) }
                 subscriptions.upsertAll(added)
                 fillAvatars()
-                ImportResult.Subscriptions(added.size)
+                val toAccount = if (accountImport.start(file.channels.map { it.id })) file.channels.size else 0
+                ImportResult.Subscriptions(added.size, toAccount)
             }
         }
     }

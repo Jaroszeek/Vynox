@@ -26,6 +26,9 @@ data class AccountSession(
     // Bez nich YouTube traktuje zapytania jak anonimowe
     val isComplete: Boolean get() = sapisid(cookies) != null && "LOGIN_INFO" in cookies
 
+    /** Rozpoznaje konto i kanał (także kanał marki) między logowaniami. */
+    val accountId: String get() = listOfNotNull(userSessionId, delegatedSessionId, handle).joinToString("/")
+
     /** Nagłówki zapytań InnerTube jako zalogowany, jak w przeglądarce (i w yt-dlp). */
     fun headers(nowSeconds: Long): Map<String, String> = buildMap {
         put("Cookie", cookies.entries.joinToString("; ") { (name, value) -> "$name=$value" })

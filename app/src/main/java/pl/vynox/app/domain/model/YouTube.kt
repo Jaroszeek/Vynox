@@ -82,6 +82,9 @@ enum class SearchFilter { ALL, VIDEOS, CHANNELS, PLAYLISTS }
 /** Kategorie ekranu głównego; poza [FOR_YOU] to strony tematyczne YouTube. */
 enum class HomeCategory { FOR_YOU, LIVE, MUSIC, GAMING, PODCASTS, MOVIES }
 
+/** Zapowiedziana premiera albo transmisja; [startsAt] null, gdy YouTube nie podał godziny. */
+data class UpcomingBroadcast(val startsAt: Instant?)
+
 /** Strona listy; [next] to nieprzezroczysty znacznik kolejnej strony, null gdy to koniec. */
 data class Paged<T>(val items: List<T>, val next: PageToken?)
 

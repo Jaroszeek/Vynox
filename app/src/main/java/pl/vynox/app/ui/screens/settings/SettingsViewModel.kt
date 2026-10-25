@@ -91,11 +91,12 @@ class SettingsViewModel @Inject constructor(
                     when (result) {
                         ImportResult.Restored -> SettingsMessage(R.string.backup_restored)
                         ImportResult.Unrecognized -> SettingsMessage(R.string.backup_unrecognized)
-                        // Po zalogowaniu zakładka pokazuje subskrypcje z konta, a import trafia do lokalnych
-                        is ImportResult.Subscriptions -> SettingsMessage(
-                            if (accounts.state.value is AccountState.SignedIn) R.plurals.backup_subscriptions_local else R.plurals.backup_subscriptions,
-                            result.added,
-                        )
+                        // Po zalogowaniu kanały trafiają też na konto, w tle
+                        is ImportResult.Subscriptions -> if (result.toAccount > 0) {
+                            SettingsMessage(R.plurals.backup_subscriptions_account, result.toAccount)
+                        } else {
+                            SettingsMessage(R.plurals.backup_subscriptions, result.added)
+                        }
                     }
                 },
                 onFailure = { SettingsMessage(R.string.backup_failed) },

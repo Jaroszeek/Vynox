@@ -58,7 +58,13 @@
             android:name=".data.download.DownloadActionReceiver"
             android:exported="false" />
 
-        <!-- Okresowe sprawdzanie nowych filmów kanałów z dzwonkiem -->
+        <!-- Subskrybowanie zaimportowanych kanałów na koncie YouTube -->
+        <service
+            android:name=".data.account.AccountImportJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Okresowe sprawdzanie nowych filmów kanałów z dzwonkiem i startu zapowiedzi -->
         <service
             android:name=".data.notifications.NewVideoJobService"
             android:exported="false"
