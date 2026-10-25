@@ -12,8 +12,10 @@ import androidx.media3.datasource.DataSpec
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import pl.vynox.app.data.download.DownloadFiles
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.StreamSet
+import java.io.File
 import java.io.OutputStream
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -55,6 +57,7 @@ private val CorsHeaders = mapOf(
  * Dlatego telewizor pyta telefon w sieci lokalnej, a telefon pobiera fragmenty tak jak przy
  * odtwarzaniu u siebie, razem z odświeżaniem adresów po 403. Serwer działa tylko w trakcie sesji
  * Cast, a każdy adres zawiera losowy token, więc inne urządzenia w sieci nic przez niego nie pobiorą.
+ * Pobrany film idzie z plików w telefonie, z manifestem zapisanym przy pobieraniu, bez zapytań do YouTube.
  */
 @OptIn(UnstableApi::class)
 @Singleton
@@ -63,6 +66,7 @@ class CastProxy @Inject constructor(
     private val videos: VideoRepository,
     private val urls: StreamUrls,
     private val dataSources: StreamDataSources,
+    private val files: DownloadFiles,
 ) {
     private val executor = Executors.newCachedThreadPool()
     private var server: ServerSocket? = null
@@ -75,6 +79,12 @@ class CastProxy @Inject constructor(
         if (server == null) start()
         return "$base/v/$videoId.${if (live) "m3u8" else "mpd"}"
     }
+
+    /** Miniatura pobranego filmu z pliku w telefonie; serwer działa już dla filmu. */
+    fun thumbnailUrl(videoId: String): String = "$base/v/${files.thumbnail(videoId).name}"
+
+    /** Napisy z YouTube przez pośrednika, bo serwer napisów nie wysyła nagłówków CORS; serwer działa już dla filmu. */
+    fun subtitlesUrl(url: String): String = proxied(url)
 
     @Synchronized
     fun stop() {
@@ -139,6 +149,11 @@ class CastProxy @Inject constructor(
             route.startsWith("v/") -> {
                 val name = route.removePrefix("v/")
                 val videoId = name.substringBefore('.')
+                // Adresy w manifeście pobranego filmu są względne, więc pliki trafiają pod tę samą ścieżkę
+                val file = listOf(files.video(videoId), files.audio(videoId), files.thumbnail(videoId)).firstOrNull { it.name == name }
+                if (file != null) return streamFile(out, file, parseByteRange(range), head)
+                val downloaded = files.castManifest(videoId)
+                if (name.endsWith(".mpd") && downloaded.exists()) return writeText(out, DASH_TYPE, downloaded.readText(), head)
                 val streams = runBlocking { videos.details(videoId) }.getOrThrow().streams
                 if (name.endsWith(".m3u8")) {
                     val hls = streams.hlsUrl ?: return writeHead(out, 404)
@@ -174,9 +189,13 @@ class CastProxy @Inject constructor(
         }
     }
 
+    private fun streamFile(out: OutputStream, file: File, range: ByteRange?, head: Boolean) {
+        if (!file.exists()) return writeHead(out, 404)
+        stream(out, file.toUri().toString(), range, head, file.length())
+    }
+
     /** Fragment strumienia przez to samo źródło danych, co odtwarzacz w telefonie (zapytania jak YouTube, odświeżanie po 403). */
-    private fun stream(out: OutputStream, url: String, range: ByteRange?, head: Boolean) {
-        val total = contentLength(url)
+    private fun stream(out: OutputStream, url: String, range: ByteRange?, head: Boolean, total: Long? = contentLength(url)) {
         val first = range?.first ?: 0
         val last = range?.last ?: total?.minus(1)
         val requested = last?.let { it - first + 1 } ?: C.LENGTH_UNSET.toLong()
@@ -250,11 +269,13 @@ private val UriAttribute = Regex("""URI="([^"]*)"""")
 private fun absolute(baseUrl: String, reference: String): String =
     if (reference.startsWith("http://") || reference.startsWith("https://")) reference else URI(baseUrl).resolve(reference).toString()
 
-/** Adres z ścieżki pośrednika; tylko serwery wideo YouTube, żeby pośrednik nie służył do niczego innego. */
+/** Adres z ścieżki pośrednika; tylko serwery wideo i napisy YouTube, żeby pośrednik nie służył do niczego innego. */
 internal fun originalUrl(encoded: String): String? {
     val url = runCatching { String(Base64.getUrlDecoder().decode(encoded)) }.getOrNull() ?: return null
-    val host = url.toHttpUrlOrNull()?.host ?: return null
-    return url.takeIf { host == "googlevideo.com" || host.endsWith(".googlevideo.com") }
+    val parsed = url.toHttpUrlOrNull() ?: return null
+    val host = parsed.host
+    val subtitles = host == "www.youtube.com" && parsed.encodedPath == "/api/timedtext"
+    return url.takeIf { subtitles || host == "googlevideo.com" || host.endsWith(".googlevideo.com") }
 }
 
 private fun isHlsPlaylist(url: String) = "/api/manifest/hls_" in url
@@ -266,18 +287,24 @@ private fun contentLength(url: String): Long? = ContentLengthParam.find(url)?.gr
 
 private fun mimeParam(url: String): String? = MimeParam.find(url)?.groupValues?.get(1)?.let { URLDecoder.decode(it, Charsets.UTF_8) }
 
-/** Typ fragmentu po pierwszych bajtach: MPEG-TS (obraz transmisji), AAC z nagłówkiem ID3 (dźwięk) albo MP4. */
+/**
+ * Typ po pierwszych bajtach: MPEG-TS (obraz transmisji), AAC z nagłówkiem ID3 (dźwięk), MP4,
+ * WebM (pobrane pliki) albo napisy WebVTT.
+ */
 internal fun sniffMimeType(bytes: ByteArray, length: Int): String {
     fun ascii(from: Int, count: Int) = if (length >= from + count) String(bytes, from, count, Charsets.ISO_8859_1) else ""
     return when {
         length > 0 && bytes[0] == TS_SYNC_BYTE -> "video/mp2t"
         ascii(0, 3) == "ID3" -> "audio/aac"
         ascii(4, 4) in Mp4Boxes -> "video/mp4"
+        length >= EbmlMagic.size && EbmlMagic.indices.all { bytes[it] == EbmlMagic[it] } -> "video/webm"
+        ascii(0, 6) == "WEBVTT" || ascii(3, 6) == "WEBVTT" -> "text/vtt"
         else -> "application/octet-stream"
     }
 }
 
 private const val TS_SYNC_BYTE: Byte = 0x47
+private val EbmlMagic = byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte())
 private val Mp4Boxes = setOf("ftyp", "styp", "sidx", "moof")
 
 /** Te same ścieżki z adresami podmienionymi na adresy pośrednika. */

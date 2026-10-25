@@ -84,6 +84,7 @@ class PlaybackService : MediaSessionService() {
         local.addListener(DefaultQuality(local))
         val remote = RemoteCastPlayer.Builder(this)
             .setMediaItemConverter(CastMediaItems(castProxy))
+            .setTrackSelector(CastSubtitleSelector())
             .setSeekBackIncrementMs(SEEK_STEP_MS)
             .setSeekForwardIncrementMs(SEEK_STEP_MS)
             .build()
@@ -151,7 +152,7 @@ class PlaybackService : MediaSessionService() {
 
     // Ustawienia domyślne obowiązują całą sesję; zmiana w Ustawieniach działa od razu,
     // a zmiana w odtwarzaczu zostaje, dopóki to samo ustawienie nie zmieni się ponownie.
-    // Wybór ścieżek dotyczy tylko telefonu: telewizor sam dobiera jakość z manifestu
+    // Wybór ścieżek dotyczy tylko telefonu: telewizor sam dobiera jakość z manifestu, a napisy dostaje razem z filmem
     private fun observeSettings(player: Player, local: Player) {
         val flow = settingsRepository.settings
         scope.launch { flow.collect { settings = it } }

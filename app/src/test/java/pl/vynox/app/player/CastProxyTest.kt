@@ -35,6 +35,12 @@ class CastProxyTest {
         assertEquals("video/mp2t", sniffMimeType(ts, ts.size))
         assertEquals("audio/aac", sniffMimeType(aac, aac.size))
         assertEquals("video/mp4", sniffMimeType(mp4, mp4.size))
+        val webm = byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte(), 0x9F.toByte())
+        assertEquals("video/webm", sniffMimeType(webm, webm.size))
+        val vtt = "WEBVTT\n\n".toByteArray()
+        val vttWithBom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + vtt
+        assertEquals("text/vtt", sniffMimeType(vtt, vtt.size))
+        assertEquals("text/vtt", sniffMimeType(vttWithBom, vttWithBom.size))
         assertEquals("application/octet-stream", sniffMimeType(ByteArray(8), 0))
     }
 
@@ -71,6 +77,9 @@ class CastProxyTest {
         assertNull(originalUrl(encode("https://example.com/videoplayback")))
         assertNull(originalUrl(encode("https://googlevideo.com.evil.example/x")))
         assertNull(originalUrl("not base64 !!!"))
+        val subtitles = "https://www.youtube.com/api/timedtext?v=abc&lang=pl&fmt=vtt"
+        assertEquals(subtitles, originalUrl(encode(subtitles)))
+        assertNull(originalUrl(encode("https://www.youtube.com/watch?v=abc")))
     }
 
     @Test

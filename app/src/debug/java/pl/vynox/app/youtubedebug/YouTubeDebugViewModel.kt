@@ -26,7 +26,9 @@ import pl.vynox.app.domain.repository.ChannelSource
 import pl.vynox.app.domain.repository.PlaylistSource
 import pl.vynox.app.domain.repository.SearchSource
 import pl.vynox.app.domain.repository.StreamResolver
+import pl.vynox.app.player.CastMediaItems
 import pl.vynox.app.player.CastProxy
+import pl.vynox.app.player.StreamMediaItems
 import javax.inject.Inject
 
 sealed interface DebugResult {
@@ -50,7 +52,7 @@ data class YouTubeDebugUiState(
     val result: DebugResult? = null,
     val error: String? = null,
     val durability: DurabilityTest? = null,
-    /** Adres filmu w pośredniku Cast (do sprawdzenia w przeglądarce w tej samej sieci). */
+    /** Adres filmu w pośredniku Cast i ścieżki napisów (do sprawdzenia w przeglądarce w tej samej sieci). */
     val castUrl: String? = null,
 )
 
@@ -64,6 +66,7 @@ class YouTubeDebugViewModel @Inject constructor(
     private val playlists: PlaylistSource,
     private val client: OkHttpClient,
     private val castProxy: CastProxy,
+    private val mediaItems: StreamMediaItems,
 ) : ViewModel() {
 
     private val state = MutableStateFlow(YouTubeDebugUiState())
@@ -97,9 +100,12 @@ class YouTubeDebugViewModel @Inject constructor(
         }
     }
 
+    // Ta sama zamiana co w sesji Cast, więc widać dokładnie to, co dostałby odbiornik
     fun startCastProxy() {
-        val video = (state.value.result as? DebugResult.VideoResult)?.details?.video ?: return
-        state.update { it.copy(castUrl = castProxy.mediaUrl(video.id, video.isLive)) }
+        val details = (state.value.result as? DebugResult.VideoResult)?.details ?: return
+        val media = mediaItems.build(details)?.let { CastMediaItems(castProxy).toMediaQueueItem(it).media } ?: return
+        val subtitles = media.mediaTracks.orEmpty().map { "${it.language} (${it.name}): ${it.contentId}" }
+        state.update { it.copy(castUrl = (listOf(media.contentUrl ?: media.contentId) + subtitles).joinToString("\n")) }
     }
 
     override fun onCleared() = castProxy.stop()

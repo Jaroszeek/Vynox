@@ -183,11 +183,8 @@ private fun TopRow(
         ControlButton(R.drawable.ic_collapse, stringResource(R.string.player_collapse), onCollapse)
         Spacer(Modifier.weight(1f))
         CastButton(castPicker)
-        if (model.casting) {
-            ControlButton(R.drawable.ic_speed, stringResource(R.string.player_speed)) { onMenu(PlayerMenu.SPEED) }
-            return@Row
-        }
-        if (!model.audioOnly) ControlButton(R.drawable.ic_quality, stringResource(R.string.player_quality)) { onMenu(PlayerMenu.QUALITY) }
+        // Na telewizorze jakość i dźwięk dobiera odbiornik, a obraz zawsze jest widoczny
+        if (!model.casting && !model.audioOnly) ControlButton(R.drawable.ic_quality, stringResource(R.string.player_quality)) { onMenu(PlayerMenu.QUALITY) }
         ControlButton(R.drawable.ic_speed, stringResource(R.string.player_speed)) { onMenu(PlayerMenu.SPEED) }
         if (model.hasSubtitles) {
             ControlButton(
@@ -195,6 +192,7 @@ private fun TopRow(
                 stringResource(R.string.player_subtitles),
             ) { onMenu(PlayerMenu.SUBTITLES) }
         }
+        if (model.casting) return@Row
         if (model.hasAudioTracks) ControlButton(R.drawable.ic_audio_track, stringResource(R.string.player_audio_track)) { onMenu(PlayerMenu.AUDIO) }
         ControlButton(
             if (model.audioOnly) R.drawable.ic_audio_only_filled else R.drawable.ic_audio_only,

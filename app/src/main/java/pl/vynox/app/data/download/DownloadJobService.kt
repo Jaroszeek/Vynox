@@ -27,6 +27,7 @@ import pl.vynox.app.data.db.DownloadState
 import pl.vynox.app.data.youtube.GoogleVideo
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.StreamSet
+import pl.vynox.app.player.DashManifest
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -92,7 +93,9 @@ class DownloadTransfer @Inject constructor(
                 current = current.copy(audioDone = bytes, audioBytes = total)
                 report(current, onProgress)
             }
-            if (done) TransferResult.Completed else TransferResult.Stopped
+            if (!done) return TransferResult.Stopped
+            saveCastManifest(entry, streams)
+            TransferResult.Completed
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -173,6 +176,22 @@ class DownloadTransfer @Inject constructor(
                 if (response.isSuccessful) file.outputStream().use { response.body.byteStream().copyTo(it) }
             }
         }
+    }
+
+    // Telewizor gra pobrany film z plików przez pośrednika, a zakresy indeksów w plikach zna tylko ekstrakcja;
+    // bez manifestu (np. strumień bez indeksu) telewizor pobiera film z sieci
+    private fun saveCastManifest(entry: DownloadEntity, streams: StreamSet) {
+        val id = entry.video.videoId
+        val video = entry.videoItag?.let { itag ->
+            streams.videoOnly.filter { it.itag == itag && it.segmentIndex != null && it.codec != null && it.mimeType != null }.ifEmpty { return }
+        }
+        val manifest = DashManifest.build(
+            streams.copy(
+                videoOnly = video.orEmpty().map { it.copy(url = files.video(id).name) },
+                audio = streams.audio.filter { it.itag == entry.audioItag }.map { it.copy(url = files.audio(id).name) },
+            ),
+        ) ?: return
+        files.castManifest(id).writeText(manifest)
     }
 
     private fun StreamSet.video(itag: Int) = videoOnly.firstOrNull { it.itag == itag }?.url

@@ -20,6 +20,9 @@ class DownloadFiles @Inject constructor(@ApplicationContext context: Context) {
 
     fun thumbnail(videoId: String) = File(dir, "$videoId.jpg")
 
+    /** Manifest DASH dla telewizora z adresami obu plików; zapisany dopiero po pobraniu całości. */
+    fun castManifest(videoId: String) = File(dir, "$videoId.mpd")
+
     fun ensureDir() {
         dir.mkdirs()
     }
@@ -28,6 +31,7 @@ class DownloadFiles @Inject constructor(@ApplicationContext context: Context) {
         video(videoId).delete()
         audio(videoId).delete()
         thumbnail(videoId).delete()
+        castManifest(videoId).delete()
     }
 
     /** Pliki bez wpisu w bazie, np. gdy aplikacja zamknęła się przed usunięciem plików po „Cofnij”. */
