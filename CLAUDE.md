@@ -155,6 +155,7 @@ pl.vynox.app
 - **Ścieżka audio:** wybór, gdy film ma kilka (np. dubbing i oryginał).
 - **Tylko audio:** przełącza na sam strumień audio i pokazuje miniaturę; dostępne w odtwarzaczu i jako ustawienie domyślne.
 - **Pełny ekran:** przycisk oraz automatycznie po obróceniu telefonu (przełącznik w ustawieniach); tryb immersive.
+- **Bufor do przodu** (dodane 2026-10-25): do 5 minut filmu, najwyżej połowa limitu pamięci Javy, żeby krótkie zaniki internetu nie zatrzymywały odtwarzania.
 - **Wznawianie:** zapisuj pozycję co kilka sekund oraz przy pauzie i zamknięciu; wznawiaj, jeśli obejrzano więcej niż 10 s i mniej niż 95%.
 - **Kolejka:** „Odtwórz jako następny”, „Dodaj do kolejki”, podgląd i zmiana kolejności przeciąganiem, odtwarzanie całych playlist, autoodtwarzanie następnego filmu (przełącznik).
 - **Na żywo:** znacznik NA ŻYWO i przycisk powrotu do bieżącego momentu transmisji.
@@ -425,3 +426,4 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - Poprawka 2026-10-18 (0.17.1–0.17.2): jasność i głośność w pełnym ekranie dopiero po wysunięciu paska przesunięciem od krawędzi (ruch z powrotem do krawędzi go chowa), żeby ściąganie powiadomień nie zmieniało jasności.
 - [x] Etap 18: Powiadomienia o nowych filmach — 2026-10-24: dzwonek przy kanale (tabela `channel_notifications`, migracja bazy 4→5, także w kopii zapasowej), okresowe zadanie w JobScheduler czyta RSS kanałów z dzwonkiem (działa też po zalogowaniu) i porównuje z datą najnowszego znanego filmu, powiadomienie z miniaturą 16:9 otwiera film; częstotliwość w ustawieniach, zgoda na powiadomienia przy pierwszym dzwonku. Odłożone: premiery i transmisje zapowiedziane z wyprzedzeniem mogą nie dać powiadomienia (RSS podaje datę zapowiedzi).
 - Poprawka 2026-10-24 (0.18.1): w Shorts nie da się już zsunąć górnego paska do połowy; nowy przycisk widoku minimalistycznego (tylko kanał i tytuł, bez pasków, przycisków i gradientu) zapamiętany w ustawieniach.
+- Poprawka 2026-10-25 (0.18.2): odtwarzacz trzyma do 5 min filmu do przodu (limit: połowa pamięci Javy). Przyczyna zacięć: manifest DASH w adresie `data:` Media3 brało za plik lokalny i dociągało bufor dopiero po spadku do ok. 1 s. Odtwarzacz Shorts bez zmian.
