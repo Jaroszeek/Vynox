@@ -114,15 +114,21 @@ class DownloadQueue @Inject constructor(
     }
 
     /** Pobrany w całości film, którego pliki są na miejscu (np. po przywróceniu kopii bazy ich nie ma). */
-    suspend fun completed(videoId: String): DownloadEntity? = dao.get(videoId)?.takeIf { entry ->
-        entry.state == DownloadState.COMPLETED && files.audio(videoId).exists() && (entry.audioOnly || files.video(videoId).exists())
+    suspend fun completed(videoId: String): DownloadEntity? = dao.get(videoId)?.takeIf(::isPlayable)
+
+    /** Pobrane w całości Shorts od ostatnio dodanych (pager pobranych Shorts). */
+    suspend fun completedShorts(): List<DownloadEntity> = dao.all().first().filter { it.video.isShort && isPlayable(it) }
+
+    /** Film z miniaturą z pliku, żeby było ją widać bez sieci. */
+    fun offlineVideo(entry: DownloadEntity): Video {
+        val thumbnail = files.thumbnail(entry.video.videoId).takeIf { it.exists() }?.toUri()?.toString()
+        return entry.video.toVideo().copy(thumbnailUrl = thumbnail ?: entry.video.thumbnailUrl)
     }
 
     /** Dane filmu bez sieci: tylko to, co zapisaliśmy przy pobieraniu (bez opisu i podobnych). */
     suspend fun offlineDetails(videoId: String): VideoDetails? = completed(videoId)?.let { entry ->
-        val thumbnail = files.thumbnail(videoId).takeIf { it.exists() }?.toUri()?.toString()
         VideoDetails(
-            video = entry.video.toVideo().copy(thumbnailUrl = thumbnail ?: entry.video.thumbnailUrl),
+            video = offlineVideo(entry),
             description = "",
             descriptionIsHtml = false,
             likeCount = null,
@@ -131,6 +137,11 @@ class DownloadQueue @Inject constructor(
             streams = StreamSet(emptyList(), emptyList(), emptyList(), null, null, emptyList(), null, null),
             related = emptyList(),
         )
+    }
+
+    private fun isPlayable(entry: DownloadEntity): Boolean {
+        val id = entry.video.videoId
+        return entry.state == DownloadState.COMPLETED && files.audio(id).exists() && (entry.audioOnly || files.video(id).exists())
     }
 
     /** [replace]: zmienia warunki istniejącego zadania (system zatrzyma trwające i wznowi według nowych). */

@@ -8,9 +8,9 @@ Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 - komentarze pod filmem z sortowaniem i odpowiedziami
 - Chromecast: wysyłanie filmu na telewizor i z powrotem bez utraty miejsca
 - powiadomienia o nowych filmach z kanałów z włączonym dzwonkiem
-- historia, ulubione, własne playlisty i kolejka (w pamięci telefonu), kopia zapasowa do pliku i import subskrypcji z Google Takeout i NewPipe
+- historia (osobno filmy i Shorts), ulubione, własne playlisty i kolejka (w pamięci telefonu), kopia zapasowa do pliku i import subskrypcji z Google Takeout i NewPipe
 - SponsorBlock: pomijanie sponsorów, intro, przypomnień o subskrypcji itd.
-- pobieranie filmów i dźwięku do oglądania bez internetu
+- pobieranie filmów i dźwięku do oglądania bez internetu (pobrane Shorts w pionowym przewijaniu)
 - opcjonalne konto Google: propozycje, subskrypcje i Shorts z Twojego konta YouTube
 - motywy (także „prawdziwa czerń” i własny kolor akcentu), język polski i angielski
 

@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.preload.DefaultPreloadManager
 import androidx.media3.exoplayer.source.preload.DefaultPreloadManager.PreloadStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -18,6 +19,10 @@ private const val NEXT_PRELOAD_MS = 3_000L
 // Shorts dalej od bieżącego zwalniają pamięć; wracają po ponownym przewinięciu do nich
 private const val KEEP_DISTANCE = 3
 
+// Zapas na zaniki internetu krótszy niż w filmach: zapętlony Short buforuje się jako kolejne kopie,
+// a każda kopia to ponowne pobranie, więc przy dłuższym zapasie przewinięty Short marnowałby dane
+private const val FORWARD_BUFFER_MS = 60_000
+
 /**
  * Odtwarzacz Shorts, osobny od [PlaybackService]: PreloadManager z Media3 wczytuje z wyprzedzeniem
  * sąsiednie Shorts, co działa tylko z ExoPlayerem w procesie UI, a nie przez MediaController.
@@ -28,8 +33,11 @@ class ShortsPlayer @Inject constructor(@ApplicationContext context: Context, dat
 
     @Volatile
     private var currentIndex = 0
+    // Pobrane Shorts grają z dwóch plików (obraz i dźwięk), jak w zwykłym odtwarzaczu
+    private val sources = OfflineMediaSourceFactory(DefaultMediaSourceFactory(dataSources.factory))
     private val builder = DefaultPreloadManager.Builder(context) { index -> preloadStatus(index - currentIndex) }
-        .setDataSourceFactory(dataSources.factory)
+        // Jedna ósma limitu sterty, bo obok gra zwykły odtwarzacz z większym buforem
+        .setLoadControl(forwardLoadControl(context, FORWARD_BUFFER_MS, heapDivisor = 8))
     val player: ExoPlayer = builder.buildExoPlayer(
         ExoPlayer.Builder(context).setAudioAttributes(MovieAudioAttributes, true).setHandleAudioBecomingNoisy(true),
     ).apply { repeatMode = Player.REPEAT_MODE_ONE }
@@ -58,7 +66,7 @@ class ShortsPlayer @Inject constructor(@ApplicationContext context: Context, dat
     fun add(index: Int, item: MediaItem) {
         if (index in items) return
         items[index] = item
-        preload.add(item, index)
+        preload.add(sources.createMediaSource(item), index)
         if (index == currentIndex) start(item)
         preload.invalidate()
     }

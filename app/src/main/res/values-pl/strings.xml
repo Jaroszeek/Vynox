@@ -230,6 +230,7 @@
     <string name="removed_from_favorites">Usunięto z ulubionych</string>
     <string name="removed_from_playlist">Usunięto z playlisty</string>
     <string name="history_empty">Tu pojawią się obejrzane filmy</string>
+    <string name="history_shorts_empty">Tu pojawią się obejrzane Shorts</string>
     <string name="favorites_empty">Dodaj filmy do ulubionych, a pojawią się tutaj</string>
     <string name="subscriptions_empty">Subskrybuj kanały, a ich nowe filmy pojawią się tutaj</string>
     <string name="subscriptions_no_videos">Brak nowych filmów</string>

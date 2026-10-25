@@ -233,7 +233,9 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
         entry<ShortsRoute>(metadata = TabRootMetadata) {
             ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), settings.shortsMinimal)
         }
-        entry<ShortsPlayerRoute> { ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), settings.shortsMinimal) }
+        entry<ShortsPlayerRoute> {
+            ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), settings.shortsMinimal, it.downloaded)
+        }
         entry<SearchRoute> {
             SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink)
         }
@@ -243,7 +245,9 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
         entry<FavoritesRoute> { FavoritesScreenRoute(screenPadding(it, miniPlayerShown)) }
         entry<PlaylistsRoute> { PlaylistsScreenRoute(screenPadding(it, miniPlayerShown), onOpen = { id -> navigator.navigate(LocalPlaylistRoute(id)) }) }
         entry<LocalPlaylistRoute> { LocalPlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown), onDeleted = navigator::goBack) }
-        entry<DownloadsRoute> { DownloadsScreenRoute(screenPadding(it, miniPlayerShown)) }
+        entry<DownloadsRoute> {
+            DownloadsScreenRoute(screenPadding(it, miniPlayerShown), onOpenShort = { id -> navigateFromWatch(ShortsPlayerRoute(id, downloaded = true)) })
+        }
         entry<AccountRoute> { AccountScreenRoute(screenPadding(it, miniPlayerShown), onSignIn = { navigator.navigate(LoginRoute) }) }
         entry<LoginRoute> { LoginScreenRoute(screenPadding(it, miniPlayerShown), onDone = navigator::goBack, onBack = navigator::goBack) }
         entry<AboutRoute> { AboutScreen(screenPadding(it, miniPlayerShown)) }

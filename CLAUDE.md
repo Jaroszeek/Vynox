@@ -140,7 +140,7 @@ pl.vynox.app
 
 **Subskrypcje:** u góry rząd avatarów kanałów, poniżej najnowsze filmy (zalogowany: z konta; niezalogowany: z lokalnych subskrypcji).
 
-**Historia, Ulubione, Playlisty, Pobrane:** listy kart z usuwaniem przesunięciem i opcją „Cofnij”.
+**Historia, Ulubione, Playlisty, Pobrane:** listy kart z usuwaniem przesunięciem i opcją „Cofnij”. Historia ma zakładki Filmy i Shorts (dodane 2026-10-25): obejrzane Shorts są osobno, w siatce pionowych miniatur, a dotknięcie otwiera pager od tego Shorta.
 
 ### 5.3 Odtwarzacz
 - Media3 ExoPlayer. Strumienie z NewPipe: DASH (osobne wideo i audio odtwarzane razem), HLS dla transmisji na żywo, strumienie progresywne jako fallback.
@@ -155,7 +155,7 @@ pl.vynox.app
 - **Ścieżka audio:** wybór, gdy film ma kilka (np. dubbing i oryginał).
 - **Tylko audio:** przełącza na sam strumień audio i pokazuje miniaturę; dostępne w odtwarzaczu i jako ustawienie domyślne.
 - **Pełny ekran:** przycisk oraz automatycznie po obróceniu telefonu (przełącznik w ustawieniach); tryb immersive.
-- **Bufor do przodu** (dodane 2026-10-25): do 5 minut filmu, najwyżej połowa limitu pamięci Javy, żeby krótkie zaniki internetu nie zatrzymywały odtwarzania.
+- **Bufor do przodu** (dodane 2026-10-25): do 5 minut filmu, najwyżej połowa limitu pamięci Javy, żeby krótkie zaniki internetu nie zatrzymywały odtwarzania (Shorts: patrz 5.4).
 - **Wznawianie:** zapisuj pozycję co kilka sekund oraz przy pauzie i zamknięciu; wznawiaj, jeśli obejrzano więcej niż 10 s i mniej niż 95%.
 - **Kolejka:** „Odtwórz jako następny”, „Dodaj do kolejki”, podgląd i zmiana kolejności przeciąganiem, odtwarzanie całych playlist, autoodtwarzanie następnego filmu (przełącznik).
 - **Na żywo:** znacznik NA ŻYWO i przycisk powrotu do bieżącego momentu transmisji.
@@ -173,6 +173,8 @@ pl.vynox.app
 - Dotknięcie → pauza, przytrzymanie → 2x.
 - Przycisk widoku minimalistycznego (dodane 2026-10-24): zostają tylko kanał i tytuł, a znikają paski, przyciski i gradient. Vynox pamięta wybór, dopóki się go nie wyłączy.
 - Źródło: zalogowany → Shorts z konta; niezalogowany → najlepsze dostępne źródło anonimowe (ustal w Etapie 0), np. Shorts z subskrybowanych kanałów.
+- Obejrzane Shorts trafiają do zakładki Shorts w Historii (dodane 2026-10-25), a pobrane Shorts otwierają się w pagerze z samymi pobranymi Shorts, z plików i bez internetu.
+- Bufor do przodu do 1 minuty, najwyżej 1/8 limitu pamięci Javy: zapętlony Short buforuje się jako kolejne kopie, więc dłuższy zapas oznaczałby wielokrotne pobieranie tego samego Shorta.
 
 ### 5.5 Dane lokalne (Room)
 Historia oglądania z pozycjami wznowienia, ulubione, własne playlisty (tworzenie, zmiana nazwy, usuwanie, kolejność), kolejka odtwarzania (przetrwa zamknięcie aplikacji), lokalne subskrypcje, historia wyszukiwań, pobrane pliki. Schemat z migracjami od pierwszej wersji.
@@ -194,7 +196,7 @@ Cel: po zalogowaniu ekran główny, Subskrypcje i Shorts pokazują treści z kon
 ### 5.8 Pobieranie
 - Z ekranu filmu i z menu ⋮: wybór jakości (wideo z dźwiękiem) albo tylko audio, z szacowanym rozmiarem.
 - Pobieranie w tle z powiadomieniem postępu; pauza, wznowienie, anulowanie; opcja „tylko przez Wi-Fi”.
-- Pobrane filmy odtwarzane offline w Vynox (ten sam odtwarzacz, ze wznawianiem). Ekran „Pobrane” z zajmowanym miejscem i usuwaniem.
+- Pobrane filmy odtwarzane offline w Vynox (ten sam odtwarzacz, ze wznawianiem; pobrane Shorts w pagerze Shorts). Ekran „Pobrane” z zajmowanym miejscem i usuwaniem.
 - YouTube podaje wideo i audio osobno. Zdecyduj w planie etapu (z uzasadnieniem), czy łączysz je w jeden plik MP4, czy przechowujesz osobno i odtwarzasz razem. Eksport do folderu „Pobrane” w telefonie tylko po mojej decyzji.
 - Uwzględnij ograniczenia Androida 15 dla długich zadań w tle (np. limity czasu usług typu `dataSync`).
 
@@ -397,6 +399,29 @@ Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i 
 
 ---
 
+### Etapy zlecone 2026-10-25 (z listy otwartych ograniczeń)
+
+### Etap 19: Shorts
+- Obejrzane Shorts w osobnej tabeli i w zakładce Shorts w Historii (siatka, dotknięcie otwiera pager, usuwanie przesunięciem z „Cofnij”; wstrzymanie i czyszczenie historii oraz kopia zapasowa obejmują też Shorts).
+- Pobrane Shorts w pagerze z samymi pobranymi Shorts (od wybranego, potem od ostatnio pobranych), z plików i bez sieci.
+- Bufor do przodu w odtwarzaczu Shorts (5.4).
+- **Gotowe, gdy** obejrzany Short jest w Historii, pobrane Shorts przewijają się w trybie samolotowym, a przewijanie Shorts zostaje płynne.
+
+### Etap 20: Chromecast: napisy i pobrane filmy
+- Napisy na telewizorze (te wybrane w odtwarzaczu) oraz pobrane filmy wysyłane na telewizor z plików w telefonie (przez pośrednika), a nie z sieci.
+- **Gotowe, gdy** odbiornik testowy (Shaka Player w Chrome) pokazuje napisy, a pobrany film gra na nim z pliku bez zapytań do YouTube.
+
+### Etap 21: Konto i powiadomienia
+- Po zalogowaniu import subskrypcji (Google Takeout, NewPipe) subskrybuje kanały także na koncie YouTube: automatycznie, w tle, ok. 1 kanał na 2 s, z pominięciem już subskrybowanych.
+- Premiery i zapowiedziane transmisje z kanałów z dzwonkiem: powiadomienie przy zapowiedzi („Zaplanowano na …”) i drugie przy starcie.
+- **Gotowe, gdy** zaimportowane kanały widać w subskrypcjach konta, a zapowiedziana premiera daje oba powiadomienia.
+
+### Etap 22: Profil bazowy
+- Osobny moduł generujący profil bazowy (Baseline Profile) dołączany do buildu release, żeby przyspieszyć start i pierwsze przewijanie.
+- **Gotowe, gdy** release zawiera profil, a czas startu na czystym emulatorze jest zmierzony przed zmianą i po niej.
+
+---
+
 ## 10. Pomysły na później (nie realizuj bez mojej decyzji)
 - Widżet na ekran główny.
 
@@ -427,3 +452,4 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - [x] Etap 18: Powiadomienia o nowych filmach — 2026-10-24: dzwonek przy kanale (tabela `channel_notifications`, migracja bazy 4→5, także w kopii zapasowej), okresowe zadanie w JobScheduler czyta RSS kanałów z dzwonkiem (działa też po zalogowaniu) i porównuje z datą najnowszego znanego filmu, powiadomienie z miniaturą 16:9 otwiera film; częstotliwość w ustawieniach, zgoda na powiadomienia przy pierwszym dzwonku. Odłożone: premiery i transmisje zapowiedziane z wyprzedzeniem mogą nie dać powiadomienia (RSS podaje datę zapowiedzi).
 - Poprawka 2026-10-24 (0.18.1): w Shorts nie da się już zsunąć górnego paska do połowy; nowy przycisk widoku minimalistycznego (tylko kanał i tytuł, bez pasków, przycisków i gradientu) zapamiętany w ustawieniach.
 - Poprawka 2026-10-25 (0.18.2): odtwarzacz trzyma do 5 min filmu do przodu (limit: połowa pamięci Javy). Przyczyna zacięć: manifest DASH w adresie `data:` Media3 brało za plik lokalny i dociągało bufor dopiero po spadku do ok. 1 s. Odtwarzacz Shorts bez zmian.
+- [x] Etap 19: Shorts — 2026-10-25: obejrzane Shorts w osobnej tabeli (migracja bazy 5→6, także w kopii zapasowej, wstrzymaniu i czyszczeniu historii) i w zakładce Shorts w Historii (siatka, dotknięcie otwiera pager, usuwanie z „Cofnij”); pobrane Shorts przewijają się w pagerze z samych plików, także w trybie samolotowym; odtwarzacz Shorts trzyma do 1 min do przodu (1/8 pamięci Javy). Przy okazji arkusz „Pobierz” przestał gubić to, że film jest Shortem. Odłożone: Shorts pobrane przed 0.19.0 mają w bazie zwykły film, więc dalej grają w zwykłym odtwarzaczu.

@@ -234,6 +234,7 @@
     <string name="removed_from_favorites">Removed from favorites</string>
     <string name="removed_from_playlist">Removed from playlist</string>
     <string name="history_empty">Videos you watch will show up here</string>
+    <string name="history_shorts_empty">Shorts you watch will show up here</string>
     <string name="favorites_empty">Add videos to favorites and they will show up here</string>
     <string name="subscriptions_empty">Subscribe to channels and their new videos will show up here</string>
     <string name="subscriptions_no_videos">No new videos</string>

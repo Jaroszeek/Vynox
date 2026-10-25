@@ -1,6 +1,5 @@
 package pl.vynox.app.player
 
-import android.app.ActivityManager
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
@@ -15,7 +14,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -42,9 +40,8 @@ import javax.inject.Inject
 
 const val SEEK_STEP_MS = 15_000L
 
-// Zapas filmu na zaniki internetu; przy wysokiej jakości wcześniej kończy się limit pamięci bufora
+// Zapas filmu na zaniki internetu
 private const val FORWARD_BUFFER_MS = 5 * 60_000
-private const val MAX_BUFFER_BYTES = DefaultLoadControl.DEFAULT_VIDEO_BUFFER_SIZE + DefaultLoadControl.DEFAULT_AUDIO_BUFFER_SIZE
 
 /**
  * Jedyny odtwarzacz w aplikacji. UI łączy się z nim przez [PlayerConnection], więc ekran filmu,
@@ -141,24 +138,10 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun buildPlayer(): ExoPlayer {
-        // Bufor leży na stercie Javy, więc zajmuje najwyżej połowę jej limitu (np. 96 MB przy 192 MB)
-        val heapBytes = getSystemService(ActivityManager::class.java).memoryClass * 1024 * 1024
-        val loadControl = DefaultLoadControl.Builder()
-            // Manifest DASH w adresie data: Media3 bierze za plik lokalny i dopełnia bufor dopiero po spadku do 1 s,
-            // więc czasy obowiązują oba rodzaje odtwarzania; minimum równe maksimum dopełnia bufor bez przerw
-            .setBufferDurationsMs(
-                FORWARD_BUFFER_MS,
-                FORWARD_BUFFER_MS,
-                DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
-                DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
-            )
-            .setTargetBufferBytes(minOf(heapBytes / 2, MAX_BUFFER_BYTES))
-            // Limit pamięci ma pierwszeństwo przed czasem, także przy plikach lokalnych
-            .setPrioritizeTimeOverSizeThresholds(false)
-            .build()
         return ExoPlayer.Builder(this)
             .setMediaSourceFactory(OfflineMediaSourceFactory(DefaultMediaSourceFactory(dataSources.factory)))
-            .setLoadControl(loadControl)
+            // Połowa limitu sterty, np. 96 MB przy 192 MB
+            .setLoadControl(forwardLoadControl(this, FORWARD_BUFFER_MS, heapDivisor = 2))
             .setAudioAttributes(MovieAudioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .setSeekBackIncrementMs(SEEK_STEP_MS)

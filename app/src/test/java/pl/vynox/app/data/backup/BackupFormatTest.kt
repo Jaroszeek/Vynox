@@ -8,6 +8,7 @@ import pl.vynox.app.data.db.FavoriteEntity
 import pl.vynox.app.data.db.PlaylistEntity
 import pl.vynox.app.data.db.PlaylistItemEntity
 import pl.vynox.app.data.db.SearchHistoryEntity
+import pl.vynox.app.data.db.ShortHistoryEntity
 import pl.vynox.app.data.db.SubscriptionEntity
 import pl.vynox.app.data.db.VideoColumns
 import pl.vynox.app.data.db.WatchHistoryEntity
@@ -27,6 +28,7 @@ class BackupFormatTest {
             createdAt = 42,
             settings = settings,
             watchHistory = listOf(WatchHistoryEntity("v1", "Film", "Kanał", "UC1", null, 60_000, 30_000, 5)),
+            shortsHistory = listOf(ShortHistoryEntity(video.copy(videoId = "s1", isShort = true), watchedAt = 6)),
             favorites = listOf(FavoriteEntity(video, addedAt = 3)),
             playlists = listOf(PlaylistBackup(PlaylistEntity(7, "Na później", 1), listOf(PlaylistItemEntity(7, 0, video)))),
             subscriptions = listOf(SubscriptionEntity("UC1", "Kanał", null, 2)),

@@ -41,9 +41,12 @@ import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
 
-/** Wiersz usuwany przesunięciem w bok (spod spodu wyjeżdża kosz); TalkBack ma akcję „Usuń”. */
+/**
+ * Wiersz usuwany przesunięciem w bok (spod spodu wyjeżdża kosz); TalkBack ma akcję „Usuń”.
+ * [inset]: margines tła z koszem, równy marginesowi karty w wierszu.
+ */
 @Composable
-fun SwipeToRemove(onRemove: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun SwipeToRemove(onRemove: () -> Unit, modifier: Modifier = Modifier, inset: Dp = 16.dp, content: @Composable () -> Unit) {
     // Zwykłe remember zamiast rememberSaveable: wiersz przywrócony przez „Cofnij” ma ten sam klucz
     // i nie może wrócić w stanie „odsunięty” (efekt usunąłby go od razu drugi raz)
     val threshold = SwipeToDismissBoxDefaults.positionalThreshold
@@ -59,7 +62,7 @@ fun SwipeToRemove(onRemove: () -> Unit, modifier: Modifier = Modifier, content: 
             val direction = state.dismissDirection
             if (direction != SwipeToDismissBoxValue.Settled) {
                 Box(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp).background(VynoxTheme.colors.error.copy(alpha = 0.85f), VynoxShapes.Card),
+                    Modifier.fillMaxSize().padding(horizontal = inset).background(VynoxTheme.colors.error.copy(alpha = 0.85f), VynoxShapes.Card),
                     contentAlignment = if (direction == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd,
                 ) {
                     Icon(painterResource(R.drawable.ic_delete), contentDescription = null, Modifier.padding(horizontal = 24.dp), tint = VynoxTheme.colors.background)

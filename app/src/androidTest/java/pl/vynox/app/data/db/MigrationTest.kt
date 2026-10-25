@@ -56,7 +56,12 @@ class MigrationTest {
             execSQL("INSERT INTO subscriptions (channel_id, name, avatar_url, subscribed_at) VALUES ('UC1', 'Kanał', NULL, 3)")
             close()
         }
-        helper.runMigrationsAndValidate(4, emptyList()).run {
+        helper.runMigrationsAndValidate(4, emptyList()).close()
+        helper.runMigrationsAndValidate(5, emptyList()).run {
+            execSQL("INSERT INTO channel_notifications (channel_id, last_video_at) VALUES ('UC1', 5)")
+            close()
+        }
+        helper.runMigrationsAndValidate(6, emptyList()).run {
             assertEquals(1L, count("search_history"))
             assertEquals(1L, count("watch_history"))
             assertEquals(1L, count("queue"))
@@ -64,6 +69,8 @@ class MigrationTest {
             assertEquals(1L, count("playlists"))
             assertEquals(1L, count("subscriptions"))
             assertEquals(0L, count("downloads"))
+            assertEquals(1L, count("channel_notifications"))
+            assertEquals(0L, count("shorts_history"))
             close()
         }
     }

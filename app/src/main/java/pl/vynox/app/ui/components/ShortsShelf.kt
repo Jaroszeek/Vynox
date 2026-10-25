@@ -45,18 +45,17 @@ fun ShortsShelf(shorts: List<Video>, modifier: Modifier = Modifier) {
             Text(stringResource(R.string.nav_shorts), style = MaterialTheme.typography.titleMedium)
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(shorts, key = { it.id }) { ShortCard(it) }
+            items(shorts, key = { it.id }) { ShortCard(it, Modifier.width(140.dp)) }
         }
     }
 }
 
-/** Pionowa karta Shorts: pierwsza klatka z tytułem na dole. */
+/** Pionowa karta Shorts: pierwsza klatka z tytułem na dole; szerokość wyznacza [modifier]. */
 @Composable
 fun ShortCard(video: Video, modifier: Modifier = Modifier) {
     val actions = LocalContentActions.current
     Box(
         modifier
-            .width(140.dp)
             .aspectRatio(9f / 16f)
             .clip(VynoxShapes.Card)
             .background(VynoxTheme.colors.surface)

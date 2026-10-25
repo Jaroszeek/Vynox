@@ -40,6 +40,14 @@ data class FavoriteEntity(
     @ColumnInfo(name = "added_at") val addedAt: Long,
 )
 
+/** Obejrzane Shorts, osobno od historii filmów: bez wznawiania, pasków postępu i podpowiedzi na Głównej. */
+@Serializable
+@Entity(tableName = "shorts_history", primaryKeys = ["video_id"])
+data class ShortHistoryEntity(
+    @Embedded val video: VideoColumns,
+    @ColumnInfo(name = "watched_at") val watchedAt: Long,
+)
+
 @Serializable
 @Entity(tableName = "playlists")
 data class PlaylistEntity(
@@ -96,6 +104,27 @@ interface FavoritesDao {
 
     @Query("DELETE FROM favorites WHERE video_id = :videoId")
     suspend fun delete(videoId: String)
+}
+
+@Dao
+interface ShortsHistoryDao {
+    @Query("SELECT * FROM shorts_history ORDER BY watched_at DESC")
+    fun all(): Flow<List<ShortHistoryEntity>>
+
+    @Query("SELECT * FROM shorts_history")
+    suspend fun allOnce(): List<ShortHistoryEntity>
+
+    @Query("SELECT * FROM shorts_history WHERE video_id = :videoId")
+    suspend fun get(videoId: String): ShortHistoryEntity?
+
+    @Upsert
+    suspend fun upsert(entry: ShortHistoryEntity)
+
+    @Query("DELETE FROM shorts_history WHERE video_id = :videoId")
+    suspend fun delete(videoId: String)
+
+    @Query("DELETE FROM shorts_history")
+    suspend fun deleteAll()
 }
 
 @Dao

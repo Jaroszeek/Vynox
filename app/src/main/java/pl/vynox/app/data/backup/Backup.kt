@@ -15,6 +15,7 @@ import pl.vynox.app.data.db.FavoriteEntity
 import pl.vynox.app.data.db.PlaylistEntity
 import pl.vynox.app.data.db.PlaylistItemEntity
 import pl.vynox.app.data.db.SearchHistoryEntity
+import pl.vynox.app.data.db.ShortHistoryEntity
 import pl.vynox.app.data.db.SubscriptionEntity
 import pl.vynox.app.data.db.WatchHistoryEntity
 import pl.vynox.app.domain.model.AppSettings
@@ -41,6 +42,7 @@ data class VynoxBackup(
     val createdAt: Long,
     val settings: AppSettings? = null,
     val watchHistory: List<WatchHistoryEntity> = emptyList(),
+    val shortsHistory: List<ShortHistoryEntity> = emptyList(),
     val favorites: List<FavoriteEntity> = emptyList(),
     val playlists: List<PlaylistBackup> = emptyList(),
     val subscriptions: List<SubscriptionEntity> = emptyList(),

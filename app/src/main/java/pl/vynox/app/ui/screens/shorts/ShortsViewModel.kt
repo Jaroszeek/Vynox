@@ -2,6 +2,7 @@ package pl.vynox.app.ui.screens.shorts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -13,15 +14,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.vynox.app.core.AppError
 import pl.vynox.app.data.account.AccountRepository
+import pl.vynox.app.data.db.DownloadEntity
+import pl.vynox.app.data.db.ShortHistoryEntity
+import pl.vynox.app.data.db.ShortsHistoryDao
+import pl.vynox.app.data.db.toColumns
+import pl.vynox.app.data.download.DownloadQueue
 import pl.vynox.app.data.settings.SettingsRepository
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.data.youtube.shortThumbnail
+import pl.vynox.app.domain.model.Paged
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.repository.ShortsSource
 import pl.vynox.app.player.ShortsPlayer
@@ -45,29 +53,42 @@ data class ShortsUiState(
 
 /**
  * Pionowy feed Shorts z własnym odtwarzaczem ([ShortsPlayer]). [startId]: Short otwarty z karty
- * albo linku gra pierwszy, a po nim sekwencja z YouTube; null to zakładka Shorts.
+ * albo linku gra pierwszy, a po nim sekwencja z YouTube; null to zakładka Shorts. [downloaded]:
+ * zamiast sekwencji same pobrane Shorts z plików (od [startId], potem od ostatnio pobranych), bez sieci.
  */
 @HiltViewModel(assistedFactory = ShortsViewModel.Factory::class)
 class ShortsViewModel @AssistedInject constructor(
     @Assisted startId: String?,
+    @Assisted downloaded: Boolean,
     source: ShortsSource,
     private val videos: VideoRepository,
     private val mediaItems: StreamMediaItems,
     private val shorts: ShortsPlayer,
     accounts: AccountRepository,
     private val settings: SettingsRepository,
+    private val downloads: DownloadQueue,
+    private val history: ShortsHistoryDao,
 ) : ViewModel() {
 
     @AssistedFactory
     interface Factory {
-        fun create(startId: String?): ShortsViewModel
+        fun create(startId: String?, downloaded: Boolean): ShortsViewModel
     }
 
     val player: Player get() = shorts.player
 
+    /** Pobrane Shorts z feedu; poza trybem pobranych pusta. */
+    private var offline = emptyMap<String, DownloadEntity>()
+
     private val loader = PagedLoader(viewModelScope, Video::id) { page ->
-        source.shorts(page).map { result ->
-            if (page == null && startId != null) result.copy(items = listOf(startShort(startId)) + result.items) else result
+        if (downloaded) {
+            val entries = downloads.completedShorts().sortedByDescending { it.video.videoId == startId }
+            offline = entries.associateBy { it.video.videoId }
+            Result.success(Paged(entries.map(downloads::offlineVideo), next = null))
+        } else {
+            source.shorts(page).map { result ->
+                if (page == null && startId != null) result.copy(items = listOf(startShort(startId)) + result.items) else result
+            }
         }
     }
     private val resolved = MutableStateFlow(emptyMap<String, Video>())
@@ -80,10 +101,10 @@ class ShortsViewModel @AssistedInject constructor(
 
     init {
         // Short z karty czeka na ekstrakcję, więc zaczyna ją od razu, równolegle z sekwencją
-        startId?.let { viewModelScope.launch { videos.details(it) } }
+        if (!downloaded) startId?.let { viewModelScope.launch { videos.details(it) } }
         loader.refresh()
         // Po zalogowaniu albo wylogowaniu sekwencja pochodzi z innego źródła
-        viewModelScope.launch { accounts.signedIn.drop(1).collect { loader.refresh() } }
+        if (!downloaded) viewModelScope.launch { accounts.signedIn.drop(1).collect { loader.refresh() } }
         // Strona bywa wybrana, zanim przyjdzie lista, więc po każdej porcji przygotowanie się powtarza
         viewModelScope.launch { loader.state.map { it.items.size }.distinctUntilChanged().collect { resolveAround() } }
     }
@@ -93,6 +114,7 @@ class ShortsViewModel @AssistedInject constructor(
         shorts.select(index)
         // Nowy Short gra od razu, nawet jeśli poprzedni był wstrzymany
         player.playWhenReady = shorts.active
+        loader.state.value.items.getOrNull(index)?.let { record(it.id) }
         resolveAround()
         if (index >= loader.state.value.items.size - LOAD_MORE_REMAINING) loader.loadMore()
     }
@@ -122,17 +144,35 @@ class ShortsViewModel @AssistedInject constructor(
             if (shorts.has(index) || id in resolving || id in errors.value) continue
             resolving += id
             viewModelScope.launch {
-                videos.details(id).fold(
-                    onSuccess = { details ->
-                        // Pełna ekstrakcja nie zawsze rozpoznaje Shorts, a od tego zależy np. kopiowany link
-                        resolved.update { it + (id to details.video.copy(isShort = true)) }
-                        val item = mediaItems.build(details)
+                resolve(id).fold(
+                    onSuccess = { (video, item) ->
+                        resolved.update { it + (id to video) }
                         if (item != null) shorts.add(index, item) else errors.update { it + (id to AppError.Unavailable()) }
+                        if (index == current) record(id)
                     },
                     onFailure = { error -> errors.update { it + (id to (error as? AppError ?: AppError.Unknown(error))) } },
                 )
                 resolving -= id
             }
+        }
+    }
+
+    /** Dane i film do odtworzenia: pobrany z plików, inne po ekstrakcji. */
+    private suspend fun resolve(id: String): Result<Pair<Video, MediaItem?>> {
+        val entry = offline[id] ?: return videos.details(id).map { details ->
+            // Pełna ekstrakcja nie zawsze rozpoznaje Shorts, a od tego zależy np. kopiowany link
+            details.video.copy(isShort = true) to mediaItems.build(details)
+        }
+        return Result.success(downloads.offlineVideo(entry) to mediaItems.offline(entry))
+    }
+
+    /** Wyświetlony Short trafia do historii Shorts, gdy znamy już jego tytuł i kanał. */
+    private fun record(id: String) {
+        // Pobrany zapisujemy z miniaturą z sieci, bo plik zniknie razem z pobraniem
+        val video = offline[id]?.video ?: resolved.value[id]?.toColumns() ?: return
+        viewModelScope.launch {
+            if (settings.settings.first().watchHistoryPaused) return@launch
+            history.upsert(ShortHistoryEntity(video.copy(isShort = true), watchedAt = System.currentTimeMillis()))
         }
     }
 

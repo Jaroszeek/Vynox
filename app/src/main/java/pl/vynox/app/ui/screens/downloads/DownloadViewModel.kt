@@ -88,6 +88,7 @@ class DownloadViewModel @Inject constructor(
         val wanted = settings.settings.first().downloadQuality.height ?: Int.MAX_VALUE
         // Opcje idą od najwyższej jakości, więc pierwsza nie wyższa od ustawionej; bez takiej najniższa
         val default = options.indexOfFirst { it.height != null && it.height <= wanted }.takeIf { it >= 0 } ?: options.indexOfLast { it.height != null }
-        emit(DownloadTarget(details.video, options, defaultIndex = default))
+        // Pełna ekstrakcja nie zawsze rozpoznaje Shorts, a od tego zależy, czy pobrany gra w pagerze Shorts
+        emit(DownloadTarget(details.video.copy(isShort = details.video.isShort || video.isShort), options, defaultIndex = default))
     }
 }

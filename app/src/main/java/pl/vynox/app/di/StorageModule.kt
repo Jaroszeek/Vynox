@@ -20,6 +20,7 @@ import pl.vynox.app.data.db.FavoritesDao
 import pl.vynox.app.data.db.PlaylistDao
 import pl.vynox.app.data.db.QueueDao
 import pl.vynox.app.data.db.SearchHistoryDao
+import pl.vynox.app.data.db.ShortsHistoryDao
 import pl.vynox.app.data.db.SubscriptionDao
 import pl.vynox.app.data.db.VynoxDatabase
 import pl.vynox.app.data.db.WatchHistoryDao
@@ -68,4 +69,7 @@ object StorageModule {
 
     @Provides
     fun provideChannelNotificationDao(database: VynoxDatabase): ChannelNotificationDao = database.channelNotificationDao()
+
+    @Provides
+    fun provideShortsHistoryDao(database: VynoxDatabase): ShortsHistoryDao = database.shortsHistoryDao()
 }

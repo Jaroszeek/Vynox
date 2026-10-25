@@ -83,10 +83,13 @@ private const val SPINNER_DELAY_MS = 1_000L
 // Pionowe Shorts wypełniają ekran (z przycięciem boków), szersze mieszczą się w całości
 private const val CROP_MAX_ASPECT = 0.6f
 
-/** [startId]: Short otwarty z karty albo linku; null to zakładka Shorts. [minimal]: widok minimalistyczny z ustawień. */
+/**
+ * [startId]: Short otwarty z karty albo linku; null to zakładka Shorts. [downloaded]: same pobrane Shorts.
+ * [minimal]: widok minimalistyczny z ustawień.
+ */
 @Composable
-fun ShortsScreenRoute(startId: String?, contentPadding: PaddingValues, minimal: Boolean) {
-    val viewModel = hiltViewModel<ShortsViewModel, ShortsViewModel.Factory>(creationCallback = { it.create(startId) })
+fun ShortsScreenRoute(startId: String?, contentPadding: PaddingValues, minimal: Boolean, downloaded: Boolean = false) {
+    val viewModel = hiltViewModel<ShortsViewModel, ShortsViewModel.Factory>(creationCallback = { it.create(startId, downloaded) })
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Wyjście z ekranu albo z aplikacji wstrzymuje Shorts, powrót wznawia
     LifecycleStartEffect(viewModel) {

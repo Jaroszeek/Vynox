@@ -17,6 +17,7 @@ import pl.vynox.app.data.db.ChannelNotificationDao
 import pl.vynox.app.data.db.FavoritesDao
 import pl.vynox.app.data.db.PlaylistDao
 import pl.vynox.app.data.db.SearchHistoryDao
+import pl.vynox.app.data.db.ShortsHistoryDao
 import pl.vynox.app.data.db.SubscriptionDao
 import pl.vynox.app.data.db.SubscriptionEntity
 import pl.vynox.app.data.db.WatchHistoryDao
@@ -46,6 +47,7 @@ sealed interface ImportResult {
 class BackupManager @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val history: WatchHistoryDao,
+    private val shortsHistory: ShortsHistoryDao,
     private val favorites: FavoritesDao,
     private val playlists: PlaylistDao,
     private val subscriptions: SubscriptionDao,
@@ -60,6 +62,7 @@ class BackupManager @Inject constructor(
             createdAt = System.currentTimeMillis(),
             settings = settings.settings.first(),
             watchHistory = history.allOnce(),
+            shortsHistory = shortsHistory.allOnce(),
             favorites = favorites.allOnce(),
             playlists = playlists.playlistsOnce().map { PlaylistBackup(it, playlists.itemsOnce(it.id)) },
             subscriptions = subscriptions.allOnce(),
@@ -93,6 +96,10 @@ class BackupManager @Inject constructor(
         backup.watchHistory.forEach { entry ->
             val existing = history.get(entry.videoId)
             if (existing == null || existing.watchedAt < entry.watchedAt) history.upsert(entry)
+        }
+        backup.shortsHistory.forEach { entry ->
+            val existing = shortsHistory.get(entry.video.videoId)
+            if (existing == null || existing.watchedAt < entry.watchedAt) shortsHistory.upsert(entry)
         }
         favorites.upsertAll(backup.favorites)
         searchHistory.upsertAll(backup.searchHistory)

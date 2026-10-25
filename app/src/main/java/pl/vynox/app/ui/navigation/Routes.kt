@@ -17,9 +17,9 @@ data object SubscriptionsRoute : NavKey
 @Serializable
 data object ShortsRoute : NavKey
 
-/** Shorts otwarte z karty albo linku: [videoId] gra pierwszy, potem sekwencja z YouTube. */
+/** Shorts otwarte z karty albo linku: [videoId] gra pierwszy, potem sekwencja z YouTube albo, gdy [downloaded], pobrane Shorts. */
 @Serializable
-data class ShortsPlayerRoute(val videoId: String) : NavKey
+data class ShortsPlayerRoute(val videoId: String, val downloaded: Boolean = false) : NavKey
 
 @Serializable
 data class SearchRoute(val query: String = "") : NavKey

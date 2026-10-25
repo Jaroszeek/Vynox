@@ -97,17 +97,21 @@ class DownloadsViewModel @Inject constructor(private val queue: DownloadQueue, f
 }
 
 @Composable
-fun DownloadsScreenRoute(contentPadding: PaddingValues) {
+fun DownloadsScreenRoute(contentPadding: PaddingValues, onOpenShort: (String) -> Unit) {
     val viewModel: DownloadsViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    DownloadsScreen(state, contentPadding, viewModel::pause, viewModel::resume, viewModel::remove, viewModel::undoRemove)
+    DownloadsScreen(state, contentPadding, onOpenShort, viewModel::pause, viewModel::resume, viewModel::remove, viewModel::undoRemove)
 }
 
-/** Pobrane: postęp, wstrzymanie i wznowienie, a przesunięcie w bok usuwa film (z „Cofnij”). */
+/**
+ * Pobrane: postęp, wstrzymanie i wznowienie, a przesunięcie w bok usuwa film (z „Cofnij”).
+ * [onOpenShort]: pobrany Short otwiera pager pobranych Shorts.
+ */
 @Composable
 fun DownloadsScreen(
     state: DownloadsUiState,
     contentPadding: PaddingValues,
+    onOpenShort: (String) -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
     onRemove: (DownloadEntity) -> Unit,
@@ -139,8 +143,10 @@ fun DownloadsScreen(
                         },
                         modifier = Modifier.animateItem(),
                     ) {
-                        // Pobrany Short też gra w zwykłym odtwarzaczu, bo tylko on czyta pliki z dysku
-                        DownloadRow(item, onClick = { actions.openVideo(item.entry.video.toVideo().copy(isShort = false)) }, { onPause(id) }, { onResume(id) })
+                        val video = item.entry.video.toVideo()
+                        // Niepobrany jeszcze Short gra z sieci w zwykłym pagerze Shorts
+                        val open = { if (video.isShort && item.entry.state == DownloadState.COMPLETED) onOpenShort(id) else actions.openVideo(video) }
+                        DownloadRow(item, onClick = open, { onPause(id) }, { onResume(id) })
                     }
                 }
             }
@@ -229,7 +235,7 @@ private fun DownloadsScreenPreview() {
                 addedAt = 0,
             )
             val items = listOf(entry("a", DownloadState.RUNNING, 50_000_000), entry("b", DownloadState.PAUSED, 9_000_000), entry("c", DownloadState.COMPLETED, 120_000_000))
-            DownloadsScreen(DownloadsUiState(false, items.map { DownloadItem(it, null) }, 179_000_000), PaddingValues(vertical = 16.dp), {}, {}, {}, {})
+            DownloadsScreen(DownloadsUiState(false, items.map { DownloadItem(it, null) }, 179_000_000), PaddingValues(vertical = 16.dp), {}, {}, {}, {}, {})
         }
     }
 }
