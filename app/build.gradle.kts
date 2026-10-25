@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
+    alias(libs.plugins.baselineprofile)
 }
 
 // Klucz do podpisywania wydań leży poza repozytorium; keystore.properties podaje ścieżkę i hasła (patrz README).
@@ -25,8 +26,8 @@ android {
         applicationId = "pl.vynox.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 21
-        versionName = "0.21.0"
+        versionCode = 22
+        versionName = "0.22.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -61,6 +62,14 @@ android {
     androidResources {
         // Lista języków dla systemowego wyboru języka aplikacji (Android 13+)
         generateLocaleConfig = true
+    }
+}
+
+androidComponents {
+    // Plugin profilu bazowego tworzy nonMinifiedRelease z ustawień release i wyłącza tylko stare isMinifyEnabled,
+    // więc bez tego generator dostaje kod po R8 i profil ma nazwy klas, których nie zna build release
+    finalizeDsl { android ->
+        android.buildTypes.findByName("nonMinifiedRelease")?.optimization?.enable = false
     }
 }
 
@@ -101,6 +110,7 @@ dependencies {
     // Typy JSON z API NewPipe; w działającej aplikacji jest wersja, którą wnosi sam ekstraktor
     compileOnly(libs.nanojson)
     implementation(libs.okhttp)
+    baselineProfile(project(":baselineprofile"))
     ksp(libs.androidx.room.compiler)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)

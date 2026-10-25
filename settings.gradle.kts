@@ -28,4 +28,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Vynox"
 include(":app")
+include(":baselineprofile")
  

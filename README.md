@@ -77,6 +77,15 @@ keyPassword=<hasło klucza>
 
 Bez `keystore.properties` powstaje niepodpisany `app-release-unsigned.apk`.
 
+### Profil bazowy
+
+Wydanie zawiera profil bazowy (`app/src/release/generated/baselineProfiles/`), dzięki któremu start i pierwsze przewijanie Głównej nie czekają na kompilację JIT. Profil jest w repozytorium, więc `assembleRelease` nie potrzebuje urządzenia. Po większych zmianach w kodzie wygeneruj go od nowa na emulatorze z Androidem 13+ i internetem (moduł `baselineprofile`):
+
+```powershell
+$env:ANDROID_SERIAL = "emulator-5556"   # tylko gdy podłączonych jest kilka urządzeń
+.\gradlew.bat :app:generateBaselineProfile
+```
+
 ## Dokumentacja
 
 Decyzje techniczne i ich uzasadnienia: [docs/TECH_PLAN.md](docs/TECH_PLAN.md). Historia etapów: [CLAUDE.md](CLAUDE.md) (sekcja „Postęp”).
