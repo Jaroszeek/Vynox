@@ -127,6 +127,19 @@ class AccountRepository @Inject constructor(
         }
     }
 
+    /** Zgłoszenie oglądania jako zalogowany pod adres statystyk z odpowiedzi odtwarzacza (na www.youtube.com). */
+    suspend fun ping(url: String): Result<Unit> = withContext(Dispatchers.IO) {
+        val session = session() ?: return@withContext Result.failure(AppError.Unknown())
+        try {
+            merge(innerTube.ping(session, url))
+            Result.success(Unit)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Result.failure(error.toAppError())
+        }
+    }
+
     // Dane kanału ze strony YouTube i menu konta; bez potwierdzenia zalogowania sesji nie zapisujemy
     private fun complete(cookiesOnly: AccountSession): AccountSession {
         if (!cookiesOnly.isComplete) throw AppError.Unknown()

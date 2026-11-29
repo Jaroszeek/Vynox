@@ -185,6 +185,7 @@ Cel: po zalogowaniu ekran główny, Subskrypcje i Shorts pokazują treści z kon
 - Hasło nigdy nie przechodzi przez kod aplikacji (wpisuje się je wyłącznie na stronie Google).
 - Ciasteczka szyfrowane kluczem z Android Keystore (bez wycofanego `EncryptedSharedPreferences`), nigdy w logach, wysyłane wyłącznie do domen YouTube i Google.
 - Ekran logowania z jasną informacją, że to nieoficjalna metoda, która może przestać działać. Wylogowanie usuwa sesję i wszystkie ciasteczka WebView.
+- Synchronizacja historii oglądania z kontem (dodane 2026-11-29; przełącznik w ustawieniach, domyślnie wyłączony, wstrzymana historia nie idzie nigdzie): filmy oglądane w Vynox trafiają do historii YouTube razem z miejscem, w którym je przerwano, a oglądane na koncie gdzie indziej pojawiają się w Historii i wznawiają się od tamtego miejsca. Pozycja z konta wygrywa tylko wtedy, gdy zmieniła się od ostatniego odczytu; wpis usunięty z Historii nie wraca. Bez Shorts i transmisji na żywo.
 - Bez logowania aplikacja działa w pełni (źródła anonimowe).
 - Zbadaj, czy po zalogowaniu można odtwarzać przez sesję konta, gdy YouTube blokuje odtwarzanie anonimowe.
 
@@ -226,7 +227,7 @@ Ekran podzielony na szklane sekcje. Każda opcja włącz/wyłącz to **VynoxTogg
 
 **Powiadomienia o nowych filmach:** jak często sprawdzać (15 min / 1 h / 3 h / 6 h)
 
-**Konto:** Zaloguj przez Google / Wyloguj, stan sesji
+**Konto:** Zaloguj przez Google / Wyloguj, stan sesji, odtwarzanie przez konto przy blokadzie, synchronizacja historii z YouTube
 
 **Prywatność i dane:** wstrzymaj historię oglądania, wyczyść historię oglądania, wyczyść historię wyszukiwania, wyczyść pamięć podręczną (z rozmiarem)
 
@@ -422,6 +423,14 @@ Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i 
 
 ---
 
+### Etap zlecony 2026-11-29
+
+### Etap 23: Synchronizacja historii z kontem
+- Zakres: 5.6 (synchronizacja historii oglądania), tak samo jak w wersji na komputer (VynoxPC). Na konto: zgłoszenia pod adresy statystyk z odpowiedzi odtwarzacza dla zalogowanego (`/api/stats/playback` dopisuje film do historii, `/api/stats/watchtime` z `final=1` zapisuje pozycję). Z konta: pierwsza strona `FEhistory` przy starcie, powrocie do aplikacji, otwarciu filmu i wejściu w Historię, najwyżej raz na minutę.
+- **Gotowe, gdy** film oglądany w Vynox pokazuje się w historii YouTube z miejscem przerwania, a film przerwany na YouTube wznawia się w Vynox od tego miejsca.
+
+---
+
 ## 10. Pomysły na później (nie realizuj bez mojej decyzji)
 - Widżet na ekran główny.
 
@@ -456,3 +465,4 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - [x] Etap 20: Chromecast: napisy i pobrane filmy — 2026-10-25: napisy z YouTube idą na telewizor jako ścieżki WebVTT przez pośrednika (jedna na język, zwykłe przed automatycznymi), a menu napisów działa w trakcie Cast dzięki własnemu `CastTrackSelector` (wybór i preferowany język jak w telefonie). Pobrane filmy telefon podaje z plików razem z manifestem zapisanym przy pobieraniu i miniaturą; w Shaka Player w Chrome napisy pokazały się zgodnie z czasem, a pobrany film zagrał z samych plików (telefon wysłał 719 kB, odebrał 36 kB). Odłożone: filmy pobrane przed 0.20.0 dalej grają na telewizorze z sieci; prawdziwego Chromecasta nadal nie testowaliśmy.
 - [x] Etap 21: Konto i powiadomienia — 2026-10-25: po zalogowaniu import z Takeout i NewPipe zleca jednorazowe zadanie w JobScheduler, które subskrybuje kanały na koncie (1 na 2 s, bez już subskrybowanych, tylko na koncie z chwili importu); zapowiedź premiery lub transmisji z kanału z dzwonkiem (0 wyświetleń w RSS, termin z InnerTube `player`) daje powiadomienie „Zaplanowano na …” i zadanie na chwilę startu, które zmienia je w „Już się zaczęło” (przełożony termin i spóźniony start sprawdzane ponownie, do 2 h). Sprawdzone na emulatorze na zapowiedziach F1: powiadomienia z terminem i zaplanowane zadania startu. Nie sprawdzone: import na konto (brak konta na emulatorze) i samo powiadomienie przy starcie na żywo (wydanie przed startem transmisji, ta ścieżka ma tylko testy jednostkowe).
 - [x] Etap 22: Profil bazowy — 2026-10-25: moduł `baselineprofile` (Macrobenchmark 1.5.0, `BaselineProfileRule`) zbiera start z wczytaniem Głównej i przewijanie listy filmów; profil bazowy (ok. 32 tys. reguł) i profil startowy (kod startu w pierwszym pliku dex) leżą w `app/src/release/generated/` i trafiają do każdego release, a `nonMinifiedRelease` dla generatora jest bez R8 (blok `optimization` z AGP 9 wygrywał z ustawieniem pluginu). Pomiar na czystym emulatorze (mediana 15 zimnych startów podpisanego release, świeży emulator na fazę): po kompilacji w tle 435 → 404 ms (−7%; osobna seria 602 → 570 ms), tuż po instalacji bez różnicy, bo z APK spoza Google Play system korzysta z profilu dopiero przy kompilacji w tle. Nie zmierzone: płynność pierwszego przewijania i prawdziwy telefon.
+- [x] Etap 23: Synchronizacja historii z kontem — 2026-11-29: przełącznik „Synchronizuj historię z YouTube” (domyślnie wyłączony); `AccountHistory` zgłasza na konto pozycję oglądanego filmu (co 30 s, od razu przy pauzie, końcu i zmianie filmu) i dokłada do Historii pierwszą stronę historii konta, a pozycja z konta wygrywa tylko wtedy, gdy zmieniła się od ostatniego odczytu (znane pozycje konta w DataStore, bez migracji bazy; wylogowanie je czyści). Start filmu czeka do 3 s na historię konta; przy okazji `QueueSync` oznacza polecenie startu jako wykonane dopiero po starcie, bo zmiana kolejki w trakcie zostawiała film wstrzymany albo nie zmieniała filmu. Sprawdzone: te same zapytania na żywo w wersji na komputer, parser na prawdziwej odpowiedzi konta (`hl=en-GB`, 133 filmy), na emulatorze przełącznik i start filmów przy sztucznie spowolnionym koncie. Nie sprawdzone: sama synchronizacja w aplikacji na zalogowanym koncie (brak konta na emulatorze). Odłożone: Shorts i transmisje, dalsze strony historii konta, czas oglądania w statystykach twórcy (zgłaszana jest sama pozycja).

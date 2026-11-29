@@ -11,7 +11,7 @@ Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 - historia (osobno filmy i Shorts), ulubione, własne playlisty i kolejka (w pamięci telefonu), kopia zapasowa do pliku i import subskrypcji z Google Takeout i NewPipe
 - SponsorBlock: pomijanie sponsorów, intro, przypomnień o subskrypcji itd.
 - pobieranie filmów i dźwięku do oglądania bez internetu (pobrane Shorts w pionowym przewijaniu)
-- opcjonalne konto Google: propozycje, subskrypcje i Shorts z Twojego konta YouTube; zaimportowane subskrypcje trafiają też na konto
+- opcjonalne konto Google: propozycje, subskrypcje i Shorts z Twojego konta YouTube; zaimportowane subskrypcje trafiają też na konto, a po włączeniu w Ustawieniach historia oglądania synchronizuje się z kontem w obie strony, razem z miejscem przerwania filmu
 - motywy (także „prawdziwa czerń” i własny kolor akcentu), język polski i angielski
 
 Vynox nie jest powiązany z YouTube ani Google. Blokowanie reklam narusza regulamin YouTube, dlatego aplikacja jest rozpowszechniana wyłącznie poza Google Play.
@@ -22,6 +22,7 @@ Vynox nie jest powiązany z YouTube ani Google. Blokowanie reklam narusza regula
 - Podczas Cast telewizor pobiera film przez telefon (lokalny serwer w sieci Wi-Fi, tylko na czas sesji, z losowym tokenem w adresie), bo serwery YouTube nie wpuszczają odbiornika Cast bezpośrednio. Telefon musi być w tej samej sieci co telewizor. Pobrane filmy telefon podaje telewizorowi z własnych plików, bez pobierania z YouTube.
 - Dane trafiają tylko do YouTube i Google (treści, opcjonalne logowanie) oraz do SponsorBlock (`sponsor.ajay.app`, tylko skrót identyfikatora filmu, a nie sam identyfikator; wyłączony SponsorBlock nie wysyła nic).
 - Logowanie jest nieoficjalne: odbywa się na stronie Google w aplikacji, hasło nie przechodzi przez kod Vynox, a sesja jest szyfrowana kluczem z Android Keystore. YouTube może taką metodę w każdej chwili zablokować albo ograniczyć konto.
+- Synchronizacja historii z kontem jest domyślnie wyłączona. Po włączeniu Vynox zgłasza YouTube oglądane filmy i miejsce, w którym je przerwano (tak jak oficjalny odtwarzacz), oraz czyta historię konta; wstrzymanie historii oglądania zatrzymuje jedno i drugie.
 
 ## Wymagania
 

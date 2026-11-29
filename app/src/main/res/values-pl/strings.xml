@@ -89,6 +89,8 @@
     <string name="settings_sign_in">Zaloguj przez Google</string>
     <string name="settings_account_playback">Odtwarzaj przez konto przy blokadzie</string>
     <string name="settings_account_playback_summary">Nieoficjalna metoda; YouTube może zablokować konto</string>
+    <string name="settings_account_history">Synchronizuj historię z YouTube</string>
+    <string name="settings_account_history_summary">Filmy oglądane w Vynoxie trafiają do historii YouTube razem z miejscem, w którym je przerwano, a oglądane na YouTube pojawiają się tutaj</string>
     <string name="settings_privacy">Prywatność i dane</string>
     <string name="settings_pause_history">Wstrzymaj historię oglądania</string>
     <string name="settings_clear_search">Wyczyść historię wyszukiwania</string>

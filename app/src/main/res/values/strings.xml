@@ -95,6 +95,8 @@
     <string name="settings_sign_in">Sign in with Google</string>
     <string name="settings_account_playback">Play through account when blocked</string>
     <string name="settings_account_playback_summary">Unofficial method; YouTube may suspend the account</string>
+    <string name="settings_account_history">Sync watch history with YouTube</string>
+    <string name="settings_account_history_summary">Videos you watch in Vynox go to your YouTube history with the point where you stopped, and videos watched on YouTube show up here</string>
     <string name="settings_privacy">Privacy &amp; data</string>
     <string name="settings_pause_history">Pause watch history</string>
     <string name="settings_clear_search">Clear search history</string>

@@ -20,6 +20,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import pl.vynox.app.data.account.AccountHistory
 import pl.vynox.app.data.download.ACTION_OPEN_DOWNLOADS
 import pl.vynox.app.data.notifications.ACTION_OPEN_VIDEO
 import pl.vynox.app.data.notifications.EXTRA_VIDEO_ID
@@ -44,6 +45,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var playerConnection: PlayerConnection
+
+    @Inject
+    lateinit var accountHistory: AccountHistory
 
     // Ten sam egzemplarz co w VynoxRoot (właścicielem obu jest aktywność)
     private val watch: WatchViewModel by viewModels()
@@ -111,6 +115,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         playerConnection.connect()
+        // Po powrocie do aplikacji: to, co w międzyczasie obejrzano na koncie gdzie indziej
+        accountHistory.refresh()
     }
 
     override fun onStop() {

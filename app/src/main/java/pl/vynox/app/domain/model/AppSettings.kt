@@ -29,6 +29,8 @@ data class AppSettings(
     val newVideoCheck: CheckInterval = CheckInterval.HOUR_1,
     /** Odtwarzanie przez sesję konta, gdy anonimowe jest zablokowane; grozi blokadą konta, więc domyślnie wyłączone. */
     val accountPlaybackFallback: Boolean = false,
+    /** Historia oglądania i miejsca przerwania filmów w obie strony z kontem YouTube; wysyła dane na konto, więc domyślnie wyłączone. */
+    val accountHistorySync: Boolean = false,
     val watchHistoryPaused: Boolean = false,
     /** Shorts tylko z kanałem i tytułem, bez pasków i przycisków; przełącza go przycisk na Shorts. */
     val shortsMinimal: Boolean = false,

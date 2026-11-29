@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import pl.vynox.app.MainActivity
 import pl.vynox.app.R
+import pl.vynox.app.data.account.AccountHistory
 import pl.vynox.app.data.db.WatchHistoryDao
 import pl.vynox.app.data.download.DownloadQueue
 import pl.vynox.app.data.settings.SettingsRepository
@@ -67,6 +68,8 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var queue: PlaybackQueue
 
     @Inject lateinit var history: WatchHistoryDao
+
+    @Inject lateinit var accountHistory: AccountHistory
 
     @Inject lateinit var sponsorBlock: SponsorBlock
 
@@ -106,7 +109,7 @@ class PlaybackService : MediaSessionService() {
         // W powiadomieniu i na ekranie blokady logo Vynox zamiast ogólnej ikony Media3
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) })
         observeSettings(player, local)
-        QueueSync(player, queue, videos, downloads, mediaItems, history, { settings }, scope).start(settingsRepository.settings)
+        QueueSync(player, queue, videos, downloads, mediaItems, history, accountHistory, { settings }, scope).start(settingsRepository.settings)
         SponsorSkipper(player, sponsorBlock, sponsorSkips, { settings }, scope).start()
     }
 

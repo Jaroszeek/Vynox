@@ -93,6 +93,16 @@ class AccountInnerTube @Inject constructor(private val http: OkHttpClient) {
         }
     }
 
+    /** Zgłoszenie oglądania: zwykły GET z ciasteczkami sesji, jak robi to odtwarzacz w przeglądarce. */
+    fun ping(session: AccountSession, url: String): List<Cookie> {
+        // Adres składa wywołujący z odpowiedzi YouTube; sesja nie może trafić poza www.youtube.com
+        require(url.startsWith("$YOUTUBE_ORIGIN/"))
+        return execute(Request.Builder().url(url).header("Cookie", session.headers(nowSeconds())["Cookie"].orEmpty())).use { response ->
+            if (!response.isSuccessful) throw IOException("YouTube stats: HTTP ${response.code}")
+            response.setCookies()
+        }
+    }
+
     private fun execute(request: Request.Builder, userAgent: String = DESKTOP_USER_AGENT): Response =
         http.newCall(request.header("User-Agent", userAgent).header("Referer", "$YOUTUBE_ORIGIN/").build()).execute()
 

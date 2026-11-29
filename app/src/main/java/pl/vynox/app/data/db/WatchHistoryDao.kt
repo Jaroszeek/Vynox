@@ -11,8 +11,14 @@ interface WatchHistoryDao {
     @Upsert
     suspend fun upsert(entry: WatchHistoryEntity)
 
+    @Upsert
+    suspend fun upsertAll(entries: List<WatchHistoryEntity>)
+
     @Query("SELECT * FROM watch_history WHERE video_id = :videoId")
     suspend fun get(videoId: String): WatchHistoryEntity?
+
+    @Query("SELECT * FROM watch_history WHERE video_id IN (:videoIds)")
+    suspend fun getAll(videoIds: List<String>): List<WatchHistoryEntity>
 
     @Query("SELECT * FROM watch_history ORDER BY watched_at DESC LIMIT :limit OFFSET :offset")
     suspend fun recent(limit: Int, offset: Int = 0): List<WatchHistoryEntity>

@@ -281,6 +281,12 @@ private fun AccountSection(settings: AppSettings, accountName: String?, actions:
             onCheckedChange = { value -> actions.update { it.copy(accountPlaybackFallback = value) } },
             subtitle = stringResource(R.string.settings_account_playback_summary),
         )
+        VynoxSwitchRow(
+            title = stringResource(R.string.settings_account_history),
+            checked = settings.accountHistorySync,
+            onCheckedChange = { value -> actions.update { it.copy(accountHistorySync = value) } },
+            subtitle = stringResource(R.string.settings_account_history_summary),
+        )
     }
 }
 

@@ -85,6 +85,7 @@ private object Keys {
     val downloadQuality = stringPreferencesKey("download_quality")
     val newVideoCheck = stringPreferencesKey("new_video_check")
     val accountPlaybackFallback = booleanPreferencesKey("account_playback_fallback")
+    val accountHistorySync = booleanPreferencesKey("account_history_sync")
     val watchHistoryPaused = booleanPreferencesKey("watch_history_paused")
     val shortsMinimal = booleanPreferencesKey("shorts_minimal")
 
@@ -116,6 +117,7 @@ private fun Preferences.toSettings(): AppSettings {
         downloadQuality = enumOr(this[Keys.downloadQuality], d.downloadQuality),
         newVideoCheck = enumOr(this[Keys.newVideoCheck], d.newVideoCheck),
         accountPlaybackFallback = this[Keys.accountPlaybackFallback] ?: d.accountPlaybackFallback,
+        accountHistorySync = this[Keys.accountHistorySync] ?: d.accountHistorySync,
         watchHistoryPaused = this[Keys.watchHistoryPaused] ?: d.watchHistoryPaused,
         shortsMinimal = this[Keys.shortsMinimal] ?: d.shortsMinimal,
     )
@@ -146,6 +148,7 @@ private fun MutablePreferences.write(old: AppSettings, new: AppSettings) {
     put(Keys.downloadQuality, old.downloadQuality.name, new.downloadQuality.name)
     put(Keys.newVideoCheck, old.newVideoCheck.name, new.newVideoCheck.name)
     put(Keys.accountPlaybackFallback, old.accountPlaybackFallback, new.accountPlaybackFallback)
+    put(Keys.accountHistorySync, old.accountHistorySync, new.accountHistorySync)
     put(Keys.watchHistoryPaused, old.watchHistoryPaused, new.watchHistoryPaused)
     put(Keys.shortsMinimal, old.shortsMinimal, new.shortsMinimal)
 }

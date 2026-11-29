@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import pl.vynox.app.data.account.AccountHistory
 import pl.vynox.app.data.db.WatchHistoryDao
 import pl.vynox.app.data.db.WatchHistoryEntity
 import pl.vynox.app.data.download.DownloadQueue
@@ -22,6 +24,9 @@ import pl.vynox.app.domain.model.AppSettings
 
 private const val PROGRESS_SAVE_INTERVAL_MS = 5_000L
 private const val RECENT_LIMIT = 30
+
+// Tyle start filmu czeka na pozycję z konta; wolne konto nie może go wstrzymać na dłużej
+private const val ACCOUNT_SYNC_WAIT_MS = 3_000L
 
 // Wznawiamy tylko film rzeczywiście zaczęty i jeszcze nie skończony
 private const val RESUME_MIN_MS = 10_000L
@@ -43,6 +48,7 @@ internal class QueueSync(
     private val downloads: DownloadQueue,
     private val mediaItems: StreamMediaItems,
     private val history: WatchHistoryDao,
+    private val accountHistory: AccountHistory,
     private val settings: () -> AppSettings,
     private val scope: CoroutineScope,
 ) : Player.Listener {
@@ -56,7 +62,7 @@ internal class QueueSync(
         scope.launch {
             while (isActive) {
                 delay(PROGRESS_SAVE_INTERVAL_MS)
-                if (player.isPlaying) player.currentMediaItem?.let { saveProgress(it, player.currentPosition) }
+                if (player.isPlaying) player.currentMediaItem?.let { saveProgress(it, player.currentPosition, periodic = true) }
             }
         }
     }
@@ -73,8 +79,11 @@ internal class QueueSync(
         }
         val command = state.command
         if (command != null && command.generation != queue.handledCommand) {
+            // Obsłużone dopiero po starcie: zmiana kolejki w trakcie (np. dane filmu po ekstrakcji) przerywa
+            // tę funkcję, a kolejne wywołanie musi wtedy zacząć start od nowa, a nie uznać go za zrobiony
+            val started = startCurrent(current.id, command)
             queue.handledCommand = command.generation
-            if (!startCurrent(current.id, command)) return
+            if (!started) return
         } else if (player.mediaItemCount == 0) {
             // Nowa usługa przy niepustej kolejce: film czeka wstrzymany w miejscu, w którym stanął
             if (!startCurrent(current.id, PlayCommand(command?.generation ?: 0, C.TIME_UNSET, play = false, reload = false))) return
@@ -84,6 +93,9 @@ internal class QueueSync(
 
     private suspend fun startCurrent(videoId: String, command: PlayCommand): Boolean {
         player.currentMediaItem?.let { if (it.mediaId != videoId) saveProgress(it, player.currentPosition) }
+        // Film przerwany gdzie indziej na koncie ma ruszyć od tamtego miejsca. Ekran filmu zaczyna w tym
+        // samym czasie ekstrakcję tego filmu, więc czekanie na konto zwykle nie opóźnia startu
+        if (command.startPositionMs == C.TIME_UNSET) withTimeoutOrNull(ACCOUNT_SYNC_WAIT_MS) { accountHistory.sync() }
         val start = command.startPositionMs.takeIf { it != C.TIME_UNSET } ?: savedPosition(videoId)
         val prepared = (0 until player.mediaItemCount).firstOrNull { player.getMediaItemAt(it).mediaId == videoId }
         if (prepared != null && !command.reload) {
@@ -165,9 +177,12 @@ internal class QueueSync(
         return resumePosition(entry.positionMs, entry.durationMs)
     }
 
-    private suspend fun saveProgress(item: MediaItem, positionMs: Long) {
+    /** [periodic] to zapis w trakcie odtwarzania, a nie na pauzie, końcu czy przy zmianie filmu. */
+    private suspend fun saveProgress(item: MediaItem, positionMs: Long, periodic: Boolean = false) {
         if (settings().watchHistoryPaused || positionMs <= 0) return
         val metadata = item.mediaMetadata
+        // Transmisja nie ma długości ani miejsca, od którego dałoby się ją wznowić na koncie
+        if (metadata.durationMs != null) accountHistory.report(item.mediaId, positionMs, now = !periodic)
         history.upsert(
             WatchHistoryEntity(
                 videoId = item.mediaId,

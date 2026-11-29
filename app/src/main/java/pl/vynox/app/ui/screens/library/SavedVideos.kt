@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.vynox.app.R
+import pl.vynox.app.data.account.AccountHistory
 import pl.vynox.app.data.db.FavoriteEntity
 import pl.vynox.app.data.db.FavoritesDao
 import pl.vynox.app.data.db.ShortHistoryEntity
@@ -70,10 +71,19 @@ private enum class HistoryTab { VIDEOS, SHORTS }
 
 /** Historia filmów i osobno Shorts, od ostatnio oglądanych; usunięty wpis można przywrócić („Cofnij”). */
 @HiltViewModel
-class HistoryViewModel @Inject constructor(private val history: WatchHistoryDao, private val shortsHistory: ShortsHistoryDao) : ViewModel() {
+class HistoryViewModel @Inject constructor(
+    private val history: WatchHistoryDao,
+    private val shortsHistory: ShortsHistoryDao,
+    accountHistory: AccountHistory,
+) : ViewModel() {
     private var entries = emptyMap<String, WatchHistoryEntity>()
     private var shortEntries = emptyMap<String, ShortHistoryEntity>()
     private var restore: (suspend () -> Unit)? = null
+
+    init {
+        // Filmy oglądane na koncie gdzie indziej dochodzą do listy same, gdy baza się zmieni
+        accountHistory.refresh()
+    }
 
     val uiState: StateFlow<SavedVideosUiState> = history.all().map { rows ->
         entries = rows.associateBy { it.videoId }
