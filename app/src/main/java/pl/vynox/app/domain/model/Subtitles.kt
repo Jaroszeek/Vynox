@@ -9,6 +9,8 @@ data class SubtitleCue(
     val spans: List<CueSpan> = emptyList(),
     /** Miejsce wskazane przez autora; null to dół obrazu, pośrodku. */
     val placement: CuePlacement? = null,
+    /** Tyle znaków od początku już widać; reszta zajmuje swoje miejsce i czeka na swoje słowo (tryb „Słowo po słowie”). */
+    val shown: Int = text.length,
 )
 
 /** Styl autora na znakach [start] (włącznie) do [end] (bez niego); [color] to RGB bez kanału alfa. */

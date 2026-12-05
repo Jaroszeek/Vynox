@@ -19,6 +19,15 @@ data class AppSettings(
     val subtitlesByDefault: Boolean = false,
     /** Kod języka napisów, np. "pl"; pusty oznacza język aplikacji. */
     val subtitleLanguage: String = "",
+    /** Napisy automatyczne odsłaniane słowo po słowie zamiast całymi kwestiami. */
+    val subtitleWordByWord: Boolean = false,
+    /** Bez opisów dźwięków w rodzaju „[Muzyka]”. */
+    val subtitleHideSounds: Boolean = false,
+    /** Tłumaczenie automatyczne YouTube, gdy film nie ma napisów w preferowanym języku; YouTube często go odmawia. */
+    val subtitleAutoTranslate: Boolean = false,
+    /** Pomija pozycję i style od autora napisów. */
+    val subtitleOwnStyle: Boolean = false,
+    val subtitleStyle: SubtitleStyle = SubtitleStyle(),
     val resumePlayback: Boolean = true,
     val autoplayNext: Boolean = true,
     val sponsorBlockEnabled: Boolean = true,

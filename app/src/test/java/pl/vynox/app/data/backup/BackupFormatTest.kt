@@ -16,6 +16,8 @@ import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.AppTheme
 import pl.vynox.app.domain.model.SegmentAction
 import pl.vynox.app.domain.model.SponsorCategory
+import pl.vynox.app.domain.model.SubtitlePreset
+import pl.vynox.app.domain.model.SubtitleStyle
 
 class BackupFormatTest {
 
@@ -23,7 +25,13 @@ class BackupFormatTest {
 
     @Test
     fun `backup survives a round trip`() {
-        val settings = AppSettings(theme = AppTheme.OLED, playbackSpeed = 1.5f, sponsorBlockActions = mapOf(SponsorCategory.SPONSOR to SegmentAction.IGNORE))
+        val settings = AppSettings(
+            theme = AppTheme.OLED,
+            playbackSpeed = 1.5f,
+            sponsorBlockActions = mapOf(SponsorCategory.SPONSOR to SegmentAction.IGNORE),
+            subtitleStyle = SubtitlePreset.BOXED.applyTo(SubtitleStyle(position = 0.5f)),
+            subtitleHideSounds = true,
+        )
         val backup = VynoxBackup(
             createdAt = 42,
             settings = settings,

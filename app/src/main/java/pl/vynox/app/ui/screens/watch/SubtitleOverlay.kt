@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -35,6 +40,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
@@ -49,6 +55,9 @@ import pl.vynox.app.domain.model.CueAlign
 import pl.vynox.app.domain.model.CuePlacement
 import pl.vynox.app.domain.model.CueSpan
 import pl.vynox.app.domain.model.SubtitleCue
+import pl.vynox.app.domain.model.SubtitleEdge
+import pl.vynox.app.domain.model.SubtitleFont
+import pl.vynox.app.domain.model.SubtitleStyle
 import pl.vynox.app.ui.theme.VynoxTheme
 import kotlin.math.roundToInt
 
@@ -68,7 +77,16 @@ data class SubtitleObstacles(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val side
 private val MinFontSize = 11.dp
 
 // Na filmie HDR pełna biel obok jasnego obrazu razi, więc tekst jest o ton ciemniejszy
-private val HdrWhite = Color(0xFFD9D9D9)
+private const val HDR_DIM = 0.15f
+
+// Poniżej tej jasności tekst jest „ciemny”: obrys, cień i tło robią się wtedy białe
+private const val DARK_TEXT_LUMINANCE = 0.18f
+
+/** Kolor tekstu bez krycia: krycie obejmuje całe litery razem z krawędzią, więc nakłada je warstwa. */
+internal fun SubtitleStyle.textColor(): Color = Color(0xFF000000 or color.toLong())
+
+/** Kolor obrysu, cienia i tła: przeciwny do tekstu, żeby każdy kolor liter dało się przeczytać. */
+internal fun SubtitleStyle.backingColor(): Color = if (textColor().luminance() < DARK_TEXT_LUMINANCE) Color.White else Color.Black
 private val MoveSpring = spring<Dp>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
 
 /** Prostokąt obrazu filmu wpisanego w odtwarzacz (jak `ContentScale.Fit`); bez znanych proporcji cały odtwarzacz. */
@@ -108,9 +126,10 @@ internal fun List<Cue>.toSubtitleCues(): List<SubtitleCue> =
     mapNotNull { cue -> cue.text?.toString()?.trim()?.takeIf(String::isNotEmpty)?.let { SubtitleCue(0, 0, it) } }
 
 /**
- * Napisy nad obrazem w stylu „Klasyczne”: biały tekst z czarnym obrysem i miękkim cieniem, bez tła.
- * Wielkość liczy się od obrazu filmu, nie od okna. Kwestie stoją u dołu obrazu albo tam, gdzie chciał
- * autor, zawsze w bezpiecznym obszarze, i sprężyście ustępują kontrolkom oraz nakładkom ([obstacles]).
+ * Napisy nad obrazem w wyglądzie z ustawień ([style]; domyślnie biały tekst z czarnym obrysem i miękkim
+ * cieniem, bez tła). Wielkość liczy się od obrazu filmu, nie od okna. Kwestie stoją u dołu obrazu (albo
+ * wyżej, według ustawień) lub tam, gdzie chciał autor, zawsze w bezpiecznym obszarze, i sprężyście
+ * ustępują kontrolkom oraz nakładkom ([obstacles]).
  */
 @Composable
 fun SubtitleOverlay(
@@ -120,6 +139,7 @@ fun SubtitleOverlay(
     obstacles: SubtitleObstacles,
     modifier: Modifier = Modifier,
     hdr: Boolean = false,
+    style: SubtitleStyle = SubtitleStyle(),
 ) {
     // Animacja trwa także bez kwestii na ekranie, żeby następna pojawiła się już we właściwym miejscu
     val top by animateDpAsState(obstacles.top, MoveSpring, label = "subtitlesTop")
@@ -145,8 +165,8 @@ fun SubtitleOverlay(
         )
         val area = subtitleArea(video, safe, mode)
         val minFont = if (mode == SubtitleMode.PIP) 0f else with(density) { MinFontSize.toPx() }
-        val fontPx = maxOf(minOf(video.width, video.height) * mode.fontFraction, minFont)
-        Layout(content = { cues.forEach { CueText(it, fontPx, hdr) } }) { measurables, constraints ->
+        val fontPx = maxOf(minOf(video.width, video.height) * mode.fontFraction * style.size, minFont)
+        Layout(content = { cues.forEach { CueText(it, fontPx, hdr, style) } }) { measurables, constraints ->
             // Szerokość tekstu liczona od obszaru przed odjęciem marginesów, czyli od obrazu (albo kadru 16:9)
             val frame = area.width + 2 * video.height * mode.marginFraction
             val maxWidth = minOf(area.width, frame * mode.widthFraction) - 2 * obstacles.sides.toPx()
@@ -154,7 +174,9 @@ fun SubtitleOverlay(
             layout(constraints.maxWidth, constraints.maxHeight) {
                 // Odczyt animowanych wartości dopiero przy układaniu: ruch nie przelicza tekstu od nowa
                 val limits = Rect(area.left, maxOf(area.top, top.toPx()), area.right, minOf(area.bottom, box.height - bottom.toPx()))
-                var stackBottom = limits.bottom
+                // Położenie z ustawień przesuwa cały stos kwestii w górę, w granicach wolnego miejsca
+                val stackHeight = cues.indices.sumOf { if (cues[it].placement == null) placeables[it].height else 0 }
+                var stackBottom = limits.bottom - style.position * (limits.height - stackHeight).coerceAtLeast(0f)
                 for (index in cues.indices.reversed()) {
                     val placeable = placeables[index]
                     val placement = cues[index].placement
@@ -172,11 +194,19 @@ fun SubtitleOverlay(
 }
 
 @Composable
-private fun CueText(cue: SubtitleCue, fontPx: Float, hdr: Boolean) {
-    val fontSize = with(LocalDensity.current) { fontPx.toSp() }
-    val style = MaterialTheme.typography.titleMedium.copy(
+private fun CueText(cue: SubtitleCue, fontPx: Float, hdr: Boolean, style: SubtitleStyle) {
+    val density = LocalDensity.current
+    val fontSize = with(density) { fontPx.toSp() }
+    val base = MaterialTheme.typography.titleMedium
+    val text = base.copy(
         fontSize = fontSize,
         lineHeight = fontSize * 1.25f,
+        fontFamily = when (style.font) {
+            SubtitleFont.MANROPE -> base.fontFamily
+            SubtitleFont.SYSTEM -> FontFamily.SansSerif
+            SubtitleFont.SERIF -> FontFamily.Serif
+            SubtitleFont.MONOSPACE -> FontFamily.Monospace
+        },
         // Gdy linia nie mieści się w obrazie, ekran zawija ją równo, zamiast wypuszczać poza kadr
         lineBreak = LineBreak.Heading,
         textAlign = when (cue.placement?.align) {
@@ -185,21 +215,48 @@ private fun CueText(cue: SubtitleCue, fontPx: Float, hdr: Boolean) {
             else -> TextAlign.Center
         },
     )
-    // Rozmycia szkła za tekstem nie ma nigdy: czytelność daje obrys i cień
-    val outline = style.copy(
-        drawStyle = Stroke(width = fontPx * 0.16f, join = StrokeJoin.Round),
-        shadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, fontPx * 0.05f), blurRadius = fontPx * 0.18f),
-    )
-    Box {
-        Text(remember(cue) { cue.styled(colors = false) }, color = Color.Black, style = outline)
-        Text(remember(cue) { cue.styled(colors = true) }, color = if (hdr) HdrWhite else Color.White, style = style)
+    val backing = style.backingColor()
+    val fill = style.textColor().let { if (hdr) lerp(it, Color.Black, HDR_DIM) else it }
+    val lift = Offset(fontPx * 0.04f, fontPx * 0.04f)
+    // Warstwa pod literami (obrys albo druga połowa wytłoczenia) i cień samych liter, według krawędzi z ustawień
+    val (under, shadow) = when (style.edge) {
+        SubtitleEdge.NONE -> null to null
+        SubtitleEdge.OUTLINE -> text.copy(
+            drawStyle = Stroke(width = fontPx * 0.16f, join = StrokeJoin.Round),
+            shadow = Shadow(backing.copy(alpha = 0.6f), Offset(0f, fontPx * 0.05f), blurRadius = fontPx * 0.18f),
+        ) to null
+        SubtitleEdge.SHADOW -> null to Shadow(backing.copy(alpha = 0.9f), lift * 2f, blurRadius = fontPx * 0.12f)
+        // Wytłoczenie jak w systemowych napisach Androida: jasna krawędź z jednej strony, ciemna z drugiej
+        SubtitleEdge.RAISED -> text.copy(shadow = Shadow(Color.White.copy(alpha = 0.9f), -lift, fontPx * 0.04f)) to
+            Shadow(backing.copy(alpha = 0.9f), lift, fontPx * 0.04f)
+        SubtitleEdge.DEPRESSED -> text.copy(shadow = Shadow(backing.copy(alpha = 0.9f), -lift, fontPx * 0.04f)) to
+            Shadow(Color.White.copy(alpha = 0.9f), lift, fontPx * 0.04f)
+    }
+    // Rozmycia szkła za tekstem nie ma nigdy: najwyżej jednolite tło
+    val background = if (style.background > 0f) {
+        Modifier
+            .background(backing.copy(alpha = style.background), RoundedCornerShape(fontPx * 0.2f))
+            .padding(horizontal = with(density) { (fontPx * 0.4f).toDp() }, vertical = with(density) { (fontPx * 0.1f).toDp() })
+    } else {
+        Modifier
+    }
+    // Krycie na całej warstwie: półprzezroczyste litery nie odsłaniają wtedy obrysu pod sobą
+    Box(background.graphicsLayer { alpha = style.opacity }) {
+        // Obrys jest w kolorze tła liter; warstwa wytłoczenia w ich własnym, żeby spod liter nie wystawała ciemna obwódka
+        val underColor = if (style.edge == SubtitleEdge.OUTLINE) backing else fill
+        if (under != null) Text(remember(cue) { cue.styled(colors = false) }, color = underColor, style = under)
+        Text(remember(cue) { cue.styled(colors = true) }, color = fill, style = text.copy(shadow = shadow))
     }
 }
 
-/** Tekst ze stylami autora; obrys dostaje tylko krój (pogrubienie, kursywa), bo kolor ma zostać czarny. */
+/**
+ * Tekst ze stylami autora; warstwa pod literami dostaje tylko krój (pogrubienie, kursywa), bo jej kolor
+ * ma zostać. Słowa, które jeszcze nie padły ([SubtitleCue.shown]), są przezroczyste, ale trzymają układ.
+ */
 private fun SubtitleCue.styled(colors: Boolean): AnnotatedString = buildAnnotatedString {
     append(text)
     spans.forEach { span -> addStyle(span.style(colors), span.start.coerceAtMost(text.length), span.end.coerceAtMost(text.length)) }
+    if (shown < text.length) addStyle(SpanStyle(color = Color.Transparent, shadow = Shadow(Color.Transparent)), shown.coerceAtLeast(0), text.length)
 }
 
 private fun CueSpan.style(colors: Boolean) = SpanStyle(

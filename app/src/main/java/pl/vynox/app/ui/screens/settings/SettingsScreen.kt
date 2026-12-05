@@ -33,6 +33,7 @@ import pl.vynox.app.domain.model.AppTheme
 import pl.vynox.app.domain.model.CheckInterval
 import pl.vynox.app.domain.model.SegmentAction
 import pl.vynox.app.domain.model.SponsorCategory
+import pl.vynox.app.domain.model.SubtitlePreset
 import pl.vynox.app.domain.model.VideoQuality
 import pl.vynox.app.ui.components.PlaybackSpeeds
 import pl.vynox.app.ui.components.labelRes
@@ -57,6 +58,7 @@ fun SettingsRoute(
     contentPadding: PaddingValues,
     onOpenAccount: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenSubtitleStyle: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
@@ -90,6 +92,7 @@ fun SettingsRoute(
                 clearCache = viewModel::clearCache,
                 openAccount = onOpenAccount,
                 openAbout = onOpenAbout,
+                openSubtitleStyle = onOpenSubtitleStyle,
                 exportBackup = { exportLauncher.launch("vynox-${LocalDate.now()}.json") },
                 // Takeout zapisuje CSV, a nie każdy menedżer plików zna jego typ, więc bez filtra
                 importFile = { importLauncher.launch(arrayOf("*/*")) },
@@ -108,6 +111,7 @@ class SettingsActions(
     val clearCache: () -> Unit,
     val openAccount: () -> Unit,
     val openAbout: () -> Unit,
+    val openSubtitleStyle: () -> Unit,
     val exportBackup: () -> Unit,
     val importFile: () -> Unit,
     val checkUpdates: () -> Unit,
@@ -126,6 +130,7 @@ fun SettingsScreen(
     LazyColumn(modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { AppearanceSection(state, actions, sectionModifier) }
         item { PlaybackSection(state.settings, actions.update, sectionModifier) }
+        item { SubtitlesSection(state.settings, actions, sectionModifier) }
         item { SponsorBlockSection(state.settings, actions.update, sectionModifier) }
         item { DownloadsSection(state.settings, actions.update, sectionModifier) }
         item { NotificationsSection(state.settings, actions.update, sectionModifier) }
@@ -218,6 +223,20 @@ private fun PlaybackSection(settings: AppSettings, update: ((AppSettings) -> App
             optionLabel = { speedLabel(it) },
             onSelect = { value -> update { it.copy(playbackSpeed = value) } },
         )
+        VynoxSwitchRow(
+            title = stringResource(R.string.settings_resume),
+            checked = settings.resumePlayback,
+            onCheckedChange = { value -> update { it.copy(resumePlayback = value) } },
+            subtitle = stringResource(R.string.settings_resume_summary),
+        )
+        VynoxSwitchRow(stringResource(R.string.settings_autoplay), settings.autoplayNext, { value -> update { it.copy(autoplayNext = value) } })
+    }
+}
+
+@Composable
+private fun SubtitlesSection(settings: AppSettings, actions: SettingsActions, modifier: Modifier) {
+    val update = actions.update
+    SettingsSection(R.string.settings_captions, modifier) {
         VynoxSwitchRow(stringResource(R.string.settings_subtitles), settings.subtitlesByDefault, { value -> update { it.copy(subtitlesByDefault = value) } })
         ChoiceRow(
             title = stringResource(R.string.settings_subtitle_language),
@@ -226,13 +245,36 @@ private fun PlaybackSection(settings: AppSettings, update: ((AppSettings) -> App
             optionLabel = { subtitleLanguageLabel(it) },
             onSelect = { value -> update { it.copy(subtitleLanguage = value) } },
         )
-        VynoxSwitchRow(
-            title = stringResource(R.string.settings_resume),
-            checked = settings.resumePlayback,
-            onCheckedChange = { value -> update { it.copy(resumePlayback = value) } },
-            subtitle = stringResource(R.string.settings_resume_summary),
+        ChoiceRow(
+            title = stringResource(R.string.settings_subtitle_auto_mode),
+            options = listOf(false, true),
+            selected = settings.subtitleWordByWord,
+            optionLabel = { stringResource(if (it) R.string.subtitle_mode_words else R.string.subtitle_mode_phrases) },
+            onSelect = { value -> update { it.copy(subtitleWordByWord = value) } },
         )
-        VynoxSwitchRow(stringResource(R.string.settings_autoplay), settings.autoplayNext, { value -> update { it.copy(autoplayNext = value) } })
+        VynoxSwitchRow(
+            title = stringResource(R.string.settings_subtitle_hide_sounds),
+            checked = settings.subtitleHideSounds,
+            onCheckedChange = { value -> update { it.copy(subtitleHideSounds = value) } },
+            subtitle = stringResource(R.string.settings_subtitle_hide_sounds_summary),
+        )
+        VynoxSwitchRow(
+            title = stringResource(R.string.settings_subtitle_translate),
+            checked = settings.subtitleAutoTranslate,
+            onCheckedChange = { value -> update { it.copy(subtitleAutoTranslate = value) } },
+            subtitle = stringResource(R.string.settings_subtitle_translate_summary),
+        )
+        SettingsRow(
+            title = stringResource(R.string.title_subtitle_style),
+            onClick = actions.openSubtitleStyle,
+            subtitle = stringResource(SubtitlePreset.of(settings.subtitleStyle)?.labelRes() ?: R.string.subtitle_style_custom),
+        )
+        VynoxSwitchRow(
+            title = stringResource(R.string.settings_subtitle_own_style),
+            checked = settings.subtitleOwnStyle,
+            onCheckedChange = { value -> update { it.copy(subtitleOwnStyle = value) } },
+            subtitle = stringResource(R.string.settings_subtitle_own_style_summary),
+        )
     }
 }
 
@@ -382,7 +424,7 @@ private fun SettingsScreenPreview() {
             state = SettingsUiState(AppSettings(), AppLanguage.SYSTEM, cacheBytes = 12_345_678),
             updates = UpdateUiState(enabled = true),
             contentPadding = PaddingValues(vertical = 16.dp),
-            actions = SettingsActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            actions = SettingsActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 }

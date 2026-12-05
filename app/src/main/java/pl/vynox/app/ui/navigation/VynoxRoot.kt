@@ -119,6 +119,7 @@ import pl.vynox.app.ui.screens.library.SaveToPlaylistSheet
 import pl.vynox.app.ui.screens.playlist.PlaylistScreenRoute
 import pl.vynox.app.ui.screens.search.SearchScreenRoute
 import pl.vynox.app.ui.screens.settings.SettingsRoute
+import pl.vynox.app.ui.screens.settings.SubtitleStyleScreenRoute
 import pl.vynox.app.ui.screens.shorts.ShortsScreenRoute
 import pl.vynox.app.ui.screens.subscriptions.SubscriptionsScreenRoute
 import pl.vynox.app.ui.screens.update.UpdatePrompt
@@ -179,9 +180,10 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
 
     LaunchedEffect(route) { hideOnScroll.show() }
     val showBottomBar = route.showsBottomBar()
-    // Shorts przewija się pionowym pagerem, który chowałby paski przy każdym filmie
+    // Shorts przewija się pionowym pagerem, który chowałby paski przy każdym filmie, a na ekranie stylu
+    // napisów pod paskiem stoi przypięty podgląd, nad którym zostawałaby pusta przerwa
     val barsHidden by animateFloatAsState(
-        targetValue = if (shortsMinimal || (!hideOnScroll.visible && !route.isShorts())) 1f else 0f,
+        targetValue = if (shortsMinimal || (!hideOnScroll.visible && !route.isShorts() && route != SubtitleStyleRoute)) 1f else 0f,
         animationSpec = BarSpring,
         label = "barsHidden",
     )
@@ -259,8 +261,10 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                 contentPadding = screenPadding(it, miniPlayerShown),
                 onOpenAccount = { navigator.navigate(AccountRoute) },
                 onOpenAbout = { navigator.navigate(AboutRoute) },
+                onOpenSubtitleStyle = { navigator.navigate(SubtitleStyleRoute) },
             )
         }
+        entry<SubtitleStyleRoute> { SubtitleStyleScreenRoute(screenPadding(it, miniPlayerShown)) }
     }
 
     CompositionLocalProvider(

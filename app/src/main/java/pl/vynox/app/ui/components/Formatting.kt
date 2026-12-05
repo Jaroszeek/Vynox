@@ -61,8 +61,9 @@ fun countLabel(@PluralsRes plural: Int, count: Long): String {
  */
 @Composable
 @ReadOnlyComposable
-fun languageName(tag: String, inSentence: Boolean = false): String {
-    val locale = LocalConfiguration.current.locales[0]
+fun languageName(tag: String, inSentence: Boolean = false): String = languageName(tag, LocalConfiguration.current.locales[0], inSentence)
+
+fun languageName(tag: String, locale: Locale, inSentence: Boolean = false): String {
     val name = Locale.forLanguageTag(tag).getDisplayName(locale)
     return if (inSentence) name else name.replaceFirstChar { it.titlecase(locale) }
 }

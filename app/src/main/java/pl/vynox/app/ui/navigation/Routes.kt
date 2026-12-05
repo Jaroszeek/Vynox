@@ -52,6 +52,10 @@ data object SettingsRoute : NavKey
 @Serializable
 data object AboutRoute : NavKey
 
+/** Wygląd napisów z podglądem; osobny ekran, żeby podgląd był widoczny przy każdym suwaku. */
+@Serializable
+data object SubtitleStyleRoute : NavKey
+
 @Serializable
 data object AccountRoute : NavKey
 
@@ -79,6 +83,7 @@ internal fun NavKey.titleRes(): Int? = when (this) {
     DownloadsRoute -> R.string.title_downloads
     SettingsRoute -> R.string.title_settings
     AboutRoute -> R.string.title_about
+    SubtitleStyleRoute -> R.string.title_subtitle_style
     AccountRoute -> R.string.title_account
     LoginRoute -> R.string.title_sign_in
     else -> null
@@ -88,4 +93,5 @@ internal fun NavKey.titleRes(): Int? = when (this) {
 internal fun NavKey.isShorts(): Boolean = this == ShortsRoute || this is ShortsPlayerRoute
 
 /** Ekrany narzędziowe zajmują cały ekran bez dolnej wyspy. */
-internal fun NavKey.showsBottomBar(): Boolean = this != SettingsRoute && this != AboutRoute && this != AccountRoute && this != LoginRoute
+internal fun NavKey.showsBottomBar(): Boolean =
+    this != SettingsRoute && this != SubtitleStyleRoute && this != AboutRoute && this != AccountRoute && this != LoginRoute

@@ -3,6 +3,7 @@ package pl.vynox.app.data.settings
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -19,6 +20,9 @@ import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.AppTheme
 import pl.vynox.app.domain.model.SegmentAction
 import pl.vynox.app.domain.model.SponsorCategory
+import pl.vynox.app.domain.model.SubtitleEdge
+import pl.vynox.app.domain.model.SubtitlePreset
+import pl.vynox.app.domain.model.SubtitleStyle
 import java.io.File
 
 // DataStore zapisuje plik na wątku IO, więc testy czekają na pojawienie się wartości, a nie tylko na czas wirtualny
@@ -73,15 +77,35 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun subtitleSettingsSurviveSave() = runTest {
+        val store = newDataStore()
+        val repository = SettingsRepository(store, backgroundScope)
+        repository.settings.first()
+        val style = SubtitlePreset.HIGH_CONTRAST.applyTo(SubtitleStyle(position = 0.25f))
+        repository.update { it.copy(subtitleStyle = style, subtitleWordByWord = true, subtitleHideSounds = true) }
+        advanceUntilIdle()
+        store.data.first { it.asMap().isNotEmpty() }
+
+        val reopened = SettingsRepository(store, backgroundScope).settings.first()
+        assertEquals(style, reopened.subtitleStyle)
+        assertTrue(reopened.subtitleWordByWord && reopened.subtitleHideSounds && !reopened.subtitleOwnStyle)
+    }
+
+    @Test
     fun invalidStoredValuesFallBackToSafeOnes() = runTest {
         val store = newDataStore()
         store.edit {
             it[stringPreferencesKey("theme")] = "NEON"
             it[floatPreferencesKey("playback_speed")] = 5f
+            it[floatPreferencesKey("subtitle_size")] = 9f
+            it[floatPreferencesKey("subtitle_opacity")] = 0f
+            it[stringPreferencesKey("subtitle_edge")] = "GLOW"
+            it[intPreferencesKey("subtitle_color")] = 0xFF00FF00.toInt()
         }
 
         val settings = SettingsRepository(store, backgroundScope).settings.first()
         assertEquals(AppTheme.DARK, settings.theme)
         assertEquals(2f, settings.playbackSpeed, 0f)
+        assertEquals(SubtitleStyle(size = 2f, opacity = 0.5f, edge = SubtitleEdge.OUTLINE, color = 0x00FF00), settings.subtitleStyle)
     }
 }

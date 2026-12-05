@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -61,9 +62,12 @@ import kotlinx.coroutines.delay
 import pl.vynox.app.R
 import pl.vynox.app.domain.model.SponsorSegment
 import pl.vynox.app.domain.model.SubtitleCue
+import pl.vynox.app.domain.model.SubtitleStyle
 import pl.vynox.app.domain.model.SubtitleTrack
 import pl.vynox.app.domain.subtitles.sameLanguage
+import pl.vynox.app.domain.subtitles.TranslationLanguages
 import pl.vynox.app.domain.subtitles.tracksIn
+import pl.vynox.app.domain.subtitles.translationOf
 import pl.vynox.app.player.QualityOption
 import pl.vynox.app.player.SubtitleNotice
 import pl.vynox.app.player.SubtitleState
@@ -91,6 +95,7 @@ import pl.vynox.app.ui.glass.SliderMark
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
 import pl.vynox.app.ui.theme.color
+import java.text.Collator
 
 private const val CONTROLS_TIMEOUT_MS = 3_000L
 private const val PROGRESS_TICK_MS = 250L
@@ -143,6 +148,7 @@ fun VideoPlayer(
     thumbnailUrl: String?,
     fullscreen: Boolean,
     subtitleMode: SubtitleMode?,
+    subtitleStyle: SubtitleStyle,
     interactive: Boolean,
     showControls: Boolean,
     hasPrevious: Boolean,
@@ -293,6 +299,7 @@ fun VideoPlayer(
                 videoAspect = state.videoSize.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height },
                 obstacles = obstacles,
                 hdr = state.tracks.isPlayingHdr(),
+                style = subtitleStyle,
             )
         }
         if (interactive) {
@@ -357,9 +364,16 @@ private fun subtitleMessage(subtitles: SubtitleState): SubtitleMessage? {
         }
         shown = null
     }
-    if (failed) return SubtitleMessage(stringResource(R.string.subtitles_error), failed = true)
+    if (failed) {
+        val translated = subtitles.selected?.translated == true
+        return SubtitleMessage(stringResource(if (translated) R.string.subtitles_translation_error else R.string.subtitles_error), failed = true)
+    }
     val text = when (shown?.kind) {
-        SubtitleNotice.Kind.ON -> stringResource(R.string.subtitles_notice_on, languageName(shown?.track?.languageTag ?: subtitles.language, inSentence = true))
+        SubtitleNotice.Kind.ON -> {
+            val language = languageName(shown?.track?.languageTag ?: subtitles.language, inSentence = true)
+            val label = if (shown?.track?.translated == true) stringResource(R.string.subtitles_translated, language) else language
+            stringResource(R.string.subtitles_notice_on, label)
+        }
         SubtitleNotice.Kind.OFF -> stringResource(R.string.subtitles_notice_off)
         SubtitleNotice.Kind.MISSING -> stringResource(R.string.subtitles_notice_missing, languageName(subtitles.language, inSentence = true))
         null -> return null
@@ -367,10 +381,28 @@ private fun subtitleMessage(subtitles: SubtitleState): SubtitleMessage? {
     return SubtitleMessage(text, failed = false)
 }
 
-/** Lista ścieżek filmu, którego napisy rysuje Vynox: ręczne i automatyczne osobno, preferowany język na górze. */
+/**
+ * Lista ścieżek filmu, którego napisy rysuje Vynox: ręczne i automatyczne osobno, preferowany język na górze,
+ * a pod nimi tłumaczenie automatyczne.
+ */
 @Composable
 private fun subtitleMenu(subtitles: SubtitleState, callbacks: VideoPlayerCallbacks): SubtitleMenuModel {
     val tracks = subtitles.tracks.sortedByDescending { sameLanguage(it.languageTag, subtitles.language) }
+    val locale = LocalConfiguration.current.locales[0]
+    val translated = subtitles.selected?.takeIf { it.translated }
+    val translatedLabel = stringResource(R.string.subtitles_translated, languageName(translated?.languageTag.orEmpty()))
+    // Ponad sto języków: listę liczymy przy zmianie ścieżek, a nie przy każdym odświeżeniu paska postępu
+    val translation = remember(subtitles.tracks, translated, subtitles.language, locale) {
+        if (subtitles.tracks.isEmpty()) return@remember null
+        val languages = TranslationLanguages.map { tag -> tag to languageName(tag, locale) }
+            // Bez nazwy w systemie zostałby sam kod, którego nikt nie rozpozna
+            .filter { (tag, name) -> !name.equals(tag, ignoreCase = true) }
+            .sortedWith(compareByDescending<Pair<String, String>> { sameLanguage(it.first, subtitles.language) }.thenBy(Collator.getInstance(locale)) { it.second })
+            .map { (tag, name) ->
+                SubtitleMenuItem(name, translated?.languageTag == tag) { callbacks.onSelectSubtitles(translationOf(subtitles.tracks, tag)) }
+            }
+        SubtitleTranslation(translated?.let { SubtitleMenuItem(translatedLabel, selected = true) { callbacks.onSelectSubtitles(it) } }, languages)
+    }
     val groups = listOf(false to R.string.player_subtitles, true to R.string.subtitles_group_auto).mapNotNull { (auto, title) ->
         val items = tracks.filter { it.isAutoGenerated == auto }
             .map { track -> SubtitleMenuItem(languageName(track.languageTag), track == subtitles.selected) { callbacks.onSelectSubtitles(track) } }
@@ -381,11 +413,13 @@ private fun subtitleMenu(subtitles: SubtitleState, callbacks: VideoPlayerCallbac
         groups = groups,
         message = when {
             tracks.isEmpty() -> stringResource(R.string.subtitles_none_video)
-            tracksIn(tracks, subtitles.language).isEmpty() ->
+            translated == null && tracksIn(tracks, subtitles.language).isEmpty() ->
                 stringResource(R.string.subtitles_notice_missing, languageName(subtitles.language, inSentence = true))
             else -> null
         },
         onRetry = callbacks.onRetrySubtitles.takeIf { subtitles.status == SubtitleStatus.FAILED },
+        error = stringResource(R.string.subtitles_translation_error).takeIf { translated != null },
+        translation = translation,
     )
 }
 

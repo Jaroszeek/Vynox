@@ -1,0 +1,366 @@
+{
+ "wireMagic": "pb3",
+ "pens": [
+  {}
+ ],
+ "wsWinStyles": [
+  {},
+  {
+   "mhModeHint": 2,
+   "juJustifCode": 0,
+   "sdScrollDir": 3
+  }
+ ],
+ "wpWinPositions": [
+  {},
+  {
+   "apPoint": 6,
+   "ahHorPos": 20,
+   "avVerPos": 100,
+   "rcRows": 2,
+   "ccCols": 40
+  }
+ ],
+ "events": [
+  {
+   "tStartMs": 0,
+   "dDurationMs": 157599,
+   "id": 1,
+   "wpWinPosId": 1,
+   "wsWinStyleId": 1
+  },
+  {
+   "tStartMs": 2080,
+   "dDurationMs": 4239,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "JavaScript ",
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "to ",
+     "tOffsetMs": 960,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "jednowątkowy,",
+     "tOffsetMs": 1920,
+     "acAsrConf": 255
+    }
+   ]
+  },
+  {
+   "tStartMs": 4390,
+   "dDurationMs": 1929,
+   "wWinId": 1,
+   "aAppend": 1,
+   "segs": [
+    {
+     "utf8": "\n"
+    }
+   ]
+  },
+  {
+   "tStartMs": 6309,
+   "dDurationMs": 1450,
+   "wWinId": 1,
+   "aAppend": 1,
+   "segs": [
+    {
+     "utf8": "\n"
+    }
+   ]
+  },
+  {
+   "tStartMs": 7749,
+   "dDurationMs": 1930,
+   "wWinId": 1,
+   "aAppend": 1,
+   "segs": [
+    {
+     "utf8": "\n"
+    }
+   ]
+  },
+  {
+   "tStartMs": 7759,
+   "dDurationMs": 4081,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "wieloparadygmatowy, ",
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "oparty ",
+     "tOffsetMs": 195,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "na ",
+     "tOffsetMs": 390,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "prototypach, ",
+     "tOffsetMs": 585,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "interpretowany ",
+     "tOffsetMs": 780,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "lub ",
+     "tOffsetMs": 975,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "kompilowany ",
+     "tOffsetMs": 1170,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "w ",
+     "tOffsetMs": 1365,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "czasie, ",
+     "tOffsetMs": 1560,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "z",
+     "tOffsetMs": 1755,
+     "acAsrConf": 255
+    }
+   ]
+  },
+  {
+   "tStartMs": 9669,
+   "dDurationMs": 2171,
+   "wWinId": 1,
+   "aAppend": 1,
+   "segs": [
+    {
+     "utf8": "\n"
+    }
+   ]
+  },
+  {
+   "tStartMs": 9679,
+   "dDurationMs": 5040,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "nieblokującą ",
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "pętlą ",
+     "tOffsetMs": 240,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "zdarzeń ",
+     "tOffsetMs": 480,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "i ",
+     "tOffsetMs": 720,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "jednowątkowym ",
+     "tOffsetMs": 960,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "zbieraniem ",
+     "tOffsetMs": 1200,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "śmieci, ",
+     "tOffsetMs": 1440,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "zasłynął ",
+     "tOffsetMs": 1680,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "z",
+     "tOffsetMs": 1920,
+     "acAsrConf": 255
+    }
+   ]
+  },
+  {
+   "tStartMs": 11830,
+   "dDurationMs": 2889,
+   "wWinId": 1,
+   "aAppend": 1,
+   "segs": [
+    {
+     "utf8": "\n"
+    }
+   ]
+  },
+  {
+   "tStartMs": 11840,
+   "dDurationMs": 4800,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "tworzenia ",
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "stron ",
+     "tOffsetMs": 262,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "internetowych. ",
+     "tOffsetMs": 524,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "Został ",
+     "tOffsetMs": 786,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "stworzony ",
+     "tOffsetMs": 1048,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "w ",
+     "tOffsetMs": 1310,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "1995 ",
+     "tOffsetMs": 1572,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "roku",
+     "tOffsetMs": 1834,
+     "acAsrConf": 255
+    }
+   ]
+  },
+  {
+   "tStartMs": 14709,
+   "dDurationMs": 1931,
+   "wWinId": 1,
+   "aAppend": 1,
+   "segs": [
+    {
+     "utf8": "\n"
+    }
+   ]
+  },
+  {
+   "tStartMs": 14719,
+   "dDurationMs": 3521,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "w ",
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "ciągu ",
+     "tOffsetMs": 263,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "zaledwie ",
+     "tOffsetMs": 526,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "tygodnia ",
+     "tOffsetMs": 789,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "przez ",
+     "tOffsetMs": 1052,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "Brendana ",
+     "tOffsetMs": 1315,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "Ike'a ",
+     "tOffsetMs": 1578,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "z",
+     "tOffsetMs": 1841,
+     "acAsrConf": 255
+    }
+   ]
+  },
+  {
+   "tStartMs": 16630,
+   "dDurationMs": 1610,
+   "wWinId": 1,
+   "aAppend": 1,
+   "segs": [
+    {
+     "utf8": "\n"
+    }
+   ]
+  },
+  {
+   "tStartMs": 16640,
+   "dDurationMs": 3280,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "zamiarem ",
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "dodania ",
+     "tOffsetMs": 272,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "łatwego ",
+     "tOffsetMs": 544,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "do ",
+     "tOffsetMs": 816,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "nauczenia ",
+     "tOffsetMs": 1088,
+     "acAsrConf": 255
+    },
+    {
+     "utf8": "się",
+     "tOffsetMs": 1360,
+     "acAsrConf": 255
+    }
+   ]
+  }
+ ]
+}

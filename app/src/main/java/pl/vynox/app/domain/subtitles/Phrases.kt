@@ -35,6 +35,8 @@ internal class SpokenUnit(
     val spaceBefore: Boolean,
     val speakerChange: Boolean = false,
     val soloEndMs: Long? = null,
+    /** false w tłumaczeniu automatycznym: YouTube rozkłada tam słowa równo w czasie linii, więc przerwy między nimi nic nie znaczą. */
+    val timed: Boolean = true,
 ) {
     val width = displayWidth(text)
 }
@@ -43,7 +45,7 @@ internal class SpokenUnit(
  * Składa słowa w kwestie do czytania: najwyżej dwie linie, podział przy pauzie w mowie, na końcu zdania
  * i przy zmianie mówiącego, a gdy tekst nie ma interpunkcji, w najlepszym miejscu przed końcem drugiej linii.
  */
-internal fun buildPhrases(spoken: List<SpokenUnit>): List<SubtitleCue> {
+internal fun buildPhrases(spoken: List<SpokenUnit>, wordByWord: Boolean = false): List<SubtitleCue> {
     val units = spoken.flatMapIndexed { index, unit -> sentences(unit, spoken.getOrNull(index + 1)?.startMs) }
     val cues = ArrayList<SubtitleCue>()
     var from = 0
@@ -52,15 +54,36 @@ internal fun buildPhrases(spoken: List<SpokenUnit>): List<SubtitleCue> {
         while (end < units.size && !breaksBefore(units, from, end) && !tooLong(units, from, end + 1)) end++
         // Kwestia urosła do końca drugiej linii albo 6 s bez naturalnej przerwy: kończy się w najlepszym miejscu
         if (end < units.size && !breaksBefore(units, from, end)) end = bestCut(units, from, end + 1)
-        cues += cue(units, from, end)
+        val cue = cue(units, from, end)
+        if (wordByWord) cues += revealSteps(cue, units, from, end) else cues += cue
         from = end
     }
     return cues
 }
 
+/**
+ * Kwestia w trybie „Słowo po słowie”: ten sam tekst i układ linii w krokach, z których każdy odsłania
+ * następne słowo w chwili, gdy ono pada. Miejsce na całą kwestię jest zajęte od początku, więc tekst nie przeskakuje.
+ */
+private fun revealSteps(cue: SubtitleCue, units: List<SpokenUnit>, from: Int, end: Int): List<SubtitleCue> {
+    var shown = 0
+    return (from until end).map { index ->
+        // Złamany tekst różni się od słów tylko odstępami, więc koniec słowa wyznacza liczba pozostałych znaków
+        var left = units[index].text.count { !it.isWhitespace() }
+        while (left > 0 && shown < cue.text.length) if (!cue.text[shown++].isWhitespace()) left--
+        cue.copy(
+            startMs = if (index == from) cue.startMs else units[index].startMs,
+            endMs = if (index == end - 1) cue.endMs else units[index + 1].startMs,
+            shown = shown,
+        )
+    }.filter { it.endMs > it.startMs }
+}
+
 private fun spokenEnd(units: List<SpokenUnit>, index: Int): Long {
     val estimated = units[index].startMs + units[index].width * MS_PER_CHAR
-    return units.getOrNull(index + 1)?.let { minOf(estimated, it.startMs) } ?: estimated
+    val next = units.getOrNull(index + 1)?.startMs ?: return estimated
+    // Bez prawdziwych czasów słów pauz nie da się poznać: słowo „trwa” do następnego
+    return if (units[index].timed) minOf(estimated, next) else next
 }
 
 private fun pauseBefore(units: List<SpokenUnit>, index: Int): Long = units[index].startMs - spokenEnd(units, index - 1)
@@ -136,6 +159,7 @@ private fun sentences(unit: SpokenUnit, nextStartMs: Long?): List<SpokenUnit> {
             spaceBefore = unit.spaceBefore && index == 0,
             speakerChange = unit.speakerChange && index == 0,
             soloEndMs = unit.soloEndMs.takeIf { index == parts.lastIndex },
+            timed = unit.timed,
         ).also { offset += it.width * perChar }
     }
 }

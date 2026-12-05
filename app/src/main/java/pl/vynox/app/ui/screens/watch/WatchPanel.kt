@@ -189,6 +189,7 @@ fun WatchPanel(
                             fullscreen.isFullscreen -> SubtitleMode.FULLSCREEN
                             else -> SubtitleMode.EMBEDDED
                         },
+                        subtitleStyle = settings.subtitleStyle,
                         // Gest zwijania musi trwać do końca, więc o interakcji decyduje stan docelowy, nie animacja
                         interactive = !inPip && state.expanded,
                         showControls = !showsMini,

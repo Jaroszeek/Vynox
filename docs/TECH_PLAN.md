@@ -518,7 +518,7 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 
 ## 9. Napisy (rozpoznanie 2026-12-05, plan Etapów 25–27)
 
-Stan: **plan zaakceptowany 2026-12-05**, na wszystkie pytania z 9.9 odpowiedź A. Etap 25 zrobiony (0.25.0); co wyszło inaczej niż w planie, opisuje 9.11.
+Stan: **plan zaakceptowany 2026-12-05**, na wszystkie pytania z 9.9 odpowiedź A. Etapy 25 (0.25.0) i 26 (0.26.0) zrobione; co wyszło inaczej niż w planie, opisują 9.11 i 9.12.
 
 Skąd wiem: **[na żywo]** = zapytania do YouTube z 2026-12-05 (bez konta, jedno IP; próbki w `..\_ref\subs-probe`), **[źródła]** = kod biblioteki w wersji, której używa Vynox, **[kod]** = Vynox 0.24.0, **[niesprawdzone]** = wniosek bez próby.
 
@@ -551,7 +551,7 @@ Skąd wiem: **[na żywo]** = zapytania do YouTube z 2026-12-05 (bez konta, jedno
 | TTML (dziś) | nie | `origin`, `extent`, `textAlign` | nie, ale kwestie się nakładają | 53 kB / 45 kB |
 | srv1, SRT | nie | nie | nie | 41 kB / 36 kB |
 
-- **`tlang` [na żywo]:** 21 z 22 prób skończyło się błędem 429 (strona „Sorry…” Google): adresy klientów Android, iOS i visionOS, każdy format, także z przerwami i w nowych sesjach. Raz przyszło poprawne tłumaczenie na polski. Zwykłe pobrania w tym samym czasie działały. To znany, otwarty problem (yt-dlp #13831, od lipca 2025); według zgłoszenia token PO nie pomaga. Z sesją konta [niesprawdzone].
+- **`tlang` [na żywo]** (drugi pomiar i jego skutki: 9.12)**:** 21 z 22 prób skończyło się błędem 429 (strona „Sorry…” Google): adresy klientów Android, iOS i visionOS, każdy format, także z przerwami i w nowych sesjach. Raz przyszło poprawne tłumaczenie na polski. Zwykłe pobrania w tym samym czasie działały. To znany, otwarty problem (yt-dlp #13831, od lipca 2025); według zgłoszenia token PO nie pomaga. Z sesją konta [niesprawdzone].
 
 ### 9.3 Token PO i nagłówki
 
@@ -703,6 +703,21 @@ Próbki do testów: krótkie wycinki prawdziwych odpowiedzi w `app/src/test/reso
 - **Etykiety po zmianie napisów** („Napisy: polski · przytrzymaj, aby zmienić”) są tylko przy napisach rysowanych przez Vynox; przy transmisji i Cast stan pokazuje sam przycisk.
 - **Podział japońskiego bez słownika.** Linie łamiemy po znakach przestankowych; w tekście bez interpunkcji podział może wypaść w środku wyrazu (granice wyrazów dałby `BreakIterator` z ICU, niedostępny w testach na JVM).
 - Nazwy pól stylów autora (`pens`) potwierdzone na próbce: `bAttr`, `iAttr`, `fcForeColor`, `foForeAlpha`; podkreślenia (`uAttr`) nie widziałem, więc go nie ma.
+
+### 9.12 Etap 26: co wyszło inaczej niż w planie
+
+- **Ponowny pomiar `tlang` (2026-12-05 wieczorem, ok. 50 prób z jednego IP, skryptem i z aplikacji):** udało się 8, w tym tłumaczenie ścieżki automatycznej; resztę YouTube odrzucił (429). Sukcesy trafiały się u obu klientów (Android i visionOS), bez widocznej reguły. **Po tej serii YouTube zaczął odrzucać z tego IP także zwykłe napisy (429 na każdą ścieżkę).** Seria odrzuconych próśb o tłumaczenie szkodzi więc wszystkim napisom w całej sieci domowej.
+- **Bezpieczniki tłumaczenia** (skutek pomiaru): jedna próba zamiast kilku, a po odmowie Vynox przez 10 minut nie prosi o tłumaczenie sam (wybór z menu i „Spróbuj ponownie” działają zawsze). Odpowiedź 429 nie uruchamia ponownej ekstrakcji filmu, bo nowy adres nic nie zmienia. Przełącznik „Tłumacz automatycznie” jest domyślnie wyłączony.
+- **Po odmowie zostają napisy źródłowe:** kontroler pokazuje ścieżkę, z której miało powstać tłumaczenie, razem z komunikatem „YouTube nie udostępnił teraz tłumaczenia” i „Spróbuj ponownie”.
+- **Tłumaczenie ścieżki automatycznej ma inny zapis:** odstęp stoi po słowie (nie przed nim), a czasy słów są rozłożone równo w linii, więc nie niosą pauz. Parser dostaje informację, że ścieżka jest tłumaczeniem, i dzieli wtedy kwestie tylko po końcu zdania i po długości.
+- **Ustawienia tekstu działają przy składaniu kwestii**, nie przy rysowaniu: „Słowo po słowie”, „Ukrywaj opisy dźwięków” i „Zawsze mój styl i pozycja” są opcjami parsera (`CueOptions`). `SubtitleLoader` trzyma treść ostatnio pobranej ścieżki, więc zmiana opcji składa kwestie od nowa bez sieci.
+- **„Słowo po słowie”** to te same kwestie pocięte na kroki: każdy krok ma pełny tekst i liczbę znaków, które już widać, a reszta jest przezroczysta. Dzięki temu synchronizacja z filmem i rysownik zostały bez zmian.
+- **Opisy dźwięków:** znikają fragmenty w nawiasach kwadratowych i okrągłych, ale tylko z literą w środku („[ __ ]” to u YouTube wykropkowane słowo), oraz linie z samych nut i myślników. Nuty przy tekście piosenki zostają.
+- **Styl na osobnym ekranie „Styl napisów”** zamiast w samej sekcji ustawień: podgląd stoi u góry i widać go przy każdym suwaku (górny pasek na tym ekranie się nie chowa). Podgląd to jedna klatka z jasną i ciemną połową zamiast dwóch klatek, w szerokości zbliżonej do odtwarzacza w trybie pionowym, więc rozmiar jest taki jak w filmie.
+- **Kolor tekstu z ośmiu kolorów** jak w systemowych ustawieniach napisów (bez pełnego próbnika). Kolor obrysu, cienia i tła Vynox dobiera sam: czarny, a przy ciemnym tekście biały. Z ustawień systemowych bierze więc krycie tła, ale nie jego kolor.
+- **Krycie tekstu** nakłada się na całe litery razem z krawędzią (warstwa), żeby półprzezroczysty tekst nie odsłaniał obrysu pod sobą.
+- **Presety nie ruszają pozycji w pionie**, a suwaki skaczą co 5%, żeby dało się wrócić dokładnie do presetu.
+- Język wybrany w „Tłumacz na…” działa jak każdy ręcznie wybrany język: do końca sesji zastępuje preferowany.
 
 ### 9.10 Źródła
 

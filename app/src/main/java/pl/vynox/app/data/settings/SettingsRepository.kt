@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import pl.vynox.app.core.ApplicationScope
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.SponsorCategory
+import pl.vynox.app.domain.model.SubtitleStyle
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -78,6 +79,17 @@ private object Keys {
     val playbackSpeed = floatPreferencesKey("playback_speed")
     val subtitlesByDefault = booleanPreferencesKey("subtitles_by_default")
     val subtitleLanguage = stringPreferencesKey("subtitle_language")
+    val subtitleWordByWord = booleanPreferencesKey("subtitle_word_by_word")
+    val subtitleHideSounds = booleanPreferencesKey("subtitle_hide_sounds")
+    val subtitleAutoTranslate = booleanPreferencesKey("subtitle_auto_translate")
+    val subtitleOwnStyle = booleanPreferencesKey("subtitle_own_style")
+    val subtitleSize = floatPreferencesKey("subtitle_size")
+    val subtitleFont = stringPreferencesKey("subtitle_font")
+    val subtitleColor = intPreferencesKey("subtitle_color")
+    val subtitleOpacity = floatPreferencesKey("subtitle_opacity")
+    val subtitleEdge = stringPreferencesKey("subtitle_edge")
+    val subtitleBackground = floatPreferencesKey("subtitle_background")
+    val subtitlePosition = floatPreferencesKey("subtitle_position")
     val resumePlayback = booleanPreferencesKey("resume_playback")
     val autoplayNext = booleanPreferencesKey("autoplay_next")
     val sponsorBlockEnabled = booleanPreferencesKey("sponsorblock_enabled")
@@ -108,6 +120,19 @@ private fun Preferences.toSettings(): AppSettings {
         playbackSpeed = (this[Keys.playbackSpeed] ?: d.playbackSpeed).coerceIn(AppSettings.SPEED_RANGE),
         subtitlesByDefault = this[Keys.subtitlesByDefault] ?: d.subtitlesByDefault,
         subtitleLanguage = this[Keys.subtitleLanguage] ?: d.subtitleLanguage,
+        subtitleWordByWord = this[Keys.subtitleWordByWord] ?: d.subtitleWordByWord,
+        subtitleHideSounds = this[Keys.subtitleHideSounds] ?: d.subtitleHideSounds,
+        subtitleAutoTranslate = this[Keys.subtitleAutoTranslate] ?: d.subtitleAutoTranslate,
+        subtitleOwnStyle = this[Keys.subtitleOwnStyle] ?: d.subtitleOwnStyle,
+        subtitleStyle = SubtitleStyle(
+            size = (this[Keys.subtitleSize] ?: d.subtitleStyle.size).coerceIn(SubtitleStyle.SIZE_RANGE),
+            font = enumOr(this[Keys.subtitleFont], d.subtitleStyle.font),
+            color = (this[Keys.subtitleColor] ?: d.subtitleStyle.color) and SubtitleStyle.WHITE,
+            opacity = (this[Keys.subtitleOpacity] ?: d.subtitleStyle.opacity).coerceIn(SubtitleStyle.OPACITY_RANGE),
+            edge = enumOr(this[Keys.subtitleEdge], d.subtitleStyle.edge),
+            background = (this[Keys.subtitleBackground] ?: d.subtitleStyle.background).coerceIn(0f, 1f),
+            position = (this[Keys.subtitlePosition] ?: d.subtitleStyle.position).coerceIn(0f, 1f),
+        ),
         resumePlayback = this[Keys.resumePlayback] ?: d.resumePlayback,
         autoplayNext = this[Keys.autoplayNext] ?: d.autoplayNext,
         sponsorBlockEnabled = this[Keys.sponsorBlockEnabled] ?: d.sponsorBlockEnabled,
@@ -138,6 +163,17 @@ private fun MutablePreferences.write(old: AppSettings, new: AppSettings) {
     put(Keys.playbackSpeed, old.playbackSpeed, new.playbackSpeed)
     put(Keys.subtitlesByDefault, old.subtitlesByDefault, new.subtitlesByDefault)
     put(Keys.subtitleLanguage, old.subtitleLanguage, new.subtitleLanguage)
+    put(Keys.subtitleWordByWord, old.subtitleWordByWord, new.subtitleWordByWord)
+    put(Keys.subtitleHideSounds, old.subtitleHideSounds, new.subtitleHideSounds)
+    put(Keys.subtitleAutoTranslate, old.subtitleAutoTranslate, new.subtitleAutoTranslate)
+    put(Keys.subtitleOwnStyle, old.subtitleOwnStyle, new.subtitleOwnStyle)
+    put(Keys.subtitleSize, old.subtitleStyle.size, new.subtitleStyle.size)
+    put(Keys.subtitleFont, old.subtitleStyle.font.name, new.subtitleStyle.font.name)
+    put(Keys.subtitleColor, old.subtitleStyle.color, new.subtitleStyle.color)
+    put(Keys.subtitleOpacity, old.subtitleStyle.opacity, new.subtitleStyle.opacity)
+    put(Keys.subtitleEdge, old.subtitleStyle.edge.name, new.subtitleStyle.edge.name)
+    put(Keys.subtitleBackground, old.subtitleStyle.background, new.subtitleStyle.background)
+    put(Keys.subtitlePosition, old.subtitleStyle.position, new.subtitleStyle.position)
     put(Keys.resumePlayback, old.resumePlayback, new.resumePlayback)
     put(Keys.autoplayNext, old.autoplayNext, new.autoplayNext)
     put(Keys.sponsorBlockEnabled, old.sponsorBlockEnabled, new.sponsorBlockEnabled)

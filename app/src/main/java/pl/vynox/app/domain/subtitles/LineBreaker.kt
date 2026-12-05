@@ -34,6 +34,19 @@ internal fun cleanCaptionText(raw: String): String = InlineTag.replace(raw, "")
     // Spacja zerowej szerokości i BOM służą autorom do sztuczek z układem; inne znaki niewidoczne (łączniki pism) są potrzebne
     .filterNot { it == '\u200B' || it == '\uFEFF' }
 
+// Nawias z co najmniej jedną literą; „[ __ ]” to u YouTube wykropkowane słowo, a nie opis dźwięku
+private val SoundDescription = Regex("""\[[^\[\]]*\p{L}[^\[\]]*]|\([^()]*\p{L}[^()]*\)|（[^（）]*\p{L}[^（）]*）""")
+private const val NOTES_AND_DASHES = "♪♫♬♩-–—"
+
+/**
+ * Tekst bez opisów dźwięków („[Muzyka]”, „(śmiech)”) i bez linii z samych nut. Usunięte znaki zastępują
+ * spacje, więc długość się nie zmienia i pozycje stylów autora dalej pasują; odstępy sprząta [breakLines].
+ */
+internal fun blankSoundDescriptions(text: String): String =
+    SoundDescription.replace(text) { " ".repeat(it.value.length) }.split('\n').joinToString("\n") { line ->
+        if (line.all { it.isWhitespace() || it in NOTES_AND_DASHES }) " ".repeat(line.length) else line
+    }
+
 private fun codePoint(code: Int): String? = if (Character.isValidCodePoint(code)) String(Character.toChars(code)) else null
 
 /** Znaki pism bez spacji między wyrazami (chińskie, japońskie, koreańskie): szerokie i łamane w dowolnym miejscu. */
