@@ -27,7 +27,10 @@ data class DownloadEntity(
     @ColumnInfo(name = "video_done") val videoDone: Long = 0,
     @ColumnInfo(name = "audio_done") val audioDone: Long = 0,
     @ColumnInfo(name = "added_at") val addedAt: Long,
+    /** Klucze wybranych ścieżek napisów ([pl.vynox.app.domain.model.SubtitleTrack.key]) po przecinku; pliki leżą obok filmu. */
+    @ColumnInfo(defaultValue = "") val subtitles: String = "",
 ) {
+    val subtitleKeys: List<String> get() = subtitles.split(',').filter { it.isNotEmpty() }
     val audioOnly: Boolean get() = videoItag == null
     val totalBytes: Long get() = videoBytes + audioBytes
     val doneBytes: Long get() = videoDone + audioDone
@@ -80,6 +83,9 @@ interface DownloadDao {
 
     @Query("UPDATE downloads SET video_bytes = :videoBytes, audio_bytes = :audioBytes WHERE video_id = :videoId")
     suspend fun setSizes(videoId: String, videoBytes: Long, audioBytes: Long)
+
+    @Query("UPDATE downloads SET subtitles = :subtitles WHERE video_id = :videoId")
+    suspend fun setSubtitles(videoId: String, subtitles: String)
 
     @Query("DELETE FROM downloads WHERE video_id = :videoId")
     suspend fun delete(videoId: String)

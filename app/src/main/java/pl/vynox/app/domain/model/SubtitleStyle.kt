@@ -17,8 +17,25 @@ data class SubtitleStyle(
     /** Położenie w pionie: 0 to dół obrazu, 1 to góra. */
     val position: Float = 0f,
 ) {
+    /** Kolor obrysu, cienia i tła (RGB): przeciwny do tekstu, żeby każdy kolor liter dało się przeczytać. */
+    val backing: Int get() = if (luminance(color) < DARK_TEXT_LUMINANCE) WHITE else BLACK
+
     companion object {
         const val WHITE = 0xFFFFFF
+        const val BLACK = 0x000000
+
+        // Poniżej tej jasności tekst jest „ciemny” i dostaje jasny obrys
+        private const val DARK_TEXT_LUMINANCE = 0.18
+
+        /** Jasność względna koloru RGB według WCAG (0 = czerń, 1 = biel). */
+        private fun luminance(rgb: Int): Double {
+            fun channel(shift: Int): Double {
+                val value = (rgb shr shift and 0xFF) / 255.0
+                return if (value <= 0.03928) value / 12.92 else Math.pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+        }
+
         val SIZE_RANGE = 0.5f..2f
 
         // Poniżej połowy krycia tekst przestaje być czytelny na ruchomym obrazie

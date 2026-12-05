@@ -22,9 +22,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +63,8 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import pl.vynox.app.R
 import pl.vynox.app.core.AppError
+import pl.vynox.app.domain.model.SubtitleCue
+import pl.vynox.app.domain.model.SubtitleStyle
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.ui.components.ErrorMessage
 import pl.vynox.app.ui.components.LocalContentActions
@@ -72,7 +78,11 @@ import pl.vynox.app.ui.glass.GlassIconButton
 import pl.vynox.app.ui.screens.watch.GestureIndicators
 import pl.vynox.app.ui.screens.watch.PlayerGestureState
 import pl.vynox.app.ui.screens.watch.PlayerState
+import pl.vynox.app.ui.screens.watch.SubtitleMode
+import pl.vynox.app.ui.screens.watch.SubtitleObstacles
+import pl.vynox.app.ui.screens.watch.SubtitleOverlay
 import pl.vynox.app.ui.screens.watch.boostWhileHeld
+import pl.vynox.app.ui.screens.watch.rememberActiveCues
 import pl.vynox.app.ui.screens.watch.rememberPlayerState
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
@@ -83,12 +93,17 @@ private const val SPINNER_DELAY_MS = 1_000L
 // Pionowe Shorts wypełniają ekran (z przycięciem boków), szersze mieszczą się w całości
 private const val CROP_MAX_ASPECT = 0.6f
 
-/**
- * [startId]: Short otwarty z karty albo linku; null to zakładka Shorts. [downloaded]: same pobrane Shorts.
- * [minimal]: widok minimalistyczny z ustawień.
- */
+// Kolumna szklanych przycisków po prawej razem z odstępem od krawędzi; napisy zwężają się o tyle z obu stron
+private val ButtonColumnWidth = 44.dp
+private val SubtitleGap = 8.dp
+
+/** Ustawienia, od których zależy wygląd Shorts: widok minimalistyczny, napisy i ich styl. */
+@Immutable
+data class ShortsLook(val minimal: Boolean, val subtitles: Boolean, val subtitleStyle: SubtitleStyle)
+
+/** [startId]: Short otwarty z karty albo linku; null to zakładka Shorts. [downloaded]: same pobrane Shorts. */
 @Composable
-fun ShortsScreenRoute(startId: String?, contentPadding: PaddingValues, minimal: Boolean, downloaded: Boolean = false) {
+fun ShortsScreenRoute(startId: String?, contentPadding: PaddingValues, look: ShortsLook, downloaded: Boolean = false) {
     val viewModel = hiltViewModel<ShortsViewModel, ShortsViewModel.Factory>(creationCallback = { it.create(startId, downloaded) })
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Wyjście z ekranu albo z aplikacji wstrzymuje Shorts, powrót wznawia
@@ -96,8 +111,22 @@ fun ShortsScreenRoute(startId: String?, contentPadding: PaddingValues, minimal: 
         viewModel.setActive(true)
         onStopOrDispose { viewModel.setActive(false) }
     }
-    ShortsScreen(state, viewModel.player, contentPadding, minimal, viewModel::onPageSelected, viewModel::retry, viewModel::retryShort, viewModel::toggleMinimal)
+    ShortsScreen(
+        state = state,
+        player = viewModel.player,
+        contentPadding = contentPadding,
+        look = look,
+        actions = ShortsActions(viewModel::onPageSelected, viewModel::retry, viewModel::retryShort, viewModel::toggleMinimal, viewModel::toggleSubtitles),
+    )
 }
+
+class ShortsActions(
+    val onPageSelected: (Int) -> Unit,
+    val onRetry: () -> Unit,
+    val onRetryShort: (String) -> Unit,
+    val onToggleMinimal: () -> Unit,
+    val onToggleSubtitles: () -> Unit,
+)
 
 /** Pełnoekranowy pionowy pager Shorts: przewinięcie zmienia film, dotknięcie wstrzymuje, przytrzymanie gra 2x. */
 @Composable
@@ -105,26 +134,24 @@ fun ShortsScreen(
     state: ShortsUiState,
     player: Player,
     contentPadding: PaddingValues,
-    minimal: Boolean,
-    onPageSelected: (Int) -> Unit,
-    onRetry: () -> Unit,
-    onRetryShort: (String) -> Unit,
-    onToggleMinimal: () -> Unit,
+    look: ShortsLook,
+    actions: ShortsActions,
     modifier: Modifier = Modifier,
 ) {
     val feed = state.feed
+    val minimal = look.minimal
     Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         when {
             feed.loading -> CircularProgressIndicator(color = VynoxTheme.colors.accent)
-            feed.error != null -> ErrorMessage(feed.error, onRetry)
+            feed.error != null -> ErrorMessage(feed.error, actions.onRetry)
             feed.items.isEmpty() -> ScreenMessage(stringResource(R.string.shorts_empty), icon = R.drawable.ic_shorts)
-            else -> ShortsPager(state, player, contentPadding, minimal, onPageSelected, onRetryShort, onToggleMinimal)
+            else -> ShortsPager(state, player, contentPadding, look, actions)
         }
         // Bez filmów nie ma nakładki, a paski są schowane, więc z widoku minimalistycznego wyprowadza sam przełącznik
         if (minimal && (feed.loading || feed.error != null || feed.items.isEmpty())) {
             MinimalToggle(
                 minimal = true,
-                onToggleMinimal,
+                actions.onToggleMinimal,
                 Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = contentPadding.calculateBottomPadding()),
             )
         }
@@ -136,14 +163,12 @@ private fun ShortsPager(
     state: ShortsUiState,
     player: Player,
     contentPadding: PaddingValues,
-    minimal: Boolean,
-    onPageSelected: (Int) -> Unit,
-    onRetryShort: (String) -> Unit,
-    onToggleMinimal: () -> Unit,
+    look: ShortsLook,
+    actions: ShortsActions,
 ) {
     val items = state.feed.items
     val pagerState = rememberPagerState { items.size }
-    val pageSelected by rememberUpdatedState(onPageSelected)
+    val pageSelected by rememberUpdatedState(actions.onPageSelected)
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { pageSelected(it) } }
     val playerState = rememberPlayerState(player)
     // Sąsiednia strona jest gotowa przed przewinięciem, więc w trakcie gestu widać jej pierwszą klatkę
@@ -159,9 +184,11 @@ private fun ShortsPager(
             player = player.takeIf { current && playerState.mediaId == short.id },
             playerState = playerState,
             contentPadding = contentPadding,
-            minimal = minimal,
-            onRetry = { onRetryShort(short.id) },
-            onToggleMinimal = onToggleMinimal,
+            look = look,
+            cues = state.cues[short.id].orEmpty().takeIf { look.subtitles }.orEmpty(),
+            onRetry = { actions.onRetryShort(short.id) },
+            onToggleMinimal = actions.onToggleMinimal,
+            onToggleSubtitles = actions.onToggleSubtitles,
         )
     }
 }
@@ -176,10 +203,13 @@ private fun ShortPage(
     player: Player?,
     playerState: PlayerState?,
     contentPadding: PaddingValues,
-    minimal: Boolean,
+    look: ShortsLook,
+    cues: List<SubtitleCue>,
     onRetry: () -> Unit,
     onToggleMinimal: () -> Unit,
+    onToggleSubtitles: () -> Unit,
 ) {
+    val minimal = look.minimal
     var aspect by remember { mutableFloatStateOf(SHORT_ASPECT) }
     val scale = if (aspect < CROP_MAX_ASPECT) ContentScale.Crop else ContentScale.Fit
     // Pierwsza klatka w proporcjach filmu: zasłania ładowanie, a po starcie obraz nie skacze
@@ -212,14 +242,30 @@ private fun ShortPage(
         }
         // Nakładka zjeżdża w dół razem z chowaną wyspą nawigacji
         val bottom by animateDpAsState(contentPadding.calculateBottomPadding(), label = "shortInfoBottom")
+        var textHeight by remember { mutableIntStateOf(0) }
         ShortInfo(
-            info,
-            minimal,
-            onToggleMinimal,
-            Modifier
+            video = info,
+            look = look,
+            onToggleMinimal = onToggleMinimal,
+            onToggleSubtitles = onToggleSubtitles,
+            onTextHeight = { textHeight = it },
+            modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 16.dp, end = 8.dp, bottom = bottom),
         )
+        if (player != null && cues.isNotEmpty()) {
+            // Nad tytułem, a przy widocznych przyciskach węziej, żeby tekst nie wchodził pod ich kolumnę
+            SubtitleOverlay(
+                cues = rememberActiveCues(player, cues),
+                mode = SubtitleMode.SHORTS,
+                videoAspect = null,
+                obstacles = SubtitleObstacles(
+                    bottom = bottom + with(LocalDensity.current) { textHeight.toDp() } + SubtitleGap,
+                    sides = if (minimal) 0.dp else ButtonColumnWidth,
+                ),
+                style = look.subtitleStyle,
+            )
+        }
         val playbackError = playerState?.error.takeIf { player != null }
         val waiting = current && (player == null || (playerState?.isBuffering == true && !playerState.showPlay))
         // Krótkie czekanie zasłania pierwsza klatka; kółko dopiero, gdy start się przeciąga
@@ -269,15 +315,26 @@ private fun Modifier.shortsGestures(player: Player, state: PlayerGestureState): 
         }
 }
 
-/** Kanał, tytuł i szklane przyciski po prawej; widok [minimal] zostawia tylko kanał, tytuł i swój przełącznik. */
+/** Kanał, tytuł i szklane przyciski po prawej; widok minimalistyczny zostawia tylko kanał, tytuł i swój przełącznik. */
 @Composable
-private fun ShortInfo(video: Video, minimal: Boolean, onToggleMinimal: () -> Unit, modifier: Modifier = Modifier) {
+private fun ShortInfo(
+    video: Video,
+    look: ShortsLook,
+    onToggleMinimal: () -> Unit,
+    onToggleSubtitles: () -> Unit,
+    onTextHeight: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val minimal = look.minimal
     val actions = LocalContentActions.current
     val copyLink = rememberCopyLink()
     // Bez gradientu jasny obraz zlewałby się z tekstem, więc cień trzyma kontrast
     val shadow = if (minimal) Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 8f) else null
     Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(if (minimal) 4.dp else 8.dp)) {
+        Column(
+            Modifier.weight(1f).onSizeChanged { onTextHeight(it.height) }.padding(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (minimal) 4.dp else 8.dp),
+        ) {
             video.channelName?.let { name ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -322,6 +379,11 @@ private fun ShortInfo(video: Video, minimal: Boolean, onToggleMinimal: () -> Uni
                     stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
                 )
                 GlassIconButton({ copyLink(video) }, painterResource(R.drawable.ic_link), stringResource(R.string.action_copy_link))
+                GlassIconButton(
+                    onToggleSubtitles,
+                    painterResource(if (look.subtitles) R.drawable.ic_subtitles_filled else R.drawable.ic_subtitles),
+                    stringResource(if (look.subtitles) R.string.shorts_subtitles_off else R.string.shorts_subtitles_on),
+                )
                 VideoMenuButton(video, glass = true)
             }
             // Przełącznik zostaje w tym samym miejscu w obu widokach
@@ -366,7 +428,8 @@ private val PreviewShort = Video(
 @Composable
 private fun ShortPagePreview() {
     VynoxTheme {
-        ShortPage(PreviewShort, PreviewShort, null, current = false, player = null, playerState = null, PaddingValues(bottom = 104.dp), minimal = false, {}, {})
+        val look = ShortsLook(minimal = false, subtitles = true, subtitleStyle = SubtitleStyle())
+        ShortPage(PreviewShort, PreviewShort, null, current = false, player = null, playerState = null, PaddingValues(bottom = 104.dp), look, emptyList(), {}, {}, {})
     }
 }
 
@@ -374,6 +437,7 @@ private fun ShortPagePreview() {
 @Composable
 private fun ShortPageMinimalPreview() {
     VynoxTheme {
-        ShortPage(PreviewShort, PreviewShort, null, current = false, player = null, playerState = null, PaddingValues(bottom = 16.dp), minimal = true, {}, {})
+        val look = ShortsLook(minimal = true, subtitles = false, subtitleStyle = SubtitleStyle())
+        ShortPage(PreviewShort, PreviewShort, null, current = false, player = null, playerState = null, PaddingValues(bottom = 16.dp), look, emptyList(), {}, {}, {})
     }
 }

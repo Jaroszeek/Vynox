@@ -77,8 +77,8 @@ class CastProxyTest {
         assertNull(originalUrl(encode("https://example.com/videoplayback")))
         assertNull(originalUrl(encode("https://googlevideo.com.evil.example/x")))
         assertNull(originalUrl("not base64 !!!"))
-        val subtitles = "https://www.youtube.com/api/timedtext?v=abc&lang=pl&fmt=vtt"
-        assertEquals(subtitles, originalUrl(encode(subtitles)))
+        // Napisy telewizor dostaje z kwestii złożonych w telefonie, więc serwera napisów pośrednik już nie podaje
+        assertNull(originalUrl(encode("https://www.youtube.com/api/timedtext?v=abc&lang=pl&fmt=vtt")))
         assertNull(originalUrl(encode("https://www.youtube.com/watch?v=abc")))
     }
 

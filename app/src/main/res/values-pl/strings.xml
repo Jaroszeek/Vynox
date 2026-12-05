@@ -205,6 +205,14 @@
     <string name="subtitles_translate_search">Szukaj języka</string>
     <string name="subtitles_translated">%1$s (tłumaczenie automatyczne)</string>
     <string name="subtitles_translation_error">YouTube nie udostępnił teraz tłumaczenia</string>
+    <string name="subtitles_auto_short">%1$s (auto)</string>
+    <string name="download_subtitles_get">Pobierz napisy</string>
+    <string name="download_subtitles_done">Napisy pobrane</string>
+    <string name="download_subtitles_failed">Nie udało się pobrać napisów</string>
+    <string name="transcript_title">Transkrypcja</string>
+    <string name="transcript_search">Szukaj w transkrypcji</string>
+    <string name="transcript_copy">Kopiuj</string>
+    <string name="transcript_no_matches">Nic nie znaleziono</string>
     <string name="player_audio_track">Ścieżka dźwiękowa</string>
     <string name="player_track_default">Domyślna</string>
     <string name="player_audio_only">Tylko audio</string>
@@ -293,6 +301,8 @@
     <string name="player_play_pause">Odtwórz lub wstrzymaj</string>
     <string name="shorts_minimal_on">Widok minimalistyczny</string>
     <string name="shorts_minimal_off">Pełny widok</string>
+    <string name="shorts_subtitles_on">Włącz napisy</string>
+    <string name="shorts_subtitles_off">Wyłącz napisy</string>
 
     <string name="channel_subscribe">Subskrybuj</string>
     <string name="channel_subscribed">Subskrybujesz</string>

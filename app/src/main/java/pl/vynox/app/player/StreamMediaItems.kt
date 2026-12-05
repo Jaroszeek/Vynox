@@ -41,7 +41,7 @@ class StreamMediaItems @Inject constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<SubtitleTrack>>) = size > MAX_VIDEOS
     }
 
-    /** Ścieżki napisów filmu z sieci; null dla transmisji (napisy są w strumieniu) i pobranych plików. */
+    /** Ścieżki napisów filmu (z sieci albo zapisane przy pobranym); null dla transmisji, która ma napisy w strumieniu. */
     fun subtitles(videoId: String): List<SubtitleTrack>? = synchronized(subtitles) { subtitles[videoId] }
 
     fun subtitleLabel(track: SubtitleTrack): String =
@@ -72,7 +72,8 @@ class StreamMediaItems @Inject constructor(
      */
     suspend fun offline(download: DownloadEntity): MediaItem = withContext(Dispatchers.IO) {
         val id = download.video.videoId
-        synchronized(subtitles) { subtitles.remove(id) }
+        val saved = files.subtitleTracks(id, download.subtitleKeys)
+        synchronized(subtitles) { subtitles[id] = saved }
         val thumbnail = files.thumbnail(id)
         val metadata = download.video.toVideo().toMetadata().buildUpon()
             .apply { if (thumbnail.exists()) setArtworkData(thumbnail.readBytes(), MediaMetadata.PICTURE_TYPE_FRONT_COVER) }

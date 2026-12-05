@@ -8,12 +8,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -40,10 +43,13 @@ import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.data.download.DownloadOption
 import pl.vynox.app.domain.model.AudioTrack
+import pl.vynox.app.domain.model.SubtitleTrack
 import pl.vynox.app.player.placeholderVideo
 import pl.vynox.app.ui.components.MenuRow
+import pl.vynox.app.ui.components.languageName
 import pl.vynox.app.ui.components.messageRes
 import pl.vynox.app.ui.glass.GlassBottomSheet
+import pl.vynox.app.ui.glass.GlassChip
 import pl.vynox.app.ui.glass.GlassScaffold
 import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.theme.VynoxShapes
@@ -54,7 +60,14 @@ import pl.vynox.app.ui.theme.VynoxTheme
  * Przy pierwszym pobieraniu prosi o powiadomienia (postęp widać w powiadomieniu).
  */
 @Composable
-fun DownloadSheet(target: DownloadTarget?, onChoose: (DownloadOption) -> Unit, onRemove: (String) -> Unit, onDismiss: () -> Unit) {
+fun DownloadSheet(
+    target: DownloadTarget?,
+    onChoose: (DownloadOption) -> Unit,
+    onToggleSubtitle: (String) -> Unit,
+    onDownloadSubtitles: () -> Unit,
+    onRemove: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val snackbar = LocalSnackbarHostState.current
     val scope = rememberCoroutineScope()
@@ -87,6 +100,8 @@ fun DownloadSheet(target: DownloadTarget?, onChoose: (DownloadOption) -> Unit, o
                     onChoose(option)
                     scope.launch { snackbar.showSnackbar(started) }
                 },
+                onToggleSubtitle = onToggleSubtitle,
+                onDownloadSubtitles = onDownloadSubtitles,
                 onRemove = { onRemove(current.video.id) },
             )
         }
@@ -94,7 +109,13 @@ fun DownloadSheet(target: DownloadTarget?, onChoose: (DownloadOption) -> Unit, o
 }
 
 @Composable
-private fun SheetContent(target: DownloadTarget, onChoose: (DownloadOption) -> Unit, onRemove: () -> Unit) {
+private fun SheetContent(
+    target: DownloadTarget,
+    onChoose: (DownloadOption) -> Unit,
+    onToggleSubtitle: (String) -> Unit,
+    onDownloadSubtitles: () -> Unit,
+    onRemove: () -> Unit,
+) {
     val existing = target.existing
     val options = target.options
     when {
@@ -104,6 +125,11 @@ private fun SheetContent(target: DownloadTarget, onChoose: (DownloadOption) -> U
                 Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            // Napisy da się dobrać także do filmu pobranego wcześniej
+            SubtitleChoice(target, onToggleSubtitle)
+            if (target.selectedSubtitles.isNotEmpty() && target.subtitles.isNotEmpty()) {
+                MenuRow(R.drawable.ic_subtitles, stringResource(R.string.download_subtitles_get), onDownloadSubtitles)
+            }
             MenuRow(R.drawable.ic_delete, stringResource(R.string.download_remove), onRemove)
         }
         target.error != null -> SheetMessage(stringResource(target.error.messageRes()))
@@ -111,8 +137,33 @@ private fun SheetContent(target: DownloadTarget, onChoose: (DownloadOption) -> U
             CircularProgressIndicator(Modifier.size(28.dp), color = VynoxTheme.colors.accent)
         }
         options.isEmpty() -> SheetMessage(stringResource(R.string.download_unavailable))
-        else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
-            itemsIndexed(options) { index, option -> OptionRow(option, isDefault = index == target.defaultIndex) { onChoose(option) } }
+        else -> {
+            SubtitleChoice(target, onToggleSubtitle)
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                itemsIndexed(options) { index, option -> OptionRow(option, isDefault = index == target.defaultIndex) { onChoose(option) } }
+            }
+        }
+    }
+}
+
+/** Napisy do pobrania razem z filmem: przewijany rząd ścieżek, zaznaczone z góry stoją na początku. */
+@Composable
+private fun SubtitleChoice(target: DownloadTarget, onToggle: (String) -> Unit) {
+    if (target.subtitles.isEmpty()) return
+    Text(
+        stringResource(R.string.player_subtitles),
+        Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = VynoxTheme.colors.textSecondary,
+    )
+    LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(target.subtitles, key = { it.key }) { track ->
+            val language = languageName(track.languageTag)
+            GlassChip(
+                label = if (track.isAutoGenerated) stringResource(R.string.subtitles_auto_short, language) else language,
+                selected = track.key in target.selectedSubtitles,
+                onClick = { onToggle(track.key) },
+            )
         }
     }
 }
@@ -164,7 +215,8 @@ private fun DownloadSheetPreview() {
                 DownloadOption(720, null, audio, 60_000_000, 4_000_000),
                 DownloadOption(null, null, audio, 0, 4_000_000),
             )
-            DownloadSheet(DownloadTarget(video, options, defaultIndex = 1), {}, {}, {})
+            val subtitles = listOf(SubtitleTrack("", "pl", "", false), SubtitleTrack("", "en", "", true))
+            DownloadSheet(DownloadTarget(video, options, defaultIndex = 1, subtitles = subtitles, selectedSubtitles = setOf("pl")), {}, {}, {}, {}, {})
         }
     }
 }

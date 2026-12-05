@@ -61,6 +61,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -120,6 +121,7 @@ import pl.vynox.app.ui.screens.playlist.PlaylistScreenRoute
 import pl.vynox.app.ui.screens.search.SearchScreenRoute
 import pl.vynox.app.ui.screens.settings.SettingsRoute
 import pl.vynox.app.ui.screens.settings.SubtitleStyleScreenRoute
+import pl.vynox.app.ui.screens.shorts.ShortsLook
 import pl.vynox.app.ui.screens.shorts.ShortsScreenRoute
 import pl.vynox.app.ui.screens.subscriptions.SubscriptionsScreenRoute
 import pl.vynox.app.ui.screens.update.UpdatePrompt
@@ -160,6 +162,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     val queue by watch.queue.collectAsStateWithLifecycle()
     val sponsor by watch.sponsor.collectAsStateWithLifecycle()
     val subtitles by watch.subtitles.collectAsStateWithLifecycle()
+    val transcript by watch.transcript.collectAsStateWithLifecycle()
     val route = navigator.currentRoute
     // Shorts zajmują cały ekran, więc wstrzymany film nie wisi nad nimi w mini-playerze
     val mainPlaying = player?.let { rememberPlayerState(it) }?.isPlaying == true
@@ -230,16 +233,21 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
             }
         }
     }
+    val resources = LocalResources.current
+    LaunchedEffect(downloads) {
+        downloads.messages.collect { message -> snackbarHostState.showSnackbar(resources.getString(message)) }
+    }
     val watchProgress by watch.progress.collectAsStateWithLifecycle()
     val onPasteLink = rememberPasteLinkAction(onLink = openLink, snackbarHostState = snackbarHostState)
+    val shortsLook = ShortsLook(settings.shortsMinimal, settings.shortsSubtitles, settings.subtitleStyle)
     val entryProvider = entryProvider {
         entry<HomeRoute>(metadata = TabRootMetadata) { HomeRoute(screenPadding(it, miniPlayerShown)) }
         entry<SubscriptionsRoute>(metadata = TabRootMetadata) { SubscriptionsScreenRoute(screenPadding(it, miniPlayerShown)) }
         entry<ShortsRoute>(metadata = TabRootMetadata) {
-            ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), settings.shortsMinimal)
+            ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), shortsLook)
         }
         entry<ShortsPlayerRoute> {
-            ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), settings.shortsMinimal, it.downloaded)
+            ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), shortsLook, it.downloaded)
         }
         entry<SearchRoute> {
             SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink)
@@ -319,6 +327,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                     player = player,
                     sponsor = sponsor,
                     subtitles = subtitles,
+                    transcript = transcript,
                     settings = settings,
                     miniPlayerHidden = miniPlayerHidden,
                     miniPlayerBottom = {
@@ -342,6 +351,8 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                         onSelectSubtitles = watch::selectSubtitles,
                         onRetrySubtitles = watch::retrySubtitles,
                         onSubtitlesEnabled = watch::setSubtitlesEnabled,
+                        onOpenTranscript = watch::openTranscript,
+                        onCloseTranscript = watch::closeTranscript,
                     ),
                 )
             },
@@ -354,7 +365,14 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                 predictivePopTransitionSpec = { if (isTabSwitch()) TabSwitch else Pop },
             )
             SaveToPlaylistSheet(saveTarget, onToggle = library::toggleInPlaylist, onCreate = library::createPlaylist, onDismiss = library::closeSave)
-            DownloadSheet(downloadTarget, onChoose = downloads::choose, onRemove = downloads::remove, onDismiss = downloads::close)
+            DownloadSheet(
+                target = downloadTarget,
+                onChoose = downloads::choose,
+                onToggleSubtitle = downloads::toggleSubtitle,
+                onDownloadSubtitles = downloads::downloadSubtitles,
+                onRemove = downloads::remove,
+                onDismiss = downloads::close,
+            )
             GlassDrawer(open = drawerOpen, onDismiss = { drawerOpen = false }) {
                 DrawerContent(
                     account = (accountState as? AccountState.SignedIn)?.profile,

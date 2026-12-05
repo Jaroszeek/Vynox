@@ -49,7 +49,7 @@ data class SubtitleNotice(val id: Int, val kind: Kind, val track: SubtitleTrack?
 
 /** Napisy bieżącego filmu dla ekranu odtwarzacza. */
 data class SubtitleState(
-    /** Film, którego napisy pobiera i rysuje Vynox; null przy transmisji, pobranym pliku i bez filmu. */
+    /** Film, którego napisy wczytuje i rysuje Vynox (także pobrany, z plików); null przy transmisji i bez filmu. */
     val videoId: String? = null,
     val tracks: List<SubtitleTrack> = emptyList(),
     val selected: SubtitleTrack? = null,
@@ -158,6 +158,25 @@ class SubtitleController @Inject constructor(
     fun retry() {
         val current = _state.value
         if (current.status == SubtitleStatus.FAILED) current.selected?.let { load(current, it, byUser = true) }
+    }
+
+    /**
+     * Całe kwestie do transkrypcji: wybranej ścieżki, a przy wyłączonych napisach tej, która włączyłaby się
+     * sama (bez niej pierwszej z listy). Zawsze całymi kwestiami i bez pozycji autora.
+     * @return ścieżka z kwestiami; null, gdy film nie ma napisów albo nie udało się ich wczytać
+     */
+    suspend fun transcript(): Pair<SubtitleTrack, List<SubtitleCue>>? {
+        val current = _state.value
+        val id = current.videoId ?: return null
+        // Zamiast tłumaczenia, którego YouTube odmówił, bierzemy to, co widać na ekranie: ścieżkę źródłową
+        val shown = current.selected?.takeUnless { it.translated && current.status == SubtitleStatus.FAILED }
+        val track = shown
+            ?: pinnedTrack(current)?.takeUnless { it.translated }
+            ?: chooseSubtitles(current.tracks, language, null).track
+            ?: translationSource(current.tracks)
+            ?: current.tracks.firstOrNull()
+            ?: return null
+        return loader.load(id, track, CueOptions(hideSounds = options.hideSounds, ownStyle = true))?.let { track to it }
     }
 
     private fun setEnabled(value: Boolean) {

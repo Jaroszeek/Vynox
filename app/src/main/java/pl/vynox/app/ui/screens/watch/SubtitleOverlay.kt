@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -67,6 +66,9 @@ enum class SubtitleMode(val fontFraction: Float, val widthFraction: Float, val m
     EMBEDDED(fontFraction = 0.07f, widthFraction = 0.94f, marginFraction = 0.05f),
     FULLSCREEN(fontFraction = 0.05f, widthFraction = 0.8f, marginFraction = 0.05f),
     PIP(fontFraction = 0.08f, widthFraction = 0.96f, marginFraction = 0.025f),
+
+    // Pionowy obraz na cały ekran: wąsko, więc mniejszy tekst i margines, żeby kwestia mieściła się w dwóch, trzech liniach
+    SHORTS(fontFraction = 0.042f, widthFraction = 0.9f, marginFraction = 0.02f),
 }
 
 /** Miejsce zajęte przez kontrolki i nakładki, liczone od krawędzi odtwarzacza. */
@@ -79,14 +81,10 @@ private val MinFontSize = 11.dp
 // Na filmie HDR pełna biel obok jasnego obrazu razi, więc tekst jest o ton ciemniejszy
 private const val HDR_DIM = 0.15f
 
-// Poniżej tej jasności tekst jest „ciemny”: obrys, cień i tło robią się wtedy białe
-private const val DARK_TEXT_LUMINANCE = 0.18f
-
 /** Kolor tekstu bez krycia: krycie obejmuje całe litery razem z krawędzią, więc nakłada je warstwa. */
 internal fun SubtitleStyle.textColor(): Color = Color(0xFF000000 or color.toLong())
 
-/** Kolor obrysu, cienia i tła: przeciwny do tekstu, żeby każdy kolor liter dało się przeczytać. */
-internal fun SubtitleStyle.backingColor(): Color = if (textColor().luminance() < DARK_TEXT_LUMINANCE) Color.White else Color.Black
+internal fun SubtitleStyle.backingColor(): Color = Color(0xFF000000 or backing.toLong())
 private val MoveSpring = spring<Dp>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
 
 /** Prostokąt obrazu filmu wpisanego w odtwarzacz (jak `ContentScale.Fit`); bez znanych proporcji cały odtwarzacz. */
@@ -146,7 +144,7 @@ fun SubtitleOverlay(
     val bottom by animateDpAsState(obstacles.bottom, MoveSpring, label = "subtitlesBottom")
     if (cues.isEmpty()) return
     val insets = when (mode) {
-        SubtitleMode.FULLSCREEN -> WindowInsets.safeDrawing
+        SubtitleMode.FULLSCREEN, SubtitleMode.SHORTS -> WindowInsets.safeDrawing
         // Odtwarzacz zaczyna się pod paskiem stanu, więc zostają tylko boki (wycięcie aparatu w poziomie)
         SubtitleMode.EMBEDDED -> WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
         SubtitleMode.PIP -> WindowInsets(0)

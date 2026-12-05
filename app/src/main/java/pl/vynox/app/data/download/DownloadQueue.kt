@@ -20,6 +20,7 @@ import pl.vynox.app.data.db.DownloadEntity
 import pl.vynox.app.data.db.DownloadState
 import pl.vynox.app.data.db.toColumns
 import pl.vynox.app.data.settings.SettingsRepository
+import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.StreamSet
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
@@ -43,6 +44,8 @@ class DownloadQueue @Inject constructor(
     private val dao: DownloadDao,
     private val files: DownloadFiles,
     private val settings: SettingsRepository,
+    private val videos: VideoRepository,
+    private val subtitles: DownloadSubtitles,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
     val downloads: Flow<List<DownloadEntity>> = dao.all()
@@ -61,7 +64,8 @@ class DownloadQueue @Inject constructor(
 
     fun observe(videoId: String): Flow<DownloadEntity?> = dao.observe(videoId)
 
-    fun enqueue(video: Video, option: DownloadOption) {
+    /** @param subtitleKeys klucze ścieżek napisów do pobrania razem z filmem */
+    fun enqueue(video: Video, option: DownloadOption, subtitleKeys: List<String> = emptyList()) {
         scope.launch {
             files.delete(video.id)
             dao.upsert(
@@ -74,10 +78,23 @@ class DownloadQueue @Inject constructor(
                     videoBytes = option.videoBytes,
                     audioBytes = option.audioBytes,
                     addedAt = System.currentTimeMillis(),
+                    subtitles = subtitleKeys.joinToString(","),
                 ),
             )
             schedule()
         }
+    }
+
+    /**
+     * Napisy do filmu, który już jest w Pobranych (także pobranego, zanim Vynox zapisywał napisy).
+     * @return czy wszystkie ścieżki udało się zapisać
+     */
+    suspend fun addSubtitles(videoId: String, keys: List<String>): Boolean {
+        val entry = dao.get(videoId) ?: return false
+        val wanted = (entry.subtitleKeys + keys).distinct()
+        dao.setSubtitles(videoId, wanted.joinToString(","))
+        val tracks = videos.details(videoId).getOrNull()?.streams?.subtitles ?: return false
+        return subtitles.save(videoId, wanted, tracks)
     }
 
     fun pause(videoId: String) {

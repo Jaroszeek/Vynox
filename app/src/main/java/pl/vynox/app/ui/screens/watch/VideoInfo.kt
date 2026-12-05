@@ -74,6 +74,8 @@ fun VideoInfo(
     audioOnly: Boolean,
     onToggleAudioOnly: () -> Unit,
     onOpenQueue: () -> Unit,
+    /** null, gdy film nie ma napisów: przycisku „Transkrypcja” wtedy nie ma. */
+    onOpenTranscript: (() -> Unit)?,
     onSeek: (Long) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,7 +84,7 @@ fun VideoInfo(
     when (content) {
         WatchContent.Loading -> InfoSkeleton(modifier)
         is WatchContent.Failed -> InfoError(content.error, onRetry, modifier)
-        is WatchContent.Ready -> InfoDetails(content.details, audioOnly, onToggleAudioOnly, onOpenQueue, onSeek, modifier, comments)
+        is WatchContent.Ready -> InfoDetails(content.details, audioOnly, onToggleAudioOnly, onOpenQueue, onOpenTranscript, onSeek, modifier, comments)
     }
 }
 
@@ -92,6 +94,7 @@ private fun InfoDetails(
     audioOnly: Boolean,
     onToggleAudioOnly: () -> Unit,
     onOpenQueue: () -> Unit,
+    onOpenTranscript: (() -> Unit)?,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
     comments: @Composable () -> Unit = {},
@@ -107,7 +110,7 @@ private fun InfoDetails(
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = VynoxTheme.colors.textSecondary)
                     }
                 }
-                ActionButtons(details.video, audioOnly, onToggleAudioOnly, onOpenQueue)
+                ActionButtons(details.video, audioOnly, onToggleAudioOnly, onOpenQueue, onOpenTranscript)
                 ChannelRow(details.video, details.channelSubscriberCount)
                 if (details.description.isNotBlank()) Description(details, onSeek)
                 comments()
@@ -118,7 +121,13 @@ private fun InfoDetails(
 }
 
 @Composable
-private fun ActionButtons(video: Video, audioOnly: Boolean, onToggleAudioOnly: () -> Unit, onOpenQueue: () -> Unit) {
+private fun ActionButtons(
+    video: Video,
+    audioOnly: Boolean,
+    onToggleAudioOnly: () -> Unit,
+    onOpenQueue: () -> Unit,
+    onOpenTranscript: (() -> Unit)?,
+) {
     val copyLink = rememberCopyLink()
     val actions = LocalContentActions.current
     val favorite = video.id in LocalLibraryState.current.favorites
@@ -143,6 +152,12 @@ private fun ActionButtons(video: Video, audioOnly: Boolean, onToggleAudioOnly: (
         GlassButton(onClick = onOpenQueue) {
             Icon(painterResource(R.drawable.ic_queue), contentDescription = null)
             Text(stringResource(R.string.queue_open))
+        }
+        if (onOpenTranscript != null) {
+            GlassButton(onClick = onOpenTranscript) {
+                Icon(painterResource(R.drawable.ic_subtitles), contentDescription = null)
+                Text(stringResource(R.string.transcript_title))
+            }
         }
         GlassButton(onClick = { copyLink(video) }) {
             Icon(painterResource(R.drawable.ic_link), contentDescription = null)
@@ -279,6 +294,7 @@ private fun InfoDetailsPreview() {
             audioOnly = false,
             onToggleAudioOnly = {},
             onOpenQueue = {},
+            onOpenTranscript = {},
             onSeek = {},
         )
     }

@@ -218,6 +218,14 @@
     <string name="subtitles_translate_search">Search languages</string>
     <string name="subtitles_translated">%1$s (auto-translated)</string>
     <string name="subtitles_translation_error">YouTube didn’t provide a translation this time</string>
+    <string name="subtitles_auto_short">%1$s (auto)</string>
+    <string name="download_subtitles_get">Download subtitles</string>
+    <string name="download_subtitles_done">Subtitles downloaded</string>
+    <string name="download_subtitles_failed">Couldn’t download the subtitles</string>
+    <string name="transcript_title">Transcript</string>
+    <string name="transcript_search">Search the transcript</string>
+    <string name="transcript_copy">Copy</string>
+    <string name="transcript_no_matches">No matches</string>
     <string name="player_audio_track">Audio track</string>
     <string name="player_track_default">Default</string>
     <string name="player_audio_only">Audio only</string>
@@ -298,6 +306,8 @@
     <string name="player_play_pause">Play or pause</string>
     <string name="shorts_minimal_on">Minimal view</string>
     <string name="shorts_minimal_off">Full view</string>
+    <string name="shorts_subtitles_on">Turn subtitles on</string>
+    <string name="shorts_subtitles_off">Turn subtitles off</string>
 
     <string name="channel_subscribe">Subscribe</string>
     <string name="channel_subscribed">Subscribed</string>

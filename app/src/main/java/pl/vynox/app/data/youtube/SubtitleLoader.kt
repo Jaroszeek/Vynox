@@ -9,7 +9,9 @@ import pl.vynox.app.domain.model.SubtitleCue
 import pl.vynox.app.domain.model.SubtitleTrack
 import pl.vynox.app.domain.subtitles.CueOptions
 import pl.vynox.app.domain.subtitles.parseJson3
+import java.io.File
 import java.io.IOException
+import java.net.URI
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -86,6 +88,7 @@ class SubtitleLoader @Inject constructor(private val client: OkHttpClient, priva
     }
 
     private suspend fun download(videoId: String, track: SubtitleTrack, byUser: Boolean): String? {
+        if (track.isLocal) return withContext(Dispatchers.IO) { File(URI(track.url)).takeIf(File::exists)?.readText() }
         if (!track.translated) return fetch(track) ?: refreshed(videoId, track)?.let { fetch(it) }
         val now = SystemClock.elapsedRealtime()
         if (!byUser && translationRefusedAt?.let { now - it < TRANSLATION_COOLDOWN_MS } == true) return null

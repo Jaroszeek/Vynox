@@ -69,6 +69,8 @@ class SubtitleMenuModel(
     val onRetry: (() -> Unit)? = null,
     val error: String? = null,
     val translation: SubtitleTranslation? = null,
+    /** Otwiera transkrypcję; null, gdy film nie ma napisów. */
+    val onTranscript: (() -> Unit)? = null,
 )
 
 /** Szklany arkusz z listą ścieżek napisów; zamyka się po wyborze. */
@@ -92,7 +94,19 @@ fun SubtitleMenu(visible: Boolean, model: SubtitleMenuModel, onDismiss: () -> Un
         if (translating && translation != null) {
             TranslationLanguages(translation.languages, ::choose)
         } else {
-            Text(stringResource(R.string.player_subtitles), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.player_subtitles), Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
+                model.onTranscript?.let { open ->
+                    TextButton(
+                        onClick = {
+                            onDismiss()
+                            open()
+                        },
+                    ) {
+                        Text(stringResource(R.string.transcript_title), color = colors.accent, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
             model.onRetry?.let { retry ->
                 Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -138,10 +152,19 @@ private fun GroupTitle(title: String) {
 /** Lista języków tłumaczenia z wyszukiwarką; stała wysokość, żeby arkusz nie skakał przy wpisywaniu. */
 @Composable
 private fun TranslationLanguages(languages: List<SubtitleMenuItem>, choose: (SubtitleMenuItem) -> () -> Unit) {
-    val colors = VynoxTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
     val matching = remember(languages, query) { languages.filter { it.label.contains(query.trim(), ignoreCase = true) } }
     Text(stringResource(R.string.subtitles_translate_to), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
+    SheetSearchField(query, { query = it }, stringResource(R.string.subtitles_translate_search))
+    LazyColumn(Modifier.height(320.dp).selectableGroup()) {
+        items(matching) { SheetOption(it.label, it.selected, choose(it)) }
+    }
+}
+
+/** Pole wyszukiwania w arkuszach odtwarzacza (języki tłumaczenia, transkrypcja). */
+@Composable
+internal fun SheetSearchField(query: String, onQueryChange: (String) -> Unit, placeholder: String) {
+    val colors = VynoxTheme.colors
     Box(
         Modifier
             .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -149,21 +172,16 @@ private fun TranslationLanguages(languages: List<SubtitleMenuItem>, choose: (Sub
             .background(colors.surface, VynoxShapes.Pill)
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        if (query.isEmpty()) {
-            Text(stringResource(R.string.subtitles_translate_search), style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary)
-        }
+        if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary)
         BasicTextField(
             value = query,
-            onValueChange = { query = it },
+            onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         )
-    }
-    LazyColumn(Modifier.height(320.dp).selectableGroup()) {
-        items(matching) { SheetOption(it.label, it.selected, choose(it)) }
     }
 }
 

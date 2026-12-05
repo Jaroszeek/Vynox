@@ -99,6 +99,11 @@ class WatchViewModel @Inject constructor(
     val queue: StateFlow<QueueState> = playbackQueue.queue
     val subtitles: StateFlow<SubtitleState> = subtitleController.state
 
+    private val _transcript = MutableStateFlow<TranscriptState?>(null)
+
+    /** Otwarta transkrypcja bieżącego filmu; null, gdy arkusz jest zamknięty. */
+    val transcript: StateFlow<TranscriptState?> = _transcript.asStateFlow()
+
     /** Obejrzana część filmów dla pasków postępu na kartach. */
     val progress: StateFlow<Map<String, Float>> = history.progress()
         .map { rows -> rows.mapNotNull { row -> row.durationMs?.takeIf { it > 0 }?.let { row.videoId to row.positionMs.toFloat() / it } }.toMap() }
@@ -128,6 +133,8 @@ class WatchViewModel @Inject constructor(
     private var openRequested = false
 
     init {
+        // Transkrypcja należy do filmu, przy którym ją otwarto
+        viewModelScope.launch { subtitleController.state.map { it.videoId }.distinctUntilChanged().collect { closeTranscript() } }
         viewModelScope.launch {
             sponsorSkips.skips.collect { skip ->
                 if (skip.videoId != playbackQueue.queue.value.current?.id) return@collect
@@ -220,6 +227,19 @@ class WatchViewModel @Inject constructor(
     fun selectSubtitles(track: SubtitleTrack?) = subtitleController.select(track)
 
     fun retrySubtitles() = subtitleController.retry()
+
+    fun openTranscript() {
+        _transcript.value = TranscriptState(loading = true)
+        viewModelScope.launch {
+            val loaded = subtitleController.transcript()
+            // Arkusz mógł zostać zamknięty w trakcie wczytywania
+            _transcript.update { open -> open?.let { TranscriptState(track = loaded?.first, cues = loaded?.second) } }
+        }
+    }
+
+    fun closeTranscript() {
+        _transcript.value = null
+    }
 
     /** „Napisy domyślnie” przy napisach ze strumienia i na telewizorze, które wybiera sam odtwarzacz. */
     fun setSubtitlesEnabled(enabled: Boolean) = settingsRepository.update { it.copy(subtitlesByDefault = enabled) }

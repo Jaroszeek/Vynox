@@ -62,15 +62,28 @@ class MigrationTest {
             close()
         }
         helper.runMigrationsAndValidate(6, emptyList()).run {
+            execSQL(
+                "INSERT INTO downloads (video_id, title, channel_name, channel_id, channel_avatar_url, thumbnail_url, duration_seconds, is_live, is_short, " +
+                    "state, height, video_itag, audio_itag, video_bytes, audio_bytes, video_done, audio_done, added_at) " +
+                    "VALUES ('v3', 'Pobrany', NULL, NULL, NULL, NULL, 60, 0, 0, 'COMPLETED', 720, 136, 251, 1000, 100, 1000, 100, 6)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(7, emptyList()).run {
             assertEquals(1L, count("search_history"))
             assertEquals(1L, count("watch_history"))
             assertEquals(1L, count("queue"))
             assertEquals(1L, count("favorites"))
             assertEquals(1L, count("playlists"))
             assertEquals(1L, count("subscriptions"))
-            assertEquals(0L, count("downloads"))
+            assertEquals(1L, count("downloads"))
             assertEquals(1L, count("channel_notifications"))
             assertEquals(0L, count("shorts_history"))
+            // Film pobrany przed wersją z napisami nie ma żadnych ścieżek
+            prepare("SELECT subtitles FROM downloads WHERE video_id = 'v3'").use { statement ->
+                statement.step()
+                assertEquals("", statement.getText(0))
+            }
             close()
         }
     }

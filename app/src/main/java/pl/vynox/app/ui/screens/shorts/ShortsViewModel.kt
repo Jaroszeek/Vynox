@@ -8,6 +8,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,16 +28,21 @@ import pl.vynox.app.data.db.ShortsHistoryDao
 import pl.vynox.app.data.db.toColumns
 import pl.vynox.app.data.download.DownloadQueue
 import pl.vynox.app.data.settings.SettingsRepository
+import pl.vynox.app.data.youtube.SubtitleLoader
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.data.youtube.shortThumbnail
 import pl.vynox.app.domain.model.Paged
+import pl.vynox.app.domain.model.SubtitleCue
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.repository.ShortsSource
+import pl.vynox.app.domain.subtitles.CueOptions
+import pl.vynox.app.domain.subtitles.chooseShortSubtitles
 import pl.vynox.app.player.ShortsPlayer
 import pl.vynox.app.player.StreamMediaItems
 import pl.vynox.app.player.placeholderVideo
 import pl.vynox.app.ui.components.PagedLoader
 import pl.vynox.app.ui.components.PagedState
+import java.util.Locale
 
 // Ekstrakcja trwa chwilę, więc dane Shorts pobieramy z wyprzedzeniem (poprzedni i dwa kolejne)
 private const val RESOLVE_BEHIND = 1
@@ -49,6 +55,8 @@ data class ShortsUiState(
     val resolved: Map<String, Video> = emptyMap(),
     /** Shorts, których nie da się odtworzyć. */
     val errors: Map<String, AppError> = emptyMap(),
+    /** Kwestie napisów bieżącego Shorta (gdy napisy w Shorts są włączone). */
+    val cues: Map<String, List<SubtitleCue>> = emptyMap(),
 )
 
 /**
@@ -68,6 +76,7 @@ class ShortsViewModel @AssistedInject constructor(
     private val settings: SettingsRepository,
     private val downloads: DownloadQueue,
     private val history: ShortsHistoryDao,
+    private val subtitleLoader: SubtitleLoader,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -95,8 +104,10 @@ class ShortsViewModel @AssistedInject constructor(
     private val errors = MutableStateFlow(emptyMap<String, AppError>())
     private val resolving = HashSet<String>()
     private var current = 0
+    private val cues = MutableStateFlow(emptyMap<String, List<SubtitleCue>>())
+    private var subtitleJob: Job? = null
 
-    val uiState: StateFlow<ShortsUiState> = combine(loader.state, resolved, errors, ::ShortsUiState)
+    val uiState: StateFlow<ShortsUiState> = combine(loader.state, resolved, errors, cues, ::ShortsUiState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShortsUiState())
 
     init {
@@ -107,6 +118,7 @@ class ShortsViewModel @AssistedInject constructor(
         if (!downloaded) viewModelScope.launch { accounts.signedIn.drop(1).collect { loader.refresh() } }
         // Strona bywa wybrana, zanim przyjdzie lista, więc po każdej porcji przygotowanie się powtarza
         viewModelScope.launch { loader.state.map { it.items.size }.distinctUntilChanged().collect { resolveAround() } }
+        viewModelScope.launch { settings.settings.map { it.shortsSubtitles }.distinctUntilChanged().collect { loadSubtitles() } }
     }
 
     fun onPageSelected(index: Int) {
@@ -115,6 +127,7 @@ class ShortsViewModel @AssistedInject constructor(
         // Nowy Short gra od razu, nawet jeśli poprzedni był wstrzymany
         player.playWhenReady = shorts.active
         loader.state.value.items.getOrNull(index)?.let { record(it.id) }
+        loadSubtitles()
         resolveAround()
         if (index >= loader.state.value.items.size - LOAD_MORE_REMAINING) loader.loadMore()
     }
@@ -127,6 +140,27 @@ class ShortsViewModel @AssistedInject constructor(
     fun retry() = loader.refresh()
 
     fun toggleMinimal() = settings.update { it.copy(shortsMinimal = !it.shortsMinimal) }
+
+    fun toggleSubtitles() = settings.update { it.copy(shortsSubtitles = !it.shortsSubtitles) }
+
+    /**
+     * Napisy bieżącego Shorta ([chooseShortSubtitles]), bez tłumaczenia i bez komunikatów: gdy ich nie ma
+     * albo się nie wczytają, Short po prostu gra bez nich.
+     */
+    private fun loadSubtitles() {
+        subtitleJob?.cancel()
+        val id = loader.state.value.items.getOrNull(current)?.id ?: return
+        subtitleJob = viewModelScope.launch {
+            val preferences = settings.settings.first()
+            if (!preferences.shortsSubtitles || id in cues.value) return@launch
+            // Ścieżki są znane dopiero po przygotowaniu Shorta; wtedy ta funkcja jest wołana jeszcze raz
+            val tracks = mediaItems.subtitles(id) ?: return@launch
+            val language = preferences.subtitleLanguage.ifEmpty { Locale.getDefault().language }
+            val track = chooseShortSubtitles(tracks, language) ?: return@launch
+            val options = CueOptions(preferences.subtitleWordByWord, preferences.subtitleHideSounds, preferences.subtitleOwnStyle)
+            subtitleLoader.load(id, track, options)?.let { cues.value = mapOf(id to it) }
+        }
+    }
 
     fun retryShort(videoId: String) {
         errors.update { it - videoId }
@@ -148,7 +182,10 @@ class ShortsViewModel @AssistedInject constructor(
                     onSuccess = { (video, item) ->
                         resolved.update { it + (id to video) }
                         if (item != null) shorts.add(index, item) else errors.update { it + (id to AppError.Unavailable()) }
-                        if (index == current) record(id)
+                        if (index == current) {
+                            record(id)
+                            loadSubtitles()
+                        }
                     },
                     onFailure = { error -> errors.update { it + (id to (error as? AppError ?: AppError.Unknown(error))) } },
                 )

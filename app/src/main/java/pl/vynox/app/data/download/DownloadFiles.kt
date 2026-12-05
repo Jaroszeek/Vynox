@@ -2,7 +2,9 @@ package pl.vynox.app.data.download
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import pl.vynox.app.domain.model.SubtitleTrack
 import java.io.File
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,6 +25,17 @@ class DownloadFiles @Inject constructor(@ApplicationContext context: Context) {
     /** Manifest DASH dla telewizora z adresami obu plików; zapisany dopiero po pobraniu całości. */
     fun castManifest(videoId: String) = File(dir, "$videoId.mpd")
 
+    /** Napisy w surowym formacie YouTube (json3); kwestie składa z nich ten sam kod co przy filmie z sieci. */
+    fun subtitle(videoId: String, key: String) = File(dir, "$videoId.sub.$key.json")
+
+    /** Zapisane ścieżki spośród [keys] jako ścieżki z plików. */
+    fun subtitleTracks(videoId: String, keys: List<String>): List<SubtitleTrack> = keys.mapNotNull { key ->
+        val file = subtitle(videoId, key).takeIf { it.exists() } ?: return@mapNotNull null
+        SubtitleTrack.fromKey(key, file.toURI().toString()) { Locale.forLanguageTag(it).displayName }
+    }
+
+    private fun subtitles(videoId: String): List<File> = dir.listFiles { file -> file.name.startsWith("$videoId.sub.") }.orEmpty().toList()
+
     fun ensureDir() {
         dir.mkdirs()
     }
@@ -32,6 +45,7 @@ class DownloadFiles @Inject constructor(@ApplicationContext context: Context) {
         audio(videoId).delete()
         thumbnail(videoId).delete()
         castManifest(videoId).delete()
+        subtitles(videoId).forEach { it.delete() }
     }
 
     /** Pliki bez wpisu w bazie, np. gdy aplikacja zamknęła się przed usunięciem plików po „Cofnij”. */

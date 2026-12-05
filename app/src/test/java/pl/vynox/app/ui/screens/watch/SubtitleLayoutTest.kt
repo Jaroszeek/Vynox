@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import pl.vynox.app.domain.model.CueAlign
 import pl.vynox.app.domain.model.CuePlacement
+import pl.vynox.app.domain.model.SubtitleCue
 
 class SubtitleLayoutTest {
     private val box = Size(1600f, 900f)
@@ -42,6 +43,12 @@ class SubtitleLayoutTest {
     fun verticalVideoLetsTextUseSideBars() {
         val area = subtitleArea(videoRect(box, 9f / 16f), wholeBox, SubtitleMode.EMBEDDED)
         assertRect(Rect(45f, 45f, 1555f, 855f), area)
+    }
+
+    @Test
+    fun transcriptCopiesOneCuePerLine() {
+        val cues = listOf(SubtitleCue(5_000, 7_000, "Dzień dobry," + '\n' + "jak się masz?"), SubtitleCue(3_725_000, 3_727_000, "w" + Char(0xA0) + "kinie"))
+        assertEquals("0:05 Dzień dobry, jak się masz?" + '\n' + "1:02:05 w kinie", transcriptText(cues))
     }
 
     @Test

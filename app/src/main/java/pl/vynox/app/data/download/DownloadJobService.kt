@@ -61,6 +61,7 @@ class DownloadTransfer @Inject constructor(
     private val videos: VideoRepository,
     private val dao: DownloadDao,
     private val files: DownloadFiles,
+    private val subtitles: DownloadSubtitles,
 ) {
     private val requestNumber = AtomicInteger()
 
@@ -81,6 +82,7 @@ class DownloadTransfer @Inject constructor(
                 streams = videos.details(id).getOrThrow().streams
             }
             saveThumbnail(entry.video.thumbnailUrl, files.thumbnail(id))
+            subtitles.save(id, entry.subtitleKeys, streams.subtitles)
             var current = entry
             entry.videoItag?.let { itag ->
                 val done = part(id, files.video(id), entry.videoBytes, { streams.video(itag) }, refresh) { bytes, total ->

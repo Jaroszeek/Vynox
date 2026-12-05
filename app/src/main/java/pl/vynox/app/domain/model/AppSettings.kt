@@ -43,6 +43,8 @@ data class AppSettings(
     val watchHistoryPaused: Boolean = false,
     /** Shorts tylko z kanałem i tytułem, bez pasków i przycisków; przełącza go przycisk na Shorts. */
     val shortsMinimal: Boolean = false,
+    /** Napisy w Shorts; przełącza je przycisk na Shorts, osobno od napisów w filmach. */
+    val shortsSubtitles: Boolean = false,
     /** Sprawdzanie nowych wersji na GitHubie przy otwarciu aplikacji; ręczne sprawdzenie w Ustawieniach działa zawsze. */
     val updateAutoCheck: Boolean = true,
 ) {

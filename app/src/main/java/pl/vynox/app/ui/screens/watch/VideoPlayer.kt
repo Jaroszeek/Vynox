@@ -130,6 +130,7 @@ class VideoPlayerCallbacks(
     val onRetrySubtitles: () -> Unit,
     /** Zapis „Napisy domyślnie” przy napisach, których nie rysuje Vynox (transmisja, telewizor). */
     val onSubtitlesEnabled: (Boolean) -> Unit,
+    val onOpenTranscript: () -> Unit,
 )
 
 /**
@@ -337,7 +338,7 @@ fun VideoPlayer(
 
 /** Kwestie do pokazania w bieżącej chwili filmu; nowa wartość (i przerysowanie) tylko przy zmianie kwestii. */
 @Composable
-private fun rememberActiveCues(player: Player, cues: List<SubtitleCue>): List<SubtitleCue> {
+internal fun rememberActiveCues(player: Player, cues: List<SubtitleCue>): List<SubtitleCue> {
     if (cues.isEmpty()) return emptyList()
     return produceState(emptyList(), player, cues) { activeCues(player, cues).collect { value = it } }.value
 }
@@ -393,7 +394,8 @@ private fun subtitleMenu(subtitles: SubtitleState, callbacks: VideoPlayerCallbac
     val translatedLabel = stringResource(R.string.subtitles_translated, languageName(translated?.languageTag.orEmpty()))
     // Ponad sto języków: listę liczymy przy zmianie ścieżek, a nie przy każdym odświeżeniu paska postępu
     val translation = remember(subtitles.tracks, translated, subtitles.language, locale) {
-        if (subtitles.tracks.isEmpty()) return@remember null
+        // Tłumaczy YouTube, więc przy pobranym filmie (ścieżki z plików) nie ma czego proponować
+        if (subtitles.tracks.none { !it.isLocal }) return@remember null
         val languages = TranslationLanguages.map { tag -> tag to languageName(tag, locale) }
             // Bez nazwy w systemie zostałby sam kod, którego nikt nie rozpozna
             .filter { (tag, name) -> !name.equals(tag, ignoreCase = true) }
@@ -420,6 +422,7 @@ private fun subtitleMenu(subtitles: SubtitleState, callbacks: VideoPlayerCallbac
         onRetry = callbacks.onRetrySubtitles.takeIf { subtitles.status == SubtitleStatus.FAILED },
         error = stringResource(R.string.subtitles_translation_error).takeIf { translated != null },
         translation = translation,
+        onTranscript = callbacks.onOpenTranscript.takeIf { tracks.isNotEmpty() },
     )
 }
 

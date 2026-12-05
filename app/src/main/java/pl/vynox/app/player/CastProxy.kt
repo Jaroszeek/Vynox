@@ -10,11 +10,16 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceUtil
 import androidx.media3.datasource.DataSpec
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import pl.vynox.app.data.download.DownloadFiles
+import pl.vynox.app.data.settings.SettingsRepository
+import pl.vynox.app.data.youtube.SubtitleLoader
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.StreamSet
+import pl.vynox.app.domain.subtitles.CueOptions
+import pl.vynox.app.domain.subtitles.webVtt
 import java.io.File
 import java.io.OutputStream
 import java.net.Inet4Address
@@ -42,6 +47,7 @@ private const val WAKE_LOCK_TIMEOUT_MS = 6 * 60 * 60 * 1000L
 
 private const val DASH_TYPE = "application/dash+xml"
 private const val HLS_TYPE = "application/vnd.apple.mpegurl"
+private const val VTT_TYPE = "text/vtt; charset=utf-8"
 
 // Odbiornik Cast to strona WWW z innej domeny: bez tych nagłówków przeglądarka odrzuci odpowiedzi
 private val CorsHeaders = mapOf(
@@ -67,6 +73,9 @@ class CastProxy @Inject constructor(
     private val urls: StreamUrls,
     private val dataSources: StreamDataSources,
     private val files: DownloadFiles,
+    private val mediaItems: StreamMediaItems,
+    private val subtitles: SubtitleLoader,
+    private val settings: SettingsRepository,
 ) {
     private val executor = Executors.newCachedThreadPool()
     private var server: ServerSocket? = null
@@ -83,8 +92,8 @@ class CastProxy @Inject constructor(
     /** Miniatura pobranego filmu z pliku w telefonie; serwer działa już dla filmu. */
     fun thumbnailUrl(videoId: String): String = "$base/v/${files.thumbnail(videoId).name}"
 
-    /** Napisy z YouTube przez pośrednika, bo serwer napisów nie wysyła nagłówków CORS; serwer działa już dla filmu. */
-    fun subtitlesUrl(url: String): String = proxied(url)
+    /** Napisy ścieżki o kluczu [key] jako WebVTT z kwestii oczyszczonych tak jak w telefonie; serwer działa już dla filmu. */
+    fun subtitlesUrl(videoId: String, key: String): String = "$base/s/$videoId/$key.vtt"
 
     @Synchronized
     fun stop() {
@@ -164,6 +173,17 @@ class CastProxy @Inject constructor(
                     val manifest = DashManifest.build(streams.proxied(::proxied)) ?: return writeHead(out, 404)
                     writeText(out, DASH_TYPE, manifest, head)
                 }
+            }
+            route.startsWith("s/") -> {
+                val videoId = route.removePrefix("s/").substringBefore('/')
+                val key = route.substringAfterLast('/').removeSuffix(".vtt")
+                val track = mediaItems.subtitles(videoId)?.firstOrNull { it.key == key } ?: return writeHead(out, 404)
+                // Telewizor dostaje całe kwestie: odsłanianie słowo po słowie robi tylko rysownik w telefonie
+                val cues = runBlocking {
+                    val preferences = settings.settings.first()
+                    subtitles.load(videoId, track, CueOptions(hideSounds = preferences.subtitleHideSounds, ownStyle = preferences.subtitleOwnStyle))
+                } ?: return writeHead(out, 502)
+                writeText(out, VTT_TYPE, webVtt(cues), head)
             }
             route.startsWith("u/") -> {
                 val original = originalUrl(route.removePrefix("u/")) ?: return writeHead(out, 404)
@@ -269,13 +289,11 @@ private val UriAttribute = Regex("""URI="([^"]*)"""")
 private fun absolute(baseUrl: String, reference: String): String =
     if (reference.startsWith("http://") || reference.startsWith("https://")) reference else URI(baseUrl).resolve(reference).toString()
 
-/** Adres z ścieżki pośrednika; tylko serwery wideo i napisy YouTube, żeby pośrednik nie służył do niczego innego. */
+/** Adres z ścieżki pośrednika; tylko serwery wideo YouTube, żeby pośrednik nie służył do niczego innego. */
 internal fun originalUrl(encoded: String): String? {
     val url = runCatching { String(Base64.getUrlDecoder().decode(encoded)) }.getOrNull() ?: return null
-    val parsed = url.toHttpUrlOrNull() ?: return null
-    val host = parsed.host
-    val subtitles = host == "www.youtube.com" && parsed.encodedPath == "/api/timedtext"
-    return url.takeIf { subtitles || host == "googlevideo.com" || host.endsWith(".googlevideo.com") }
+    val host = url.toHttpUrlOrNull()?.host ?: return null
+    return url.takeIf { host == "googlevideo.com" || host.endsWith(".googlevideo.com") }
 }
 
 private fun isHlsPlaylist(url: String) = "/api/manifest/hls_" in url

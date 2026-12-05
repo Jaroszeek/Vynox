@@ -518,7 +518,7 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 
 ## 9. Napisy (rozpoznanie 2026-12-05, plan Etapów 25–27)
 
-Stan: **plan zaakceptowany 2026-12-05**, na wszystkie pytania z 9.9 odpowiedź A. Etapy 25 (0.25.0) i 26 (0.26.0) zrobione; co wyszło inaczej niż w planie, opisują 9.11 i 9.12.
+Stan: **plan zaakceptowany 2026-12-05**, na wszystkie pytania z 9.9 odpowiedź A. Etapy 25 (0.25.0), 26 (0.26.0) i 27 (0.27.0) zrobione; co wyszło inaczej niż w planie, opisują 9.11–9.13.
 
 Skąd wiem: **[na żywo]** = zapytania do YouTube z 2026-12-05 (bez konta, jedno IP; próbki w `..\_ref\subs-probe`), **[źródła]** = kod biblioteki w wersji, której używa Vynox, **[kod]** = Vynox 0.24.0, **[niesprawdzone]** = wniosek bez próby.
 
@@ -718,6 +718,18 @@ Próbki do testów: krótkie wycinki prawdziwych odpowiedzi w `app/src/test/reso
 - **Krycie tekstu** nakłada się na całe litery razem z krawędzią (warstwa), żeby półprzezroczysty tekst nie odsłaniał obrysu pod sobą.
 - **Presety nie ruszają pozycji w pionie**, a suwaki skaczą co 5%, żeby dało się wrócić dokładnie do presetu.
 - Język wybrany w „Tłumacz na…” działa jak każdy ręcznie wybrany język: do końca sesji zastępuje preferowany.
+
+### 9.13 Etap 27: co wyszło inaczej niż w planie
+
+- **Baza:** kolumna `subtitles` w `downloads` (tekst, klucze ścieżek po przecinku: język, a dla automatycznych z przedrostkiem „a.”), migracja 6→7 automatyczna (jeden `ALTER TABLE`), sprawdzona testem instrumentalnym. Pliki: `<film>.sub.<klucz>.json` z surowym json3 obok filmu; usuwane razem z nim.
+- **Zadanie pobierania nie ponawia napisów samo.** Napisy idą na początku transferu i ich niepowodzenie nie przerywa pobierania filmu. Kolumna pamięta, co było wybrane, a brakujące pliki dociąga „Pobierz napisy”. To odstępstwo od odpowiedzi 5A („zadanie wie, co ponowić”): ponowienie jest na prośbę, żeby zablokowane napisy (429) nie trzymały filmu w kolejce.
+- **„Pobierz napisy” jest w arkuszu „Pobierz”** pobranego filmu (ten sam arkusz otwiera przycisk pod filmem i „Pobierz” w menu ⋮), z tym samym rzędem ścieżek co przy pobieraniu, a nie osobną pozycją menu.
+- **Wybór napisów przy pobieraniu** to przewijany rząd ścieżek nad listą jakości; z góry zaznaczona jest najlepsza ścieżka w preferowanym języku i w języku, w którym mówi się w filmie.
+- **Pobrany film ma napisy z plików w tym samym kontrolerze** co film z sieci (ścieżki z adresem pliku), więc działają przycisk CC, menu, styl, „Słowo po słowie” i transkrypcja. Tłumaczenia przy pobranym filmie nie ma.
+- **Cast:** pośrednik podaje `/s/<film>/<klucz>.vtt`, czyli WebVTT złożony z tych samych kwestii co w telefonie (zawsze całe kwestie; „Ukrywaj opisy dźwięków” i „Zawsze mój styl i pozycja” obowiązują), z pozycją autora w ustawieniach kwestii. Kolory i krój autora oraz tłumaczenia na telewizor nie idą. Styl z ustawień jedzie jako `TextTrackStyle` przy ładowaniu filmu, więc zmiana w trakcie obejmie dopiero następny film. Adresów serwera napisów pośrednik już nie przepuszcza. Bez odbiornika nie sprawdziłem tego na żywo; generator WebVTT ma test jednostkowy.
+- **Shorts:** osobne proporcje rysownika (mniejszy tekst, węższy przy kolumnie przycisków), napisy nad blokiem kanału i tytułu. Gdy nie ma ścieżki w preferowanym języku, Short dostaje napisy w języku, w którym się w nim mówi, bo nie ma tam menu wyboru. Błędy są ciche. Przycisk jest w pełnym widoku; w minimalistycznym napisy zostają, a przycisku nie ma.
+- **Transkrypcja:** przycisk w rzędzie pod filmem (gdy film ma napisy) i w nagłówku menu napisów. Zawsze całe kwestie bez pozycji autora; przy wyłączonych napisach ścieżka, która włączyłaby się sama, a bez niej źródłowa. „Kopiuj” kopiuje całość z czasami.
+- **Testy na żywo przy blokadzie 429:** pobranie napisów z sieci nie dało się sprawdzić. Odtwarzanie offline (tryb samolotowy), transkrypcję i napisy w Shorts sprawdziłem na pobranych filmach, do których pliki napisów dołożyłem ręcznie z zapisanych próbek.
 
 ### 9.10 Źródła
 

@@ -94,6 +94,8 @@ class WatchActions(
     val onSelectSubtitles: (SubtitleTrack?) -> Unit,
     val onRetrySubtitles: () -> Unit,
     val onSubtitlesEnabled: (Boolean) -> Unit,
+    val onOpenTranscript: () -> Unit,
+    val onCloseTranscript: () -> Unit,
 )
 
 /**
@@ -112,6 +114,7 @@ fun WatchPanel(
     player: Player?,
     sponsor: SponsorUiState,
     subtitles: SubtitleState,
+    transcript: TranscriptState?,
     settings: AppSettings,
     miniPlayerHidden: Boolean,
     miniPlayerBottom: () -> Float,
@@ -162,6 +165,7 @@ fun WatchPanel(
                         onToggleAudioOnly = { player?.setAudioOnly(playerState?.audioOnly != true) },
                         onSeek = { player?.seekTo(it) },
                         queue = queue,
+                        hasSubtitles = subtitles.tracks.isNotEmpty(),
                         actions = actions,
                     )
                 }
@@ -217,6 +221,7 @@ fun WatchPanel(
                             onSelectSubtitles = actions.onSelectSubtitles,
                             onRetrySubtitles = actions.onRetrySubtitles,
                             onSubtitlesEnabled = actions.onSubtitlesEnabled,
+                            onOpenTranscript = actions.onOpenTranscript,
                         ),
                         modifier = Modifier
                             .then(if (bigVideo) Modifier.fillMaxSize() else Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
@@ -283,6 +288,7 @@ fun WatchPanel(
             }
         }
     }
+    TranscriptSheet(transcript, player, onRetry = actions.onOpenTranscript, onDismiss = actions.onCloseTranscript)
 }
 
 @OptIn(UnstableApi::class)
@@ -311,6 +317,7 @@ private fun ExpandedBackground(
     onToggleAudioOnly: () -> Unit,
     onSeek: (Long) -> Unit,
     queue: QueueState,
+    hasSubtitles: Boolean,
     actions: WatchActions,
 ) {
     var queueOpen by remember { mutableStateOf(false) }
@@ -339,6 +346,7 @@ private fun ExpandedBackground(
                 audioOnly = audioOnly,
                 onToggleAudioOnly = onToggleAudioOnly,
                 onOpenQueue = { queueOpen = true },
+                onOpenTranscript = actions.onOpenTranscript.takeIf { hasSubtitles },
                 onSeek = onSeek,
                 onRetry = actions.onRetry,
                 modifier = Modifier.weight(1f).graphicsLayer { translationY = (1f - expansion()) * 120.dp.toPx() },

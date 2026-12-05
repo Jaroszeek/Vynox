@@ -88,7 +88,7 @@ class PlaybackService : MediaSessionService() {
         val local = buildPlayer()
         local.addListener(DefaultQuality(local))
         val remote = RemoteCastPlayer.Builder(this)
-            .setMediaItemConverter(CastMediaItems(castProxy, mediaItems))
+            .setMediaItemConverter(CastMediaItems(castProxy, mediaItems) { settings.subtitleStyle })
             .setTrackSelector(CastSubtitleSelector())
             .setSeekBackIncrementMs(SEEK_STEP_MS)
             .setSeekForwardIncrementMs(SEEK_STEP_MS)
