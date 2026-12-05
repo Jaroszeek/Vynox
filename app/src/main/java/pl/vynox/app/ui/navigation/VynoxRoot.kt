@@ -76,6 +76,7 @@ import androidx.navigation3.ui.NavDisplay
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import pl.vynox.app.BuildConfig
 import pl.vynox.app.R
 import pl.vynox.app.domain.link.LinkMatch
 import pl.vynox.app.domain.link.YouTubeLink
@@ -120,6 +121,7 @@ import pl.vynox.app.ui.screens.search.SearchScreenRoute
 import pl.vynox.app.ui.screens.settings.SettingsRoute
 import pl.vynox.app.ui.screens.shorts.ShortsScreenRoute
 import pl.vynox.app.ui.screens.subscriptions.SubscriptionsScreenRoute
+import pl.vynox.app.ui.screens.update.UpdatePrompt
 import pl.vynox.app.ui.screens.watch.MiniPlayerGap
 import pl.vynox.app.ui.screens.watch.MiniPlayerHeight
 import pl.vynox.app.ui.screens.watch.WatchActions
@@ -352,6 +354,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                     },
                 )
             }
+            UpdatePrompt()
         }
     }
 }
@@ -484,4 +487,10 @@ private fun ColumnScope.DrawerContent(account: AccountProfile?, onNavigate: (Nav
     Spacer(Modifier.weight(1f))
     MenuRow(R.drawable.ic_settings, stringResource(R.string.title_settings), { onNavigate(SettingsRoute) })
     MenuRow(R.drawable.ic_info, stringResource(R.string.title_about), { onNavigate(AboutRoute) })
+    Text(
+        stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+        Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.textSecondary,
+    )
 }

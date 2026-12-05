@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application>
+    <!-- Zwykły HTTP tylko do komputera z emulatorem, dla testu aktualizatora z lokalnym serwerem (-PupdateUrl) -->
+    <application android:networkSecurityConfig="@xml/network_security_debug">
         <!-- Galeria komponentów tylko w buildzie debug; osobne zadanie, żeby nie mieszać się z aplikacją -->
         <activity
             android:name="pl.vynox.app.gallery.GalleryActivity"

@@ -13,6 +13,7 @@ Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 - pobieranie filmów i dźwięku do oglądania bez internetu (pobrane Shorts w pionowym przewijaniu)
 - opcjonalne konto Google: propozycje, subskrypcje i Shorts z Twojego konta YouTube; zaimportowane subskrypcje trafiają też na konto, a po włączeniu w Ustawieniach historia oglądania synchronizuje się z kontem w obie strony, razem z miejscem przerwania filmu
 - motywy (także „prawdziwa czerń” i własny kolor akcentu), język polski i angielski
+- aktualizacje w aplikacji: nowa wersja z wydań na GitHubie sama się proponuje, pobiera i instaluje
 
 Vynox nie jest powiązany z YouTube ani Google. Blokowanie reklam narusza regulamin YouTube, dlatego aplikacja jest rozpowszechniana wyłącznie poza Google Play.
 
@@ -21,6 +22,7 @@ Vynox nie jest powiązany z YouTube ani Google. Blokowanie reklam narusza regula
 - Bez analityki i telemetrii. Usługi Google Play służą wyłącznie do Chromecasta (Google Cast SDK); bez nich aplikacja działa, tylko przycisk Cast się nie pokazuje.
 - Podczas Cast telewizor pobiera film przez telefon (lokalny serwer w sieci Wi-Fi, tylko na czas sesji, z losowym tokenem w adresie), bo serwery YouTube nie wpuszczają odbiornika Cast bezpośrednio. Telefon musi być w tej samej sieci co telewizor. Pobrane filmy telefon podaje telewizorowi z własnych plików, bez pobierania z YouTube.
 - Dane trafiają tylko do YouTube i Google (treści, opcjonalne logowanie) oraz do SponsorBlock (`sponsor.ajay.app`, tylko skrót identyfikatora filmu, a nie sam identyfikator; wyłączony SponsorBlock nie wysyła nic).
+- Aktualizacje: przy otwarciu aplikacji, najwyżej raz na godzinę, Vynox pyta GitHub (`api.github.com`) o listę wydań i stamtąd pobiera nową wersję. Zapytanie nie zawiera danych użytkownika (tylko numer wersji aplikacji w nagłówku). Automatyczne sprawdzanie da się wyłączyć w Ustawieniach.
 - Logowanie jest nieoficjalne: odbywa się na stronie Google w aplikacji, hasło nie przechodzi przez kod Vynox, a sesja jest szyfrowana kluczem z Android Keystore. YouTube może taką metodę w każdej chwili zablokować albo ograniczyć konto.
 - Synchronizacja historii z kontem jest domyślnie wyłączona. Po włączeniu Vynox zgłasza YouTube oglądane filmy i miejsce, w którym je przerwano (tak jak oficjalny odtwarzacz), oraz czyta historię konta; wstrzymanie historii oglądania zatrzymuje jedno i drugie.
 
@@ -77,6 +79,27 @@ keyPassword=<hasło klucza>
 ```
 
 Bez `keystore.properties` powstaje niepodpisany `app-release-unsigned.apk`.
+
+### Wersja i aktualizacje w aplikacji
+
+Wersję ustawia `appVersion` w `app/build.gradle.kts`; `versionCode` liczy się z niej sam (1.2.3 → 10203, więc druga i trzecia liczba muszą być mniejsze od 100). Aplikacja czyta listę wydań z GitHuba i proponuje najnowsze, które ma tag `vX.Y.Z` (ten sam numer co `appVersion`), wyższy `versionCode` i plik `.apk` wśród załączników. Wydania wstępne też się liczą, szkice nie. Plik musi być podpisany tym samym kluczem co zainstalowana aplikacja, inaczej aktualizacja zostanie odrzucona.
+
+Build debug nie sprawdza aktualizacji. Test na emulatorze z lokalnym serwerem zamiast GitHuba (zwykły HTTP do `10.0.2.2` jest dozwolony tylko w buildzie debug):
+
+```powershell
+.\gradlew.bat assembleDebug "-PupdateUrl=http://10.0.2.2:8000/releases" "-PappVersion=0.24.0"   # zainstaluj tę wersję
+.\gradlew.bat assembleDebug "-PupdateUrl=http://10.0.2.2:8000/releases" "-PappVersion=0.24.1"   # tę skopiuj do katalogu serwera
+python -m http.server 8000 --bind 127.0.0.1 --protocol HTTP/1.1                               # w katalogu serwera
+```
+
+W katalogu serwera plik `releases` udaje odpowiedź GitHuba:
+
+```json
+[{"tag_name": "v0.24.1", "draft": false, "body": "Opis wydania",
+  "assets": [{"name": "vynox.apk", "size": 58000000, "url": "http://10.0.2.2:8000/vynox.apk"}]}]
+```
+
+Bez `--protocol HTTP/1.1` serwer zamyka połączenie zaraz po wysłaniu pliku, a sieć emulatora gubi wtedy jego końcówkę („Nie udało się pobrać pliku”).
 
 ### Profil bazowy
 

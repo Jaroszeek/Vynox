@@ -13,6 +13,10 @@
     <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Aktualizacje w aplikacji z wydań na GitHubie: zgodę daje użytkownik w „Instaluj nieznane aplikacje” -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Aktualizacja samej siebie bez dodatkowego okna systemu, gdy poprzednią wersję instalowała już aplikacja -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <application
         android:name=".VynoxApp"
@@ -69,6 +73,11 @@
             android:name=".data.notifications.NewVideoJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Odpowiedź instalatora systemu na aktualizację aplikacji -->
+        <receiver
+            android:name=".data.update.UpdateInstallReceiver"
+            android:exported="false" />
 
         <!-- Systemowy przełącznik wyjścia przenosi film na urządzenie Cast bez otwierania aplikacji -->
         <receiver

@@ -43,6 +43,9 @@ import pl.vynox.app.ui.glass.GlassChip
 import pl.vynox.app.ui.glass.GlassSlider
 import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.glass.VynoxSwitchRow
+import pl.vynox.app.ui.screens.update.UpdateUiState
+import pl.vynox.app.ui.screens.update.UpdateViewModel
+import pl.vynox.app.ui.screens.update.UpdatesSection
 import pl.vynox.app.ui.theme.VynoxTheme
 import pl.vynox.app.ui.theme.labelRes
 import java.time.LocalDate
@@ -55,8 +58,10 @@ fun SettingsRoute(
     onOpenAccount: () -> Unit,
     onOpenAbout: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val updates by updateViewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = LocalSnackbarHostState.current
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
@@ -75,6 +80,7 @@ fun SettingsRoute(
     state?.let {
         SettingsScreen(
             state = it,
+            updates = updates,
             contentPadding = contentPadding,
             actions = SettingsActions(
                 update = viewModel::update,
@@ -87,6 +93,8 @@ fun SettingsRoute(
                 exportBackup = { exportLauncher.launch("vynox-${LocalDate.now()}.json") },
                 // Takeout zapisuje CSV, a nie każdy menedżer plików zna jego typ, więc bez filtra
                 importFile = { importLauncher.launch(arrayOf("*/*")) },
+                checkUpdates = updateViewModel::check,
+                installUpdate = updateViewModel::install,
             ),
         )
     }
@@ -102,10 +110,18 @@ class SettingsActions(
     val openAbout: () -> Unit,
     val exportBackup: () -> Unit,
     val importFile: () -> Unit,
+    val checkUpdates: () -> Unit,
+    val installUpdate: () -> Unit,
 )
 
 @Composable
-fun SettingsScreen(state: SettingsUiState, contentPadding: PaddingValues, actions: SettingsActions, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    state: SettingsUiState,
+    updates: UpdateUiState,
+    contentPadding: PaddingValues,
+    actions: SettingsActions,
+    modifier: Modifier = Modifier,
+) {
     val sectionModifier = Modifier.padding(horizontal = 16.dp)
     LazyColumn(modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { AppearanceSection(state, actions, sectionModifier) }
@@ -116,6 +132,16 @@ fun SettingsScreen(state: SettingsUiState, contentPadding: PaddingValues, action
         item { AccountSection(state.settings, state.accountName, actions, sectionModifier) }
         item { PrivacySection(state, actions, sectionModifier) }
         item { BackupSection(actions, sectionModifier) }
+        item {
+            UpdatesSection(
+                ui = updates,
+                autoCheck = state.settings.updateAutoCheck,
+                onAutoCheck = { value -> actions.update { it.copy(updateAutoCheck = value) } },
+                onCheck = actions.checkUpdates,
+                onInstall = actions.installUpdate,
+                modifier = sectionModifier,
+            )
+        }
         item {
             SettingsSection(R.string.settings_about, sectionModifier) {
                 SettingsRow(
@@ -354,8 +380,9 @@ private fun SettingsScreenPreview() {
     VynoxTheme {
         SettingsScreen(
             state = SettingsUiState(AppSettings(), AppLanguage.SYSTEM, cacheBytes = 12_345_678),
+            updates = UpdateUiState(enabled = true),
             contentPadding = PaddingValues(vertical = 16.dp),
-            actions = SettingsActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
+            actions = SettingsActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 }

@@ -34,6 +34,8 @@ data class AppSettings(
     val watchHistoryPaused: Boolean = false,
     /** Shorts tylko z kanałem i tytułem, bez pasków i przycisków; przełącza go przycisk na Shorts. */
     val shortsMinimal: Boolean = false,
+    /** Sprawdzanie nowych wersji na GitHubie przy otwarciu aplikacji; ręczne sprawdzenie w Ustawieniach działa zawsze. */
+    val updateAutoCheck: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_ACCENT = 0xFFE6E4DF.toInt()

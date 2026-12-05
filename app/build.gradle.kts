@@ -16,6 +16,11 @@ val keystoreProperties = rootProject.file("keystore.properties").takeIf { it.isF
     Properties().apply { file.inputStream().use(::load) }
 }
 
+// Wersja wydania. versionCode liczy się z niej (1.2.3 → 10203), tak samo jak aktualizator w aplikacji liczy go
+// z tagu wydania, więc druga i trzecia liczba muszą zostać poniżej 100. -PappVersion podmienia wersję w teście aktualizatora
+val appVersion = providers.gradleProperty("appVersion").getOrElse("0.24.0")
+val appVersionCode = appVersion.split('.').map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
+
 android {
     namespace = "pl.vynox.app"
     compileSdk {
@@ -26,8 +31,11 @@ android {
         applicationId = "pl.vynox.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 23
-        versionName = "0.23.0"
+        versionCode = appVersionCode
+        versionName = appVersion
+        // Adres listy wydań dla aktualizatora w aplikacji; pusty = bez sprawdzania (debug). Test na emulatorze z lokalnym
+        // serwerem: -PupdateUrl=http://10.0.2.2:8000/releases (README, „Test aktualizatora”)
+        buildConfigField("String", "UPDATE_URL", "\"${providers.gradleProperty("updateUrl").getOrElse("")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -45,6 +53,7 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
+            buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repos/Jaroszeek/vynox/releases?per_page=10\"")
             // R8: zmniejszanie i optymalizacja kodu oraz usuwanie nieużywanych zasobów
             optimization {
                 enable = true
@@ -70,6 +79,10 @@ androidComponents {
     // więc bez tego generator dostaje kod po R8 i profil ma nazwy klas, których nie zna build release
     finalizeDsl { android ->
         android.buildTypes.findByName("nonMinifiedRelease")?.optimization?.enable = false
+        // Kopie release dla generatora profilu i pomiarów: bez aktualizatora, żeby jego okno nie zasłoniło ekranu
+        android.buildTypes
+            .matching { it.name.startsWith("nonMinified") || it.name.startsWith("benchmark") }
+            .configureEach { buildConfigField("String", "UPDATE_URL", "\"\"") }
     }
 }
 

@@ -12,8 +12,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.animation.doOnEnd
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.DeviceInfo
 import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.AndroidEntryPoint
@@ -25,6 +27,7 @@ import pl.vynox.app.data.download.ACTION_OPEN_DOWNLOADS
 import pl.vynox.app.data.notifications.ACTION_OPEN_VIDEO
 import pl.vynox.app.data.notifications.EXTRA_VIDEO_ID
 import pl.vynox.app.data.settings.SettingsRepository
+import pl.vynox.app.data.update.UpdateManager
 import pl.vynox.app.player.PlayerConnection
 import pl.vynox.app.ui.navigation.DownloadsRoute
 import pl.vynox.app.ui.navigation.VynoxRoot
@@ -49,6 +52,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var accountHistory: AccountHistory
 
+    @Inject
+    lateinit var updates: UpdateManager
+
     // Ten sam egzemplarz co w VynoxRoot (właścicielem obu jest aktywność)
     private val watch: WatchViewModel by viewModels()
 
@@ -63,6 +69,8 @@ class MainActivity : ComponentActivity() {
         splashScreen.setOnExitAnimationListener(::spillSplash)
         enableDarkEdgeToEdge()
         lifecycleScope.launch { settingsRepository.settings.collect { backgroundPlayback = it.backgroundPlayback } }
+        // Systemowe potwierdzenie aktualizacji da się uruchomić tylko z widocznej aktywności
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { updates.userActions.collect(::startActivity) } }
         if (savedInstanceState == null) handle(intent)
         setContent {
             // Do pierwszego odczytu ustawień widać tło okna, więc nie mignie zły motyw
@@ -117,6 +125,7 @@ class MainActivity : ComponentActivity() {
         playerConnection.connect()
         // Po powrocie do aplikacji: to, co w międzyczasie obejrzano na koncie gdzie indziej
         accountHistory.refresh()
+        updates.checkIfDue()
     }
 
     override fun onStop() {

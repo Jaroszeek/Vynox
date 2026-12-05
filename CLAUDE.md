@@ -122,6 +122,7 @@ pl.vynox.app
 - nagłówek z kontem Google (avatar i nazwa albo przycisk „Zaloguj się”)
 - Historia, Ulubione, Playlisty, Pobrane
 - Ustawienia, O aplikacji
+- na samym dole numer zainstalowanej wersji („Wersja 0.24.0”; dodane 2026-12-05)
 
 **Ekran główny, jak w YouTube**
 - u góry przewijany rząd szklanych chipsów z kategoriami (jeśli źródło je udostępnia),
@@ -231,7 +232,17 @@ Ekran podzielony na szklane sekcje. Każda opcja włącz/wyłącz to **VynoxTogg
 
 **Prywatność i dane:** wstrzymaj historię oglądania, wyczyść historię oglądania, wyczyść historię wyszukiwania, wyczyść pamięć podręczną (z rozmiarem)
 
+**Aktualizacje:** stan („Masz najnowszą wersję”, „Dostępna jest wersja …”), Sprawdzaj automatycznie, Sprawdź teraz albo Zainstaluj wersję … (5.10)
+
 **O aplikacji:** wersja, licencje open source
+
+### 5.10 Aktualizacje w aplikacji (dodane 2026-12-05)
+Wzór: aktualizator z GymTrackerv2. Nowej wersji nie trzeba pobierać ręcznie.
+- Przy otwarciu aplikacji (najwyżej raz na godzinę; przełącznik „Sprawdzaj automatycznie”, domyślnie włączony) i na żądanie w Ustawieniach Vynox czyta listę wydań z GitHuba. Liczy się najnowsze wydanie z tagiem `vX.Y.Z` i plikiem `.apk`, także wstępne; szkice są pomijane.
+- Nowsza wersja (porównanie po `versionCode`, liczonym z wersji: 1.2.3 → 10203) pokazuje okno „Nowa wersja …” z opisem wydania: Aktualizuj albo Później. Po „Później” propozycja zostaje w Ustawieniach i wraca przy następnym uruchomieniu aplikacji.
+- „Aktualizuj”: przy pierwszym razie zgoda w systemowym „Instaluj nieznane aplikacje”, potem pobranie pliku z postępem, sprawdzenie, że to nowsza wersja tej samej aplikacji podpisana tym samym kluczem, i instalacja przez instalator systemu (bez dodatkowego okna, gdy system na to pozwala). Po instalacji aplikacja się zamyka i trzeba ją otworzyć ponownie.
+- Błędy mają czytelny komunikat (sieć, brak pliku w wydaniu, inny podpis, odmowa instalatora, anulowanie) i „Spróbuj ponownie” tam, gdzie to ma sens.
+- Build debug nie sprawdza aktualizacji (pusty `BuildConfig.UPDATE_URL`); test z lokalnym serwerem opisuje README.
 
 ---
 
@@ -292,7 +303,7 @@ Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i 
 ## 7. Wymagania techniczne (minSdk 35)
 - Edge-to-edge (wymuszone od targetSdk 35) i poprawne insety wszędzie: paski systemowe, wycięcie aparatu, klawiatura.
 - Predictive back z animacją.
-- Tylko niezbędne uprawnienia: `INTERNET`, `POST_NOTIFICATIONS` (pytaj w kontekście, np. przy pierwszym pobieraniu), `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK` i to, czego wymaga wybrany mechanizm pobierania.
+- Tylko niezbędne uprawnienia: `INTERNET`, `POST_NOTIFICATIONS` (pytaj w kontekście, np. przy pierwszym pobieraniu), `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK` i to, czego wymaga wybrany mechanizm pobierania. Dla aktualizacji w aplikacji (5.10): `REQUEST_INSTALL_PACKAGES` i `UPDATE_PACKAGES_WITHOUT_USER_ACTION`.
 - PiP: `supportsPictureInPicture`, zmiany rozmiaru i konfiguracji bez restartu Activity.
 - Język aplikacji niezależny od systemu (per-app language, `locales_config`).
 - Build release z R8 i regułami ProGuard dla NewPipe Extractor oraz jego zależności (np. silnika JavaScript). Sprawdź, czego wymagają.
@@ -300,7 +311,7 @@ Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i 
 
 ## 8. Czego nie robić
 - Nie dodawaj analityki, telemetrii, reklam, Firebase ani Google Play Services bez mojej zgody. (Wyjątek uzgodniony 2026-10-17: Google Cast SDK w Etapie 17, tylko do Chromecasta.)
-- Nie wysyłaj danych nigdzie poza YouTube/Google i SponsorBlock (inne serwisy tylko po mojej zgodzie).
+- Nie wysyłaj danych nigdzie poza YouTube/Google i SponsorBlock (inne serwisy tylko po mojej zgodzie). (Wyjątek z 2026-12-05: GitHub, wyłącznie pytanie o nowe wydania i pobranie pliku APK, patrz 5.10.)
 - Nie implementuj funkcji spoza tej specyfikacji bez pytania. Pomysły dopisuj do sekcji 10.
 - Nie używaj wycofanych API. Przy wątpliwościach sprawdź dokumentację.
 
@@ -428,6 +439,14 @@ Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i 
 ### Etap 23: Synchronizacja historii z kontem
 - Zakres: 5.6 (synchronizacja historii oglądania), tak samo jak w wersji na komputer (VynoxPC). Na konto: zgłoszenia pod adresy statystyk z odpowiedzi odtwarzacza dla zalogowanego (`/api/stats/playback` dopisuje film do historii, `/api/stats/watchtime` z `final=1` zapisuje pozycję). Z konta: pierwsza strona `FEhistory` przy starcie, powrocie do aplikacji, otwarciu filmu i wejściu w Historię, najwyżej raz na minutę.
 - **Gotowe, gdy** film oglądany w Vynox pokazuje się w historii YouTube z miejscem przerwania, a film przerwany na YouTube wznawia się w Vynox od tego miejsca.
+
+---
+
+### Etap zlecony 2026-12-05
+
+### Etap 24: Aktualizacje w aplikacji
+- Zakres: 5.10 oraz numer wersji na dole menu bocznego. `versionCode` liczony z `versionName` w `app/build.gradle.kts`, żeby dało się go porównać z tagiem wydania.
+- **Gotowe, gdy** starsza wersja sama proponuje nowszą, pobiera ją i instaluje bez ręcznego pobierania pliku APK.
 
 ---
 
