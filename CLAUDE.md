@@ -152,7 +152,16 @@ pl.vynox.app
   - **jasność (lewa 1/4 ekranu) i głośność (prawa 1/4 ekranu)**, tylko w pełnym ekranie (w trybie pionowym przeciągnięcie odtwarzacza w dół minimalizuje go do mini-playera): przesunięcie palca od krawędzi do środka wysuwa szklany pasek od tej krawędzi, a potem ruch w pionie (bez odrywania palca albo osobnym przeciągnięciem, dopóki pasek jest widoczny) zmienia poziom, a ruch z powrotem w stronę krawędzi chowa pasek. Samo pionowe przesunięcie (np. ściąganie powiadomień) niczego nie zmienia. Jasność dotyczy tylko okna aplikacji, nie systemu; głośność to głośność multimediów (przy Cast: głośność telewizora).
 - **Jakość:** „Auto” (dobiera jakość do rodzaju i szybkości połączenia: Wi-Fi lub dane komórkowe) oraz ręczny wybór z listy dostępnych jakości (do 4K/HDR, jeśli są). Domyślne ustawienie osobno dla Wi-Fi i danych komórkowych.
 - **Prędkość:** od 0.25x do 2x co 0.25.
-- **Napisy:** wszystkie dostępne (także automatyczne), wyłączanie, preferowany język w ustawieniach.
+- **Napisy** (rozszerzone 2026-12-05; rozpoznanie, decyzje i pytania: `docs/TECH_PLAN.md`, sekcja 9): wszystkie dostępne (także automatyczne), wyłączanie, preferowany język w ustawieniach, a do tego:
+  - **Źródła i tekst** (dodane 2026-12-05): ręczne napisy mają pierwszeństwo przed automatycznymi tego samego języka. Napisy automatyczne są czyszczone: bez powtórzonych linii, złożone w kwestie (maks. 2 linie, ok. 42 znaki na linię, 1–7 s, podział przy pauzie w mowie i na końcu zdania), w trybie „Całe kwestie” (domyślnie) albo „Słowo po słowie”. Opcja „Ukrywaj opisy dźwięków” ([Muzyka], [Śmiech], [Music] itp.), domyślnie wyłączona. Encje HTML i twarde spacje zdekodowane, pełny Unicode (RTL, CJK) z czcionkami zapasowymi. Linie łamie Vynox, nie autor napisów: zbalansowane, a jednoliterowe „w, z, i, a, o, u” nie zostają na końcu linii.
+  - **Odporność** (dodane 2026-12-05): błąd napisów nigdy nie zatrzymuje ani nie przeładowuje filmu, jest tylko komunikat „Nie udało się wczytać napisów” z „Spróbuj ponownie”; wygasły adres odświeża ponowna ekstrakcja, bez przerwy w odtwarzaniu. Gdy napisy są wyłączone, Vynox nie pobiera żadnych ścieżek napisów.
+  - **Wybór ścieżki** (dodane 2026-12-05), gdy napisy są włączone: ręczne w preferowanym języku → automatyczne w preferowanym języku → tłumaczenie (jeśli włączone) → nic, z krótkim komunikatem o braku napisów w tym języku. Gdy gra dubbing w preferowanym języku, napisy nie włączają się same. Wybór utrzymuje się przy przejściach ekran filmu ↔ mini-player ↔ PiP ↔ Cast i przy następnym filmie w kolejce.
+  - **Przycisk CC i menu** (dodane 2026-12-05): dotknięcie włącza lub wyłącza napisy (z pamięcią ostatniej ścieżki), przytrzymanie otwiera szklane menu z grupami Wyłączone, Napisy, Automatyczne, Tłumacz na… i oznaczeniem bieżącej ścieżki.
+  - **Tłumaczenie automatyczne** YouTube (dodane 2026-12-05; warunkowe, bo YouTube odrzuca większość takich zapytań): z najlepszej ścieżki źródłowej (ręczna > automatyczna), etykieta np. „Polski (tłumaczenie automatyczne)”, pozycja „Tłumacz na…” z listą języków i wyszukiwarką.
+  - **Wygląd** (dodane 2026-12-05): rozmiar liczony od wysokości obrazu wideo, nie okna, z osobnymi proporcjami dla trybu pionowego, pełnego ekranu i PiP (w PiP relatywnie większe, z mniejszym marginesem); w mini-playerze ukryte. Napisy mieszczą się w bezpiecznym obszarze (wycięcie aparatu, paski systemowe). Gdy widać kontrolki, sprężynowo przesuwają się nad pasek postępu i wracają po ich zniknięciu. Nie kolidują z przyciskiem „Pomiń” SponsorBlock, falą ±15 s, wskaźnikiem 2x, paskami jasności i głośności ani komunikatami. Pozycja i style od autora są respektowane, z opcją „Zawsze mój styl i pozycja”. Za tekstem nigdy rozmycie szkła, najwyżej jednolite półprzezroczyste tło. Obrót i PiP nie powodują migania ani skoku napisów; na filmie HDR biel nie razi. Styl z ustawień (5.9).
+  - **Transmisje na żywo** (dodane 2026-12-05): napisy, jeśli nadawca je podaje; inaczej menu pokazuje czytelną informację zamiast pustej listy.
+  - **Chromecast** (dodane 2026-12-05): na telewizor idą te same oczyszczone ścieżki i tłumaczenia (WebVTT przez pośrednika), a przy pobranych filmach napisy z plików; styl z ustawień przez `TextTrackStyle`, jeśli odbiornik go obsługuje.
+  - **Dostępność i wydajność** (dodane 2026-12-05): TalkBack nie odczytuje każdej kwestii; przycisk CC ma rolę, stan i opis; przesuwanie respektuje systemowe wyłączenie animacji. Rekompozycja tylko przy zmianie kwestii, parsowanie i czyszczenie poza wątkiem głównym, pamięć podręczna per film i język, bez spadków płynności przy 4K i w PiP.
 - **Ścieżka audio:** wybór, gdy film ma kilka (np. dubbing i oryginał).
 - **Tylko audio:** przełącza na sam strumień audio i pokazuje miniaturę; dostępne w odtwarzaczu i jako ustawienie domyślne.
 - **Pełny ekran:** przycisk oraz automatycznie po obróceniu telefonu (przełącznik w ustawieniach); tryb immersive.
@@ -198,6 +207,7 @@ Cel: po zalogowaniu ekran główny, Subskrypcje i Shorts pokazują treści z kon
 ### 5.8 Pobieranie
 - Z ekranu filmu i z menu ⋮: wybór jakości (wideo z dźwiękiem) albo tylko audio, z szacowanym rozmiarem.
 - Pobieranie w tle z powiadomieniem postępu; pauza, wznowienie, anulowanie; opcja „tylko przez Wi-Fi”.
+- Napisy do pobranego filmu (dodane 2026-12-05): wybór w arkuszu „Pobierz”, domyślnie preferowany język i oryginalny język filmu, ręczne i automatyczne (czyszczone tak jak online). Zapisane w jednym formacie obok pliku, odtwarzane w trybie samolotowym, także w pagerze pobranych Shorts.
 - Pobrane filmy odtwarzane offline w Vynox (ten sam odtwarzacz, ze wznawianiem; pobrane Shorts w pagerze Shorts). Ekran „Pobrane” z zajmowanym miejscem i usuwaniem.
 - YouTube podaje wideo i audio osobno. Zdecyduj w planie etapu (z uzasadnieniem), czy łączysz je w jeden plik MP4, czy przechowujesz osobno i odtwarzasz razem. Eksport do folderu „Pobrane” w telefonie tylko po mojej decyzji.
 - Uwzględnij ograniczenia Androida 15 dla długich zadań w tle (np. limity czasu usług typu `dataSync`).
@@ -218,9 +228,19 @@ Ekran podzielony na szklane sekcje. Każda opcja włącz/wyłącz to **VynoxTogg
 - Domyślna jakość: Wi-Fi / dane komórkowe (Auto lub konkretna)
 - Tylko audio domyślnie
 - Domyślna prędkość
-- Napisy domyślnie + preferowany język napisów
 - Wznawianie odtwarzania
 - Autoodtwarzanie następnego filmu
+
+**Napisy** (dodane 2026-12-05; do tej sekcji przechodzą „Napisy domyślnie” i preferowany język napisów z „Odtwarzanie”)
+- Napisy domyślnie + preferowany język napisów
+- Napisy automatyczne: „Całe kwestie” (domyślnie) albo „Słowo po słowie”
+- Ukrywaj opisy dźwięków (domyślnie wyłączone)
+- Tłumacz automatycznie na preferowany język (domyślnie wyłączone; warunkowe, patrz 5.3)
+- Styl: presety Klasyczne (domyślny: biały tekst, czarny obrys, delikatny cień), Duże, Z tłem, Wysoki kontrast; rozmiar (suwak 50–200%), czcionka (Manrope, systemowa, szeryfowa, o stałej szerokości), kolor i krycie tekstu, krawędź (brak, obrys, cień, uniesiona, wklęsła), tło (brak albo półprzezroczyste, z kryciem), pozycja w pionie
+- Zawsze mój styl i pozycja (pomija pozycję i style od autora napisów)
+- Użyj ustawień systemowych: wczytuje styl napisów z Androida (CaptioningManager) jako wartości początkowe
+- Podgląd na żywo na przykładowej klatce, jasnej i ciemnej
+- Presety trzymają kontrast tekstu min. 4.5:1; wszystko w kopii zapasowej (Etap 15)
 
 **SponsorBlock:** włącz/wyłącz, kategorie i akcje
 
@@ -451,8 +471,31 @@ Własny przełącznik w stylu ToggleSwitch: szklany tor w kształcie pigułki i 
 
 ---
 
+### Etapy zlecone 2026-12-05: najlepsze napisy (plan w `docs/TECH_PLAN.md`, sekcja 9; czekają na akceptację planu)
+
+Cel: napisy lepsze niż w oficjalnej aplikacji YouTube: czytelne w każdej scenie i każdym trybie (pionowy, pełny ekran, PiP, Cast, offline), z czystym tekstem także przy napisach automatycznych, sensowne od razu i nigdy niepsujące odtwarzania. Przed każdym etapem obowiązują odpowiedzi na pytania z `docs/TECH_PLAN.md` 9.9.
+
+### Etap 25: Napisy: źródła, czyste kwestie, wybór i wygląd (dodane 2026-12-05)
+- Zakres: 5.3 (Napisy) bez tłumaczenia, stylu z ustawień, pobranych i Cast. Ścieżki w json3 z własnym parserem i czyszczeniem napisów automatycznych, łamanie linii, obsługa błędów z „Spróbuj ponownie” i odświeżaniem adresu, reguła wyboru ścieżki (z dubbingiem), nowy renderer w stylu „Klasyczne” (skala od obrazu, bezpieczny obszar, kolizje, pozycje autora, HDR), przycisk CC i szklane menu, transmisje na żywo, napisy przy odtwarzaniu przez konto.
+- Testy jednostkowe: parser i czyszczenie na prawdziwych próbkach (fixtures), łamanie linii z polskimi jednoliterowymi wyrazami, tabela wyboru ścieżki (ręczne, automatyczne, tłumaczenie, dubbing).
+- **Gotowe, gdy** napisy automatyczne nie mają powtórzonych linii, polski film z napisami PL włącza je sam według ustawień, napisy nie kolidują z kontrolkami i nakładkami, a błąd napisów nie rusza filmu.
+
+### Etap 26: Napisy: ustawienia, styl i tłumaczenie (dodane 2026-12-05)
+- Zakres: sekcja „Napisy” w ustawieniach (5.9) z presetami, podglądem na żywo i ustawieniami systemowymi, tryb „Słowo po słowie”, „Ukrywaj opisy dźwięków”, „Zawsze mój styl i pozycja”, kopia zapasowa. Tłumaczenie automatyczne (5.3) tylko wtedy, gdy YouTube je udostępnia; inaczej opisane i pominięte.
+- Testy jednostkowe: kontrast presetów (min. 4.5:1), tryb „Słowo po słowie”.
+- **Gotowe, gdy** styl zmienia się na żywo, a film bez polskich napisów daje się oglądać z tłumaczeniem (o ile YouTube je udostępnia).
+
+### Etap 27: Napisy: offline, Chromecast, Shorts, transkrypcja (dodane 2026-12-05)
+- Zakres: napisy w pobranych (5.8; o schemat bazy najpierw pytanie, potem migracja z testem instrumentalnym), napisy na telewizorze z oczyszczonych kwestii i ze stylem (5.3, Chromecast).
+- Tylko po decyzji użytkownika: napisy w Shorts (przycisk na nakładce, domyślnie wyłączony, napisy nad tytułem) oraz szklany arkusz „Transkrypcja” (kwestie z czasami i podświetleniem bieżącej, samo przewijanie do ręcznego przewinięcia, dotknięcie przenosi do momentu, wyszukiwarka, kopiowanie).
+- Testy: generator WebVTT dla Cast (jednostkowy), migracja bazy (instrumentalny).
+- **Gotowe, gdy** pobrany film ma napisy w trybie samolotowym, a na telewizorze napisy wyglądają jak w telefonie.
+
+---
+
 ## 10. Pomysły na później (nie realizuj bez mojej decyzji)
 - Widżet na ekran główny.
+- Podwójne napisy (dwa języki naraz) (dodane 2026-12-05).
 
 ---
 
@@ -487,3 +530,7 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - [x] Etap 22: Profil bazowy — 2026-10-25: moduł `baselineprofile` (Macrobenchmark 1.5.0, `BaselineProfileRule`) zbiera start z wczytaniem Głównej i przewijanie listy filmów; profil bazowy (ok. 32 tys. reguł) i profil startowy (kod startu w pierwszym pliku dex) leżą w `app/src/release/generated/` i trafiają do każdego release, a `nonMinifiedRelease` dla generatora jest bez R8 (blok `optimization` z AGP 9 wygrywał z ustawieniem pluginu). Pomiar na czystym emulatorze (mediana 15 zimnych startów podpisanego release, świeży emulator na fazę): po kompilacji w tle 435 → 404 ms (−7%; osobna seria 602 → 570 ms), tuż po instalacji bez różnicy, bo z APK spoza Google Play system korzysta z profilu dopiero przy kompilacji w tle. Nie zmierzone: płynność pierwszego przewijania i prawdziwy telefon.
 - [x] Etap 23: Synchronizacja historii z kontem — 2026-11-29: przełącznik „Synchronizuj historię z YouTube” (domyślnie wyłączony); `AccountHistory` zgłasza na konto pozycję oglądanego filmu (co 30 s, od razu przy pauzie, końcu i zmianie filmu) i dokłada do Historii pierwszą stronę historii konta, a pozycja z konta wygrywa tylko wtedy, gdy zmieniła się od ostatniego odczytu (znane pozycje konta w DataStore, bez migracji bazy; wylogowanie je czyści). Start filmu czeka do 3 s na historię konta; przy okazji `QueueSync` oznacza polecenie startu jako wykonane dopiero po starcie, bo zmiana kolejki w trakcie zostawiała film wstrzymany albo nie zmieniała filmu. Sprawdzone: te same zapytania na żywo w wersji na komputer, parser na prawdziwej odpowiedzi konta (`hl=en-GB`, 133 filmy), na emulatorze przełącznik i start filmów przy sztucznie spowolnionym koncie. Nie sprawdzone: sama synchronizacja w aplikacji na zalogowanym koncie (brak konta na emulatorze). Odłożone: Shorts i transmisje, dalsze strony historii konta, czas oglądania w statystykach twórcy (zgłaszana jest sama pozycja).
 - [x] Etap 24: Aktualizacje w aplikacji — 2026-12-05: `UpdateManager` czyta listę wydań z publicznego repo `Jaroszeek/vynox-releases` (przy otwarciu aplikacji najwyżej raz na godzinę i na żądanie), okno „Nowa wersja” z opisem wydania, zgoda „Instaluj nieznane aplikacje”, pobranie z postępem, sprawdzenie pakietu, versionCode i podpisu, instalacja przez `PackageInstaller`; sekcja „Aktualizacje” w Ustawieniach i numer wersji na dole menu bocznego. `versionCode` liczy się z `versionName` (0.24.0 → 2400), a wydania od 0.24.0 trafiają do publicznego repo (kod zostaje w prywatnym). Sprawdzone na emulatorze: build debug z lokalnym serwerem (0.24.0 → 0.24.1 → 0.24.2, „Później”, brak pliku, zerwane pobieranie i ponowienie) oraz podpisane wydanie 0.23.9, które samo pobrało i zainstalowało 0.24.0 z GitHuba. Nie sprawdzone: prawdziwy telefon, systemowe okno potwierdzenia instalacji (emulator instalował bez niego) i plik z innym podpisem. Po instalacji aplikacja się zamyka i trzeba ją otworzyć ponownie (Android nie pozwala jej uruchomić się samej).
+- Rozpoznanie 2026-12-05 (napisy, bez zmian w kodzie): plan Etapów 25–27 w `docs/TECH_PLAN.md`, sekcja 9. Czeka na akceptację planu i odpowiedzi na 8 pytań z 9.9; do tego czasu nie zaczynać Etapu 25.
+- [ ] Etap 25: Napisy: źródła, czyste kwestie, wybór i wygląd
+- [ ] Etap 26: Napisy: ustawienia, styl i tłumaczenie
+- [ ] Etap 27: Napisy: offline, Chromecast, Shorts, transkrypcja

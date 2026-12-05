@@ -513,3 +513,191 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 - Android: [UIDT](https://developer.android.com/develop/background-work/background-tasks/uidt), [limity usług pierwszoplanowych](https://developer.android.com/develop/background-work/services/fgs/timeout), [Media3 – odtwarzanie w tle](https://developer.android.com/media/media3/session/background-playback), [PiP w Compose](https://developer.android.com/develop/ui/compose/system/pip-setup), [zmiany w Androidzie 17](https://developer.android.com/about/versions/17/behavior-changes-17), [dźwięk w tle w Androidzie 17](https://developer.android.com/about/versions/17/changes/bg-audio)
 - Build i biblioteki: [AGP 9.0 – nowszy Kotlin](https://developer.android.com/build/releases/agp-9-0-0-release-notes), [wbudowany Kotlin](https://developer.android.com/build/migrate-to-built-in-kotlin), [Navigation 3](https://developer.android.com/jetpack/androidx/releases/navigation3), [przepis „multiple back stacks”](https://developer.android.com/guide/navigation/navigation-3/recipes/multiple-backstacks), [Media3](https://developer.android.com/jetpack/androidx/releases/media3), [Room 3](https://developer.android.com/jetpack/androidx/releases/room3), [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass), [Haze](https://github.com/chrisbanes/haze)
 - Echo Music: kod w `..\_ref\Echo-Music`, głównie `app/src/main/kotlin/com/music/echo/ui/component/FloatingNavigationToolbar.kt`, `GlassEffect.kt` i `ui/player/MiniPlayer.kt`
+
+---
+
+## 9. Napisy (rozpoznanie 2026-12-05, plan Etapów 25–27)
+
+Stan: **plan czeka na akceptację**, pytania są w 9.9. W kodzie aplikacji nic się nie zmieniło.
+
+Skąd wiem: **[na żywo]** = zapytania do YouTube z 2026-12-05 (bez konta, jedno IP; próbki w `..\_ref\subs-probe`), **[źródła]** = kod biblioteki w wersji, której używa Vynox, **[kod]** = Vynox 0.24.0, **[niesprawdzone]** = wniosek bez próby.
+
+### 9.1 Jak napisy działają dziś [kod]
+
+| Obszar | Dziś | Skutek |
+|---|---|---|
+| Źródło | NewPipe `StreamInfo.getSubtitles()` podaje adresy `youtube.com/api/timedtext` w TTML; `NewPipeMapper` robi z nich `SubtitleTrack`, automatyczne rozpoznaje po `vssId` „a.” | nazwa ścieżki to sama nazwa języka; nie ma listy języków tłumaczenia |
+| Droga do odtwarzacza | `MediaItem.SubtitleConfiguration` (TTML, VTT) obok manifestu DASH w `data:` (`StreamMediaItems`); Media3 pobiera ścieżkę dopiero po jej wybraniu | po starcie filmu nie da się dołożyć ani podmienić ścieżki bez przeładowania |
+| Wybór | `TrackSelectionParameters` (`TrackOptions.kt`); ustawienia „Napisy domyślnie” i język (10 pozycji) stosuje `PlaybackService` | ręczne przed automatycznymi tylko dzięki kolejności ścieżek; brak związku z dubbingiem |
+| Rysowanie | `PlayerState.cues` (z `onCues`) → `Subtitles()` w `VideoPlayer.kt`: sam tekst, białe litery na czarnym tle 65%, dwa stałe rozmiary, odstęp od dołu 12 albo 72 dp | pozycja i style autora przepadają; ten sam rozmiar w PiP i mini-playerze; jedyna ochrona przed kolizją to odsunięcie od kontrolek |
+| Napisy automatyczne | TTML: każda linia raz, ale 80 z 81 kwestii w próbce nachodzi na następną [na żywo]; bez czasu słów | dwie „przewijane” linie, tekst skacze |
+| Błędy | Media3 po błędzie ładowania tekstu po cichu wyłącza ścieżkę, bez `onPlayerError` [źródła]; adres napisów wygasa po ok. 7 h [na żywo], a `StreamUrls` odświeża tylko wideo i audio | napisy znikają bez komunikatu i bez „Spróbuj ponownie” |
+| Pobrane | nic: `offline()` nie dodaje napisów, nie ma plików ani kolumn w bazie | offline bez napisów |
+| Shorts | osobny `ShortsPlayer`, bez przycisku i bez rysowania | bez napisów |
+| Cast | `CastMediaItems`: ścieżki jako WebVTT przez `CastProxy` (podmiana `fmt=vtt`), jedna na język, wybór w `CastSubtitleSelector`; bez `TextTrackStyle` | surowy VTT automatycznych ma każdą linię trzy razy i kwestie po 10 ms [na żywo]; pobrane filmy na telewizorze bez napisów |
+| Odtwarzanie przez konto | `AccountPlaybackResolver` zwraca pustą listę napisów | brak napisów w trybie awaryjnym |
+| Transmisje | NewPipe nie zwraca żadnych ścieżek [na żywo, 6 transmisji] | przycisk napisów zwykle się nie pokazuje |
+
+### 9.2 Formaty i parametry adresu
+
+- NewPipe Extractor v0.26.5 zna VTT, TTML, `TRANSCRIPT1–3` (srv1–srv3) i SRT; json3 nie ma. Adres buduje przez podmianę `fmt`. `tlang` nigdy nie dodaje, a lista języków tłumaczenia jest w kodzie jako nieużyte TODO [źródła].
+- `fmt`, `lang` i `kind` nie są objęte podpisem adresu, więc Vynox może sam ustawić `fmt=json3` (dziś tak samo podmienia na `vtt` dla Cast). Każdy format zwraca 200 [na żywo]:
+
+| Format | Czas słów (automatyczne) | Pozycja | Powtórzenia w automatycznych | Rozmiar: automatyczne / ręczne |
+|---|---|---|---|---|
+| json3 | tak (`tOffsetMs`) | pełny model okien (`wpWinPositions`, `wsWinStyles`, `pens`) | nie (nowa linia to osobne zdarzenie) | 379 kB / 59 kB |
+| srv3 | tak | to samo w XML | nie | 137 kB / 30 kB |
+| VTT | tak (znaczniki w tekście) | tylko `align`, `size`, `position` | tak, każda linia 3 razy | 175 kB / 31 kB |
+| TTML (dziś) | nie | `origin`, `extent`, `textAlign` | nie, ale kwestie się nakładają | 53 kB / 45 kB |
+| srv1, SRT | nie | nie | nie | 41 kB / 36 kB |
+
+- **`tlang` [na żywo]:** 21 z 22 prób skończyło się błędem 429 (strona „Sorry…” Google): adresy klientów Android, iOS i visionOS, każdy format, także z przerwami i w nowych sesjach. Raz przyszło poprawne tłumaczenie na polski. Zwykłe pobrania w tym samym czasie działały. To znany, otwarty problem (yt-dlp #13831, od lipca 2025); według zgłoszenia token PO nie pomaga. Z sesją konta [niesprawdzone].
+
+### 9.3 Token PO i nagłówki
+
+- Adresy napisów z klientów mobilnych (Android i visionOS, z nich korzysta NewPipe v0.26.5) nie mają `exp=xpe` ani `pot` i pobierają się w całości bez dodatkowych nagłówków, także z User-Agentem Media3 [na żywo].
+- Klient web: adresy mają `exp=xpe`; bez tokenu odpowiedź to 200 z pustą treścią [na żywo]. yt-dlp dokleja wtedy `pot`, `potc=1` i `c=<klient>`; token jest związany z identyfikatorem filmu.
+- NewPipe nie ma drogi z tokenem dla napisów (zgłoszenie #1366 otwarte, bez odpowiedzi). Gdy klient Android nie zwróci ścieżek, sięga po visionOS [źródła].
+- Wniosek: dziś nic nie trzeba dodawać. Zabezpieczenia: decyzja N7 i ryzyko 1 w 9.7.
+
+### 9.4 Media3 1.11.1 [źródła]
+
+- Tekst wychodzi przez `Player.Listener.onCues(CueGroup)` i `Player.getCurrentCues()`. `Cue` niesie tekst ze spanami, pozycję (`line`, `position`, kotwice), rozmiar i kolor okna. Kwestia nie ma czasu końca: kończy ją następne `onCues`. Usługa i interfejs są w jednym procesie, więc `MediaController` dostaje te same obiekty.
+- `media3-ui-compose` nie ma żadnego składnika napisów. `SubtitleView` jest w `media3-ui`, którego projekt nie używa.
+- Parsowanie w trakcie ekstrakcji jest domyślne, a własny format podpina się przez `DefaultMediaSourceFactory.setSubtitleParserFactory`. Wbudowane parsery: WebVTT, TTML, SubRip, SSA i kilka bitmapowych. json3 i srv3 nie ma.
+- Ścieżki nie da się dołożyć ani podmienić w trakcie odtwarzania: `replaceMediaItem` ze zmienionymi samymi napisami jest ignorowane, a każda inna droga ładuje film od nowa.
+- Błąd ładowania tekstu nie zatrzymuje filmu, ale też nikogo o nim nie informuje.
+- `RemoteCastPlayer.getCurrentCues()` zawsze zwraca pustą listę.
+
+### 9.5 Cast i ustawienia systemowe [źródła, dokumentacja]
+
+- Media3 nie wysyła stylu napisów. Da się go ustawić przez `RemoteMediaClient.setTextTrackStyle` albo w `MediaInfo`. `TextTrackStyle` ma skalę czcionki, kolory tekstu, tła i okna, krawędź (brak, obrys, cień, uniesiona, wklęsła) oraz rodzinę i styl czcionki.
+- Dokumentacja Cast mówi, że odbiornik domyślny i stylizowany stosują styl ustawiony przez API, ale nie gwarantuje poszczególnych pól ani tego, że działa to dla WebVTT. Shaka Player w Chrome (nasz odbiornik testowy) nie jest odbiornikiem Cast, więc bez prawdziwego urządzenia tego nie sprawdzimy.
+- `CaptioningManager` daje `getUserStyle()` (kolory, krawędź, czcionka), `getFontScale()` i `isEnabled()`.
+
+### 9.6 Decyzje
+
+**N1. Format: json3 dla każdej ścieżki filmu, ręcznej i automatycznej.** Tylko json3 i srv3 mają naraz czas słów, model pozycji i brak powtórzeń. json3 czyta kotlinx.serialization, które już mamy, i to tego formatu używa odtwarzacz YouTube w przeglądarce. TTML traci czas słów, bez którego nie da się dzielić kwestii przy pauzie ani zrobić trybu „Słowo po słowie”; VTT wymaga odkręcania powtórzeń.
+
+**N2. Własny parser i własny model kwestii; napisy filmów idą poza Media3.** Wbudowane parsery tracą dane (nie ma parsera json3, a TTML i VTT nie niosą tego, co potrzebne), a sama droga Media3 nie spełnia wymagań:
+- ścieżki nie da się dołożyć w trakcie filmu (tłumaczenie wybrane później, ponowienie po błędzie, odświeżony adres) bez przeładowania, a wymaganie brzmi „nigdy nie przeładowuje”,
+- błędy są ciche, więc nie ma z czego zrobić „Spróbuj ponownie”,
+- transkrypcja, zapis offline i WebVTT dla telewizora potrzebują całej listy kwestii, a Media3 podaje tylko bieżące,
+- Shorts mają osobny odtwarzacz, a przy Cast lista kwestii jest pusta; własna lista działa wszędzie tak samo.
+
+Skutek: `SubtitleConfiguration` znika z elementów filmów. Media3 zostaje tylko dla transmisji (N15).
+
+**N3. Jeden `SubtitleController`** (singleton w procesie aplikacji): ścieżki bieżącego filmu, wybór, stan (wyłączone, wczytywanie, kwestie, błąd) i pamięć podręczna kilku ostatnich ścieżek (film + język + rodzaj). Pobiera przez OkHttp dopiero po włączeniu napisów, parsuje i czyści na `Dispatchers.Default`. Z niego korzystają ekran filmu, PiP, Cast, Shorts, transkrypcja i pobieranie.
+
+**N4. Synchronizacja z filmem.** Bieżącą kwestię wyznacza pozycja odtwarzacza. Kontroler nie odpytuje co klatkę: czeka do najbliższej granicy kwestii (z uwzględnieniem prędkości) i przelicza przy przewinięciu, pauzie i zmianie prędkości. Stan zmienia się tylko przy zmianie kwestii, więc rekompozycja też.
+
+**N5. Czyszczenie napisów automatycznych.** Z json3 biorę słowa z czasami (pomijam definicję okna i zdarzenia nowej linii) i składam kwestie: maks. 2 linie po ok. 42 znaki, 1–7 s, cięcie przy pauzie między słowami i po znaku końca zdania; gdy YouTube nie postawił interpunkcji, decydują pauza i długość. „Słowo po słowie” używa tego samego układu kwestii, a słowa odsłaniają się w swoim czasie, więc tekst nie przeskakuje między liniami. Progi dobieram na próbkach w testach.
+
+**N6. Tekst.**
+- Linie łamie Vynox w dwóch krokach. Logicznie: do 42 znaków, 2 linie o zbliżonej długości, „w, z, i, a, o, u” przyklejone do następnego wyrazu, podział raczej po interpunkcji, zachowany podział przed myślnikiem dialogowym. Przy rysowaniu: kontrola szerokości, a przy bardzo dużym rozmiarze trzecia linia zamiast wyjścia poza obraz.
+- Pisma bez spacji (CJK) łamane po znakach, szerokie znaki liczone podwójnie. Czcionki zapasowe daje system (Manrope nie ma CJK ani arabskiego), kierunek tekstu z treści.
+- „Ukrywaj opisy dźwięków” usuwa fragmenty w całości w nawiasach kwadratowych lub okrągłych oraz linie z samych nut.
+
+**N7. Odporność.** Każdy błąd (sieć, 403, 404, 429, pusta treść przy 200, czyli objaw wymogu tokenu) kończy się stanem „błąd” w kontrolerze i komunikatem z „Spróbuj ponownie”; odtwarzacza nikt nie dotyka. Przy 403 i 404 kontroler raz odświeża adresy tą samą drogą co `StreamUrls` (`VideoRepository.invalidate` i ponowna ekstrakcja) i ponawia.
+
+**N8. Wybór ścieżki** to czysta funkcja testowana tabelą przypadków: ręczne w preferowanym języku → automatyczne → tłumaczenie (gdy włączone) → nic, z krótkim komunikatem „Brak napisów: polski”. Język pasuje po głównym kodzie (`pl` do `pl-PL`), dokładny region ma pierwszeństwo.
+
+**Dubbing:** decyduje ścieżka audio, która faktycznie gra. Jeśli jest dubbingiem (`AudioTrackKind.DUBBED`, także automatycznym) w preferowanym języku napisów, napisy nie włączają się same; ręczne włączenie działa zawsze. Po zmianie ścieżki audio reguła liczy się od nowa, o ile w tym filmie nikt nie wybrał napisów ręcznie. Powód: napisy w tym języku są wtedy tłumaczeniem oryginału i nie zgadzają się z tym, co mówi lektor. Oryginalny dźwięk po polsku napisów nie blokuje, więc polski film z napisami PL włącza je sam.
+
+**N9. Renderer: własny w Compose, bez `SubtitleView`.** `SubtitleView` wymagałby dołączenia `media3-ui` i `AndroidView`, a nie umie skali per tryb, sprężyny nad kontrolki, naszego łamania ani Manrope. Rysuje zwykły `Text` z obrysem i cieniem, bez szkła.
+- **Rozmiar** = ułamek wysokości prostokąta obrazu × suwak. Trzy stałe do dostrojenia na telefonie: pełny ekran ok. 5%, tryb pionowy ok. 7,5%, PiP ok. 9% z mniejszym marginesem. Przy pionowym wideo liczone od szerokości. W mini-playerze nie rysujemy.
+- **Pole napisów** = część wspólna obrazu i bezpiecznego obszaru (wycięcie aparatu, paski systemowe) minus margines.
+- **Kolizje:** nakładki zgłaszają zajęte pasy (kontrolki z paskiem postępu, „Pomiń” i komunikat SponsorBlock, wskaźnik 2x u góry, komunikaty), a napisy przesuwają się sprężyną poza zajęty pas; bez animacji, gdy system je wyłączył. Paski jasności i głośności oraz fala ±15 s są przy bokach, a napisy mają szerokość do ok. 80% obrazu, więc się nie stykają.
+- **Pozycja i style autora** z json3 (punkt zaczepienia okna, wyrównanie, pogrubienie, kursywa, kolor) są respektowane dla ścieżek ręcznych i przycinane do pola napisów; „Zawsze mój styl i pozycja” je wyłącza. Automatyczne są zawsze na dole, w stylu użytkownika.
+- **Obrót i PiP:** stan trzyma kontroler, a nie composable, więc kwestia nie znika ani nie skacze.
+- **HDR:** napisy są warstwą interfejsu, więc nie powinny dostać jasności HDR [niesprawdzone, emulator nie ma ekranu HDR]. Zabezpieczenie: przy obrazie HDR biel tekstu przygaszona do ok. 85%. Do oceny na Twoim telefonie.
+- **TalkBack:** tekst napisów jest poza drzewem dostępności.
+
+**N10. Przycisk CC i menu:** układ w pytaniu 3. Menu to szklany arkusz z grupami; brak ścieżek daje komunikat zamiast pustej listy.
+
+**N11. Ustawienia.**
+- Nowe pola w `AppSettings` są prostymi wartościami, więc kopia zapasowa bierze je bez zmiany formatu: rozmiar 50–200%, czcionka, kolor i krycie tekstu (50–100%), krawędź, krycie tła (0 = brak), pozycja w pionie, „Zawsze mój styl i pozycja”, tryb napisów automatycznych, „Ukrywaj opisy dźwięków”, „Tłumacz automatycznie”.
+- Czcionki: Manrope (domyślna), systemowa, szeryfowa, o stałej szerokości. Trzy ostatnie pochodzą z systemu, bez nowych plików.
+- Presety to gotowe zestawy wartości (Klasyczne, Duże, Z tłem, Wysoki kontrast); test jednostkowy pilnuje kontrastu 4.5:1.
+- „Użyj ustawień systemowych” to przycisk, który jednorazowo wczytuje styl z `CaptioningManager` do suwaków. Potem można je dalej zmieniać.
+- „Napisy domyślnie” i język przechodzą z sekcji „Odtwarzanie” do nowej sekcji „Napisy”.
+- Podgląd: dwie rysowane klatki, jasna i ciemna, bez sieci.
+
+**N12. Tłumaczenie:** decyzja w pytaniu 4. Technicznie to ta sama ścieżka z dopisanym `tlang`; lista języków stała (kody YouTube), nazwy z systemu.
+
+**N13. Offline.** Obok filmu zapisuję surowy json3 (kilkadziesiąt do kilkuset kB na ścieżkę), a czyszczenie robi ten sam kod przy wczytaniu. To odstępstwo od „już oczyszczone” tylko w zapisie: na ekranie efekt jest ten sam, za to ustawienia (tryb automatycznych, opisy dźwięków) działają też offline, a poprawki czyszczenia obejmą starsze pobrania. Schemat bazy: pytanie 5. Starsze pobrania: pytanie 6.
+
+**N14. Cast.** `CastProxy` podaje WebVTT wygenerowany z oczyszczonych kwestii (nasze łamanie linii, pozycja w ustawieniach kwestii VTT), także z plików pobranego filmu. Ścieżki są deklarowane przy ładowaniu jak dziś, a treść powstaje dopiero, gdy telewizor o nią poprosi. Styl: `TextTrackStyle` z ustawień Vynox przy starcie sesji i po każdej zmianie. Ograniczenie: tłumaczenie wybrane w trakcie sesji wymaga ponownego załadowania filmu na telewizorze (ta sama pozycja, krótka przerwa).
+
+**N15. Transmisje.** Napisy są tylko w manifeście HLS i tylko wtedy, gdy nadawca je podaje (1 z 6 sprawdzonych transmisji). Vynox gra transmisje z HLS, więc Media3 powinno pokazać je jako ścieżki tekstowe [niesprawdzone w aplikacji, to pierwszy krok Etapu 25]. Kwestie z `onCues` trafiają do tego samego renderera (styl użytkownika, pozycja nadawcy), bez składania w kwestie. Brak ścieżek daje komunikat „Ta transmisja nie ma napisów”.
+
+**N16. Odtwarzanie przez konto:** ścieżki z `captionTracks` tej samej odpowiedzi odtwarzacza [niesprawdzone, na emulatorze nie ma konta].
+
+**N17. Bez nowych bibliotek.** NewPipe Extractor zostaje w v0.26.5. Wersja v0.27.1 (2026-11-10) dodaje nazwę ścieżki, ale zmienia klienta dla napisów i dotyka całej ekstrakcji, więc to osobna poprawka z testem strumieni, a nie część napisów.
+
+### 9.7 Ryzyka
+
+| # | Ryzyko | Wpływ | Szansa | Co robimy |
+|---|---|---|---|---|
+| 1 | YouTube rozszerzy wymóg tokenu PO (`exp=xpe`) na klientów mobilnych | wysoki dla napisów | średnia | pusta odpowiedź to błąd z komunikatem, a nie „brak napisów”; plan B: ścieżki napisów z manifestu HLS (visionOS podaje je także dla zwykłych filmów, 64 w próbce) albo token z WebView |
+| 2 | `tlang` odrzucany (429) | funkcja tłumaczenia | wysoka | pytanie 4; czytelny komunikat, napisy źródłowe zostają |
+| 3 | YouTube zmieni json3 | średni | niska | parser pomija nieznane pola, testy na zapisanych próbkach, awaryjnie srv3 |
+| 4 | Style autora (`pens`) niezweryfikowane: żadna próbka ich nie miała | niski | — | szukam filmu ze stylami na początku Etapu 25; bez niego mapuję pozycję i wyrównanie |
+| 5 | Styl na telewizorze: nie mamy prawdziwego Chromecasta | średni | — | wysyłamy `TextTrackStyle` i oznaczamy jako niesprawdzone; tekst i łamanie linii sprawdzamy w Shaka |
+| 6 | Własna synchronizacja z pozycją (dryf, przewijanie, zapętlone Shorts) | średni | niska | przeliczenie przy każdym skoku pozycji i zmianie prędkości, test jednostkowy „pozycja → kwestia” |
+| 7 | Jakość składania kwestii zależy od języka (brak interpunkcji, pisma bez spacji) | średni | średnia | progi na próbkach w kilku językach; „Słowo po słowie” jako wyjście awaryjne |
+| 8 | HDR i płynność przy 4K nie do sprawdzenia na emulatorze | niski | — | test na Twoim telefonie po Etapie 25 |
+| 9 | Pomiary z jednego dnia i jednego IP | — | — | ponowny pomiar `tlang` przed Etapem 26 |
+
+### 9.8 Podział na etapy
+
+Proponuję trzy etapy zamiast dwóch. Zakres z przykładu („źródła, wybór, renderowanie, ustawienia”) to dwie duże rzeczy naraz: nowy silnik napisów i cały ekran stylu. Po rozdzieleniu dostajesz do testu na telefonie najpierw to, co najbardziej ryzykowne (czysty tekst, synchronizacja, kolizje), a styl dostrajamy już na działających napisach.
+
+| Etap | Wersja | Zakres | Testy |
+|---|---|---|---|
+| **25: źródła, czyste kwestie, wybór, wygląd** | 0.25.0 | json3, parser, czyszczenie automatycznych, łamanie linii; `SubtitleController` z błędami i odświeżaniem adresu; reguła wyboru z dubbingiem; nowy renderer (skala, insety, kolizje, pozycje autora, HDR) w stylu „Klasyczne”; przycisk CC i szklane menu; transmisje; napisy przy odtwarzaniu przez konto | jednostkowe: parser i czyszczenie na próbkach, łamanie linii, tabela wyboru ścieżki, „pozycja → kwestia”; emulator: ręczne PL, automatyczne EN, dubbing, transmisja, PiP, pełny ekran z wycięciem |
+| **26: ustawienia, styl, tłumaczenie** | 0.26.0 | sekcja „Napisy” (presety, suwaki, podgląd, ustawienia systemowe), „Całe kwestie” / „Słowo po słowie”, „Ukrywaj opisy dźwięków”, „Zawsze mój styl i pozycja”, kopia zapasowa; tłumaczenie według pytania 4 | jednostkowe: kontrast presetów, tryb „Słowo po słowie”; emulator: zmiana stylu na żywo, tłumaczenie |
+| **27: offline, Cast, Shorts, transkrypcja** | 0.27.0 | napisy w arkuszu „Pobierz” i w plikach, migracja bazy; WebVTT z oczyszczonych kwestii i `TextTrackStyle` dla telewizora; Shorts i transkrypcja według pytań 7 i 8 | jednostkowe: generator WebVTT; instrumentalny test migracji; emulator: pobrany film w trybie samolotowym, Short, Cast przez Shaka w Chrome |
+
+Próbki do testów: krótkie wycinki prawdziwych odpowiedzi w `app/src/test/resources`, a nie całe napisy (to cudze teksty).
+
+### 9.9 Pytania do Ciebie
+
+1. **Podział na etapy:**
+   - **A (rekomenduję):** trzy etapy jak w 9.8.
+   - **B:** dwa etapy jak w Twoim przykładzie (25 i 26 z tabeli razem).
+2. **Pamięć wyboru napisów:**
+   - **A (rekomenduję):** włączenie i wyłączenie pamiętane na stałe (przycisk CC przestawia „Napisy domyślnie”, jak w aplikacji YouTube), a ręcznie wybrany inny język tylko do końca sesji. Jedno źródło prawdy i brak niespodzianek po restarcie.
+   - **B:** wszystko tylko do końca sesji; nowa sesja zaczyna od ustawień.
+   - **C:** wszystko na stałe, także ostatni język (zastępuje preferowany).
+3. **Przycisk CC (zmiana wyglądu kontrolek):**
+   - **A (rekomenduję):** w miejscu dzisiejszego przycisku napisów. Dotknięcie przełącza, przytrzymanie otwiera menu, a po włączeniu przez chwilę widać etykietę „Napisy: polski · przytrzymaj, aby zmienić”. Przycisk jest zawsze widoczny; gdy film nie ma napisów, jest przygaszony i otwiera menu z komunikatem.
+   - **B:** przycisk CC w prawym górnym rogu odtwarzacza (jak w YouTube), a dolny rząd bez przycisku napisów.
+4. **Tłumaczenie automatyczne** (YouTube odrzucił 21 z 22 prób, 9.2):
+   - **A (rekomenduję):** robię je jako ostatni krok Etapu 26, z uczciwą obsługą odmowy („YouTube nie udostępnił teraz tłumaczenia”, „Spróbuj ponownie”, napisy źródłowe zostają). Po teście na Twoim telefonie, także z kontem, decydujesz, czy zostaje; jeśli zawodzi, usuwam pozycję menu i przełącznik przed wydaniem.
+   - **B:** pomijamy teraz (zgodnie z zasadą ze specyfikacji) i wracamy, gdy problem zniknie.
+   - **C:** inne źródło tłumaczenia (zewnętrzny serwis albo tłumaczenie w telefonie). Nie polecam: wymaga zgody z sekcji 8 (dane poza YouTube albo usługi Google Play).
+5. **Schemat bazy dla napisów offline:**
+   - **A (rekomenduję):** jedna nowa kolumna w `downloads` z listą wybranych ścieżek (migracja 6→7 jednym `ALTER TABLE`, test instrumentalny), a pliki napisów obok filmu. Zadanie pobierania wie, co dociągnąć i co ponowić.
+   - **B:** osobna tabela `download_subtitles` (wiersz na ścieżkę ze stanem). Czyściej przy wielu ścieżkach, ale więcej kodu.
+   - **C:** bez zmiany schematu: napisy pobierane od razu przy zleceniu, bez ponowień w zadaniu.
+6. **Filmy pobrane wcześniej:**
+   - **A (rekomenduję):** nic samo; pozycja „Pobierz napisy” w menu ⋮ pobranego filmu, z tym samym wyborem co w arkuszu.
+   - **B:** dociągać automatycznie do wszystkich pobranych przy Wi-Fi (kilkadziesiąt zapytań do YouTube bez Twojej prośby).
+   - **C:** nie dociągać.
+7. **Napisy w Shorts:**
+   - **A (rekomenduję):** przycisk CC w kolumnie przycisków, domyślnie wyłączony, wybór pamiętany tak jak widok minimalistyczny; napisy nad tytułem. W widoku minimalistycznym zostają, bo ten widok chowa obsługę, a nie treść.
+   - **B:** jak A, ale w widoku minimalistycznym napisy są ukryte.
+   - **C:** bez napisów w Shorts.
+8. **Transkrypcja:**
+   - **A (rekomenduję):** w Etapie 27; wejście z przycisku „Transkrypcja” w rzędzie pod filmem (gdy film ma napisy) i z menu napisów. Lista kwestii już będzie w pamięci, więc to głównie interfejs.
+   - **B:** tylko z menu napisów, bez nowego przycisku pod filmem.
+   - **C:** nie teraz, do sekcji 10.
+
+### 9.10 Źródła
+
+- NewPipe Extractor v0.26.5 (`..\_ref\NewPipeExtractor`): `MediaFormat.java`, `YoutubeStreamExtractor.java` (napisy: 705–734, klienci: 935–1002), `SubtitlesStream.java`; zgłoszenie #1366 (token PO dla napisów)
+- yt-dlp: [#13831 (tłumaczenie automatyczne i 429)](https://github.com/yt-dlp/yt-dlp/issues/13831), `extractor/youtube/_video.py` i `_base.py` w wydaniu 2026.11.23 (token dla napisów); FreeTube #7484 (pusta odpowiedź 200)
+- Media3 1.11.1: pliki `classes.jar` z pamięci Gradle i źródła tagu `1.11.1` (`Cue`, `CueGroup`, `SubtitleView`, `SubtitlePainter`, `DefaultSubtitleParserFactory`, `DefaultMediaSourceFactory`, `RemoteCastPlayer`, `ExoPlayerImplInternal`)
+- Cast: [ścieżki i styl napisów w aplikacji wysyłającej](https://developers.google.com/cast/docs/android_sender/media_tracks), [obsługiwane formaty](https://developers.google.com/cast/docs/media), `TextTrackStyle` w `play-services-cast` 22.3.1
+- Próbki odpowiedzi YouTube i skrypty pomiarowe: `..\_ref\subs-probe`
