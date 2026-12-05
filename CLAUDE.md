@@ -238,6 +238,7 @@ Ekran podzielony na szklane sekcje. Każda opcja włącz/wyłącz to **VynoxTogg
 
 ### 5.10 Aktualizacje w aplikacji (dodane 2026-12-05)
 Wzór: aktualizator z GymTrackerv2. Nowej wersji nie trzeba pobierać ręcznie.
+- Wydania są w publicznym repo `Jaroszeek/vynox-releases` (same pliki APK i opisy wydań; decyzja z 2026-12-05), bo prywatnego repo aplikacja bez logowania nie widzi. Kod zostaje w prywatnym `Jaroszeek/vynox`.
 - Przy otwarciu aplikacji (najwyżej raz na godzinę; przełącznik „Sprawdzaj automatycznie”, domyślnie włączony) i na żądanie w Ustawieniach Vynox czyta listę wydań z GitHuba. Liczy się najnowsze wydanie z tagiem `vX.Y.Z` i plikiem `.apk`, także wstępne; szkice są pomijane.
 - Nowsza wersja (porównanie po `versionCode`, liczonym z wersji: 1.2.3 → 10203) pokazuje okno „Nowa wersja …” z opisem wydania: Aktualizuj albo Później. Po „Później” propozycja zostaje w Ustawieniach i wraca przy następnym uruchomieniu aplikacji.
 - „Aktualizuj”: przy pierwszym razie zgoda w systemowym „Instaluj nieznane aplikacje”, potem pobranie pliku z postępem, sprawdzenie, że to nowsza wersja tej samej aplikacji podpisana tym samym kluczem, i instalacja przez instalator systemu (bez dodatkowego okna, gdy system na to pozwala). Po instalacji aplikacja się zamyka i trzeba ją otworzyć ponownie.

@@ -53,7 +53,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
-            buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repos/Jaroszeek/vynox/releases?per_page=10\"")
+            // Publiczne repo z samymi wydaniami: prywatnego repo z kodem aplikacja bez logowania nie widzi
+            buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repos/Jaroszeek/vynox-releases/releases?per_page=10\"")
             // R8: zmniejszanie i optymalizacja kodu oraz usuwanie nieużywanych zasobów
             optimization {
                 enable = true

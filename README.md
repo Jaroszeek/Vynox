@@ -82,7 +82,7 @@ Bez `keystore.properties` powstaje niepodpisany `app-release-unsigned.apk`.
 
 ### Wersja i aktualizacje w aplikacji
 
-Wersję ustawia `appVersion` w `app/build.gradle.kts`; `versionCode` liczy się z niej sam (1.2.3 → 10203, więc druga i trzecia liczba muszą być mniejsze od 100). Aplikacja czyta listę wydań z GitHuba i proponuje najnowsze, które ma tag `vX.Y.Z` (ten sam numer co `appVersion`), wyższy `versionCode` i plik `.apk` wśród załączników. Wydania wstępne też się liczą, szkice nie. Plik musi być podpisany tym samym kluczem co zainstalowana aplikacja, inaczej aktualizacja zostanie odrzucona.
+Wersję ustawia `appVersion` w `app/build.gradle.kts`; `versionCode` liczy się z niej sam (1.2.3 → 10203, więc druga i trzecia liczba muszą być mniejsze od 100). Aplikacja czyta listę wydań z publicznego repo `Jaroszeek/vynox-releases` (są tam same pliki APK i opisy wydań, a kod jest w repo prywatnym, którego aplikacja bez logowania by nie widziała) i proponuje najnowsze, które ma tag `vX.Y.Z` (ten sam numer co `appVersion`), wyższy `versionCode` i plik `.apk` wśród załączników. Wydania wstępne też się liczą, szkice nie. Plik musi być podpisany tym samym kluczem co zainstalowana aplikacja, inaczej aktualizacja zostanie odrzucona.
 
 Build debug nie sprawdza aktualizacji. Test na emulatorze z lokalnym serwerem zamiast GitHuba (zwykły HTTP do `10.0.2.2` jest dozwolony tylko w buildzie debug):
 
