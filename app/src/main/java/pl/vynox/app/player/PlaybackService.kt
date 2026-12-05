@@ -77,6 +77,8 @@ class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var castProxy: CastProxy
 
+    @Inject lateinit var subtitles: SubtitleController
+
     private val scope = MainScope()
     private var session: MediaSession? = null
     private var settings = AppSettings()
@@ -86,7 +88,7 @@ class PlaybackService : MediaSessionService() {
         val local = buildPlayer()
         local.addListener(DefaultQuality(local))
         val remote = RemoteCastPlayer.Builder(this)
-            .setMediaItemConverter(CastMediaItems(castProxy))
+            .setMediaItemConverter(CastMediaItems(castProxy, mediaItems))
             .setTrackSelector(CastSubtitleSelector())
             .setSeekBackIncrementMs(SEEK_STEP_MS)
             .setSeekForwardIncrementMs(SEEK_STEP_MS)
@@ -111,6 +113,7 @@ class PlaybackService : MediaSessionService() {
         observeSettings(player, local)
         QueueSync(player, queue, videos, downloads, mediaItems, history, accountHistory, { settings }, scope).start(settingsRepository.settings)
         SponsorSkipper(player, sponsorBlock, sponsorSkips, { settings }, scope).start()
+        subtitles.attach(player, scope) { resources.configuration.locales[0].language }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -155,7 +158,9 @@ class PlaybackService : MediaSessionService() {
 
     // Ustawienia domyślne obowiązują całą sesję; zmiana w Ustawieniach działa od razu,
     // a zmiana w odtwarzaczu zostaje, dopóki to samo ustawienie nie zmieni się ponownie.
-    // Wybór ścieżek dotyczy tylko telefonu: telewizor sam dobiera jakość z manifestu, a napisy dostaje razem z filmem
+    // Wybór ścieżek dotyczy tylko telefonu: telewizor sam dobiera jakość z manifestu, a napisy dostaje razem z filmem.
+    // Preferencja napisów w odtwarzaczu obsługuje transmisje (napisy w strumieniu) i telewizor; filmom z sieci
+    // napisy wybiera i rysuje [SubtitleController]
     private fun observeSettings(player: Player, local: Player) {
         val flow = settingsRepository.settings
         scope.launch { flow.collect { settings = it } }

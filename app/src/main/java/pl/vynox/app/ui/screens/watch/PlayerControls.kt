@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,14 +30,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.media3.cast.MediaRouteButton
@@ -50,6 +59,7 @@ import pl.vynox.app.ui.glass.GlassIconButton
 import pl.vynox.app.ui.glass.GlassSlider
 import pl.vynox.app.ui.glass.GlassSurface
 import pl.vynox.app.ui.glass.SliderMark
+import pl.vynox.app.ui.glass.rememberPressScale
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
 import pl.vynox.app.ui.theme.color
@@ -67,6 +77,7 @@ data class ControlsModel(
     val isLive: Boolean,
     val atLiveEdge: Boolean,
     val audioOnly: Boolean,
+    /** Film ma jakiekolwiek napisy; bez nich przycisk jest przygaszony i otwiera listę z informacją. */
     val hasSubtitles: Boolean,
     val subtitlesOn: Boolean,
     val hasAudioTracks: Boolean,
@@ -93,6 +104,7 @@ fun PlayerControls(
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onMenu: (PlayerMenu) -> Unit,
+    onToggleSubtitles: () -> Unit,
     onToggleAudioOnly: () -> Unit,
     onToggleFullscreen: () -> Unit,
     onCollapse: () -> Unit,
@@ -103,10 +115,11 @@ fun PlayerControls(
     onPip: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    onBottomBarHeight: (Int) -> Unit = {},
 ) {
     var seekPreviewMs by remember { mutableStateOf<Long?>(null) }
     Box(modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).padding(contentPadding)) {
-        TopRow(model, castPicker, onMenu, onToggleAudioOnly, onCollapse, onPip, Modifier.align(Alignment.TopCenter))
+        TopRow(model, castPicker, onMenu, onToggleSubtitles, onToggleAudioOnly, onCollapse, onPip, Modifier.align(Alignment.TopCenter))
         val preview = seekPreviewMs
         if (preview != null) {
             SeekPreview(preview, model.durationMs, Modifier.align(Alignment.Center))
@@ -122,7 +135,8 @@ fun PlayerControls(
                 QueueButton(model.hasNext, R.drawable.ic_skip_next, stringResource(R.string.player_next), onNext)
             }
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp)) {
+        // Wysokość dolnego rzędu zna ekran filmu: napisy przesuwają się nad pasek postępu
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { onBottomBarHeight(it.height) }.padding(horizontal = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (model.isLive) {
                     LiveBadge(model.atLiveEdge, onGoLive)
@@ -174,6 +188,7 @@ private fun TopRow(
     model: ControlsModel,
     castPicker: MediaRouteButtonState,
     onMenu: (PlayerMenu) -> Unit,
+    onToggleSubtitles: () -> Unit,
     onToggleAudioOnly: () -> Unit,
     onCollapse: () -> Unit,
     onPip: () -> Unit,
@@ -186,14 +201,10 @@ private fun TopRow(
         // Na telewizorze jakość i dźwięk dobiera odbiornik, a obraz zawsze jest widoczny
         if (!model.casting && !model.audioOnly) ControlButton(R.drawable.ic_quality, stringResource(R.string.player_quality)) { onMenu(PlayerMenu.QUALITY) }
         ControlButton(R.drawable.ic_speed, stringResource(R.string.player_speed)) { onMenu(PlayerMenu.SPEED) }
-        if (model.hasSubtitles) {
-            ControlButton(
-                if (model.subtitlesOn) R.drawable.ic_subtitles_filled else R.drawable.ic_subtitles,
-                stringResource(R.string.player_subtitles),
-            ) { onMenu(PlayerMenu.SUBTITLES) }
-        }
+        // Ścieżka dźwięku jest tylko w części filmów, więc stoi przed napisami: przycisk napisów nie zmienia miejsca
+        if (model.hasAudioTracks && !model.casting) ControlButton(R.drawable.ic_audio_track, stringResource(R.string.player_audio_track)) { onMenu(PlayerMenu.AUDIO) }
+        SubtitlesButton(model.hasSubtitles, model.subtitlesOn, onToggleSubtitles) { onMenu(PlayerMenu.SUBTITLES) }
         if (model.casting) return@Row
-        if (model.hasAudioTracks) ControlButton(R.drawable.ic_audio_track, stringResource(R.string.player_audio_track)) { onMenu(PlayerMenu.AUDIO) }
         ControlButton(
             if (model.audioOnly) R.drawable.ic_audio_only_filled else R.drawable.ic_audio_only,
             stringResource(R.string.player_audio_only),
@@ -215,6 +226,51 @@ private fun CastButton(state: MediaRouteButtonState) {
 @Composable
 private fun ControlButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
     GlassIconButton(onClick, painterResource(icon), description, glass = false)
+}
+
+/**
+ * Napisy: dotknięcie włącza je albo wyłącza, a przytrzymanie otwiera listę ścieżek. Przycisk jest zawsze
+ * w tym samym miejscu; gdy film nie ma napisów, jest przygaszony.
+ */
+@Composable
+private fun SubtitlesButton(available: Boolean, on: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val description = stringResource(R.string.player_subtitles)
+    val unavailable = stringResource(R.string.subtitles_unavailable)
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val scale = rememberPressScale(interaction, pressedScale = 0.88f)
+    Box(
+        Modifier
+            .size(48.dp)
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            }
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Switch,
+                onLongClickLabel = stringResource(R.string.subtitles_choose),
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = description
+                toggleableState = ToggleableState(on)
+                if (!available) stateDescription = unavailable
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painterResource(if (on) R.drawable.ic_subtitles_filled else R.drawable.ic_subtitles),
+            contentDescription = null,
+            Modifier.size(24.dp).alpha(if (available) 1f else 0.38f),
+            tint = VynoxTheme.colors.textPrimary,
+        )
+    }
 }
 
 @Composable
@@ -305,7 +361,7 @@ private val PreviewModel = ControlsModel(
 private fun PlayerControlsPreview() {
     VynoxTheme {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-            PlayerControls(PreviewModel, rememberMediaRouteButtonState(), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            PlayerControls(PreviewModel, rememberMediaRouteButtonState(), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }
@@ -316,7 +372,7 @@ private fun PlayerControlsPreview() {
 private fun PlayerControlsLivePreview() {
     VynoxTheme {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-            PlayerControls(PreviewModel.copy(isLive = true, atLiveEdge = false, showPlay = true), rememberMediaRouteButtonState(), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            PlayerControls(PreviewModel.copy(isLive = true, atLiveEdge = false, showPlay = true, hasSubtitles = false), rememberMediaRouteButtonState(), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

@@ -55,12 +55,16 @@ fun countLabel(@PluralsRes plural: Int, count: Long): String {
     return pluralStringResource(plural, quantity, compact)
 }
 
-// Nazwy języków podaje system w języku interfejsu, więc nie trzeba ich tłumaczyć
+/**
+ * Nazwy języków podaje system w języku interfejsu, więc nie trzeba ich tłumaczyć. Jako pozycja listy
+ * nazwa zaczyna się wielką literą; [inSentence] zostawia ją tak, jak pisze się w środku zdania („polski”).
+ */
 @Composable
 @ReadOnlyComposable
-fun languageName(tag: String): String {
+fun languageName(tag: String, inSentence: Boolean = false): String {
     val locale = LocalConfiguration.current.locales[0]
-    return Locale.forLanguageTag(tag).getDisplayName(locale).replaceFirstChar { it.titlecase(locale) }
+    val name = Locale.forLanguageTag(tag).getDisplayName(locale)
+    return if (inSentence) name else name.replaceFirstChar { it.titlecase(locale) }
 }
 
 enum class AgeUnit { YEARS, MONTHS, WEEKS, DAYS, HOURS, MINUTES }

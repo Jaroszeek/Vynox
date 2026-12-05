@@ -158,6 +158,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     val player by watch.player.collectAsStateWithLifecycle()
     val queue by watch.queue.collectAsStateWithLifecycle()
     val sponsor by watch.sponsor.collectAsStateWithLifecycle()
+    val subtitles by watch.subtitles.collectAsStateWithLifecycle()
     val route = navigator.currentRoute
     // Shorts zajmują cały ekran, więc wstrzymany film nie wisi nad nimi w mini-playerze
     val mainPlaying = player?.let { rememberPlayerState(it) }?.isPlaying == true
@@ -313,6 +314,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                     queue = queue,
                     player = player,
                     sponsor = sponsor,
+                    subtitles = subtitles,
                     settings = settings,
                     miniPlayerHidden = miniPlayerHidden,
                     miniPlayerBottom = {
@@ -332,6 +334,10 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                         onRemove = watch::removeFromQueue,
                         onSkipSegment = watch::skipSegment,
                         onUndoSkip = watch::undoSkip,
+                        onToggleSubtitles = watch::toggleSubtitles,
+                        onSelectSubtitles = watch::selectSubtitles,
+                        onRetrySubtitles = watch::retrySubtitles,
+                        onSubtitlesEnabled = watch::setSubtitlesEnabled,
                     ),
                 )
             },

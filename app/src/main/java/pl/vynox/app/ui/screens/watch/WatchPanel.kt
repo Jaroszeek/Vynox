@@ -59,7 +59,9 @@ import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.SponsorSegment
+import pl.vynox.app.domain.model.SubtitleTrack
 import pl.vynox.app.player.QueueState
+import pl.vynox.app.player.SubtitleState
 import pl.vynox.app.player.setAudioOnly
 import pl.vynox.app.ui.components.LocalContentActions
 import pl.vynox.app.ui.components.labelRes
@@ -88,6 +90,10 @@ class WatchActions(
     val onRemove: (Int) -> Unit,
     val onSkipSegment: (SponsorSegment) -> Unit,
     val onUndoSkip: () -> Unit,
+    val onToggleSubtitles: () -> Boolean,
+    val onSelectSubtitles: (SubtitleTrack?) -> Unit,
+    val onRetrySubtitles: () -> Unit,
+    val onSubtitlesEnabled: (Boolean) -> Unit,
 )
 
 /**
@@ -105,6 +111,7 @@ fun WatchPanel(
     queue: QueueState,
     player: Player?,
     sponsor: SponsorUiState,
+    subtitles: SubtitleState,
     settings: AppSettings,
     miniPlayerHidden: Boolean,
     miniPlayerBottom: () -> Float,
@@ -172,8 +179,16 @@ fun WatchPanel(
                     VideoPlayer(
                         player = player,
                         state = playerState,
+                        subtitles = subtitles,
                         thumbnailUrl = (shown.content as? WatchContent.Ready)?.details?.video?.thumbnailUrl ?: queue.current?.thumbnailUrl,
                         fullscreen = bigVideo,
+                        // W mini-playerze napisów nie ma: przy tej wielkości byłyby nieczytelne
+                        subtitleMode = when {
+                            inPip -> SubtitleMode.PIP
+                            !state.expanded -> null
+                            fullscreen.isFullscreen -> SubtitleMode.FULLSCREEN
+                            else -> SubtitleMode.EMBEDDED
+                        },
                         // Gest zwijania musi trwać do końca, więc o interakcji decyduje stan docelowy, nie animacja
                         interactive = !inPip && state.expanded,
                         showControls = !showsMini,
@@ -197,6 +212,10 @@ fun WatchPanel(
                             },
                             onSkipSegment = actions.onSkipSegment,
                             onUndoSkip = actions.onUndoSkip,
+                            onToggleSubtitles = actions.onToggleSubtitles,
+                            onSelectSubtitles = actions.onSelectSubtitles,
+                            onRetrySubtitles = actions.onRetrySubtitles,
+                            onSubtitlesEnabled = actions.onSubtitlesEnabled,
                         ),
                         modifier = Modifier
                             .then(if (bigVideo) Modifier.fillMaxSize() else Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))

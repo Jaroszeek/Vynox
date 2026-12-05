@@ -36,26 +36,31 @@ fun <T> ChoiceSheet(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = VynoxTheme.colors
     GlassBottomSheet(visible = visible, onDismiss = onDismiss) {
         Text(title, Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
         Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).selectableGroup()) {
             options.forEach { option ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .selectable(option == selected, role = Role.RadioButton) {
-                            onSelect(option)
-                            onDismiss()
-                        }
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(optionLabel(option), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    if (option == selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.accent)
+                SheetOption(optionLabel(option), option == selected) {
+                    onSelect(option)
+                    onDismiss()
                 }
             }
         }
+    }
+}
+
+/** Wiersz opcji w arkuszu wyboru; rodzic oznacza listę jako `selectableGroup`. */
+@Composable
+fun SheetOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        if (selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = VynoxTheme.colors.accent)
     }
 }
 

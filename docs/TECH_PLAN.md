@@ -518,7 +518,7 @@ Wersje sprawdzone 14.10.2026. W Etapie 1 i przy dodawaniu każdej biblioteki spr
 
 ## 9. Napisy (rozpoznanie 2026-12-05, plan Etapów 25–27)
 
-Stan: **plan czeka na akceptację**, pytania są w 9.9. W kodzie aplikacji nic się nie zmieniło.
+Stan: **plan zaakceptowany 2026-12-05**, na wszystkie pytania z 9.9 odpowiedź A. Etap 25 zrobiony (0.25.0); co wyszło inaczej niż w planie, opisuje 9.11.
 
 Skąd wiem: **[na żywo]** = zapytania do YouTube z 2026-12-05 (bez konta, jedno IP; próbki w `..\_ref\subs-probe`), **[źródła]** = kod biblioteki w wersji, której używa Vynox, **[kod]** = Vynox 0.24.0, **[niesprawdzone]** = wniosek bez próby.
 
@@ -661,7 +661,7 @@ Proponuję trzy etapy zamiast dwóch. Zakres z przykładu („źródła, wybór,
 
 Próbki do testów: krótkie wycinki prawdziwych odpowiedzi w `app/src/test/resources`, a nie całe napisy (to cudze teksty).
 
-### 9.9 Pytania do Ciebie
+### 9.9 Pytania do Ciebie (odpowiedzi 2026-12-05: wszędzie A)
 
 1. **Podział na etapy:**
    - **A (rekomenduję):** trzy etapy jak w 9.8.
@@ -693,6 +693,16 @@ Próbki do testów: krótkie wycinki prawdziwych odpowiedzi w `app/src/test/reso
    - **A (rekomenduję):** w Etapie 27; wejście z przycisku „Transkrypcja” w rzędzie pod filmem (gdy film ma napisy) i z menu napisów. Lista kwestii już będzie w pamięci, więc to głównie interfejs.
    - **B:** tylko z menu napisów, bez nowego przycisku pod filmem.
    - **C:** nie teraz, do sekcji 10.
+
+### 9.11 Etap 25: co wyszło inaczej niż w planie
+
+- **Cast na razie po staremu.** Odtwarzacz nie dostaje już `SubtitleConfiguration` (N2), więc ścieżki dla telewizora trzyma `StreamMediaItems` (rejestr na film), a `CastMediaItems` bierze je stamtąd i dalej podaje surowe WebVTT przez pośrednika. W trakcie Cast i przy transmisjach menu i przycisk CC działają na ścieżkach Media3 jak dotąd; oczyszczone kwestie i styl na telewizorze to Etap 27.
+- **Napisy z telewizji tracą położenie w poziomie.** Okna z `ccCols` (siatka 32 kolumn) po naszym łamaniu linii stałyby w przypadkowych miejscach, więc zostaje im tylko wysokość; pozostałe pozycje autora są respektowane.
+- **Przycisk CC stoi za przyciskiem ścieżki dźwięku**, który jest tylko w części filmów; inaczej przycisk napisów zmieniałby miejsce między filmami.
+- **Pobranie ścieżki ma własny limit 10 s.** Wspólny klient czeka na odpowiedź do 30 s (pobieranie filmów), więc po zerwaniu sieci komunikat o błędzie przychodził po pół minucie.
+- **Etykiety po zmianie napisów** („Napisy: polski · przytrzymaj, aby zmienić”) są tylko przy napisach rysowanych przez Vynox; przy transmisji i Cast stan pokazuje sam przycisk.
+- **Podział japońskiego bez słownika.** Linie łamiemy po znakach przestankowych; w tekście bez interpunkcji podział może wypaść w środku wyrazu (granice wyrazów dałby `BreakIterator` z ICU, niedostępny w testach na JVM).
+- Nazwy pól stylów autora (`pens`) potwierdzone na próbce: `bAttr`, `iAttr`, `fcForeColor`, `foForeAlpha`; podkreślenia (`uAttr`) nie widziałem, więc go nie ma.
 
 ### 9.10 Źródła
 

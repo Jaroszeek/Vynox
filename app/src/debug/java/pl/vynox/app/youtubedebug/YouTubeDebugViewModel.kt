@@ -103,7 +103,7 @@ class YouTubeDebugViewModel @Inject constructor(
     // Ta sama zamiana co w sesji Cast, więc widać dokładnie to, co dostałby odbiornik
     fun startCastProxy() {
         val details = (state.value.result as? DebugResult.VideoResult)?.details ?: return
-        val media = mediaItems.build(details)?.let { CastMediaItems(castProxy).toMediaQueueItem(it).media } ?: return
+        val media = mediaItems.build(details)?.let { CastMediaItems(castProxy, mediaItems).toMediaQueueItem(it).media } ?: return
         val subtitles = media.mediaTracks.orEmpty().map { "${it.language} (${it.name}): ${it.contentId}" }
         state.update { it.copy(castUrl = (listOf(media.contentUrl ?: media.contentId) + subtitles).joinToString("\n")) }
     }

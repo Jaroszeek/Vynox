@@ -18,7 +18,7 @@ val keystoreProperties = rootProject.file("keystore.properties").takeIf { it.isF
 
 // Wersja wydania. versionCode liczy się z niej (1.2.3 → 10203), tak samo jak aktualizator w aplikacji liczy go
 // z tagu wydania, więc druga i trzecia liczba muszą zostać poniżej 100. -PappVersion podmienia wersję w teście aktualizatora
-val appVersion = providers.gradleProperty("appVersion").getOrElse("0.24.0")
+val appVersion = providers.gradleProperty("appVersion").getOrElse("0.25.0")
 val appVersionCode = appVersion.split('.').map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
 
 android {

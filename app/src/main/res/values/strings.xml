@@ -160,6 +160,15 @@
     <string name="player_speed">Playback speed</string>
     <string name="player_subtitles">Subtitles</string>
     <string name="player_subtitles_off">Off</string>
+    <string name="subtitles_group_auto">Auto-generated</string>
+    <string name="subtitles_choose">Choose subtitles</string>
+    <string name="subtitles_unavailable">Unavailable</string>
+    <string name="subtitles_notice_on">Subtitles: %1$s · hold to change</string>
+    <string name="subtitles_notice_off">Subtitles off</string>
+    <string name="subtitles_notice_missing">No subtitles: %1$s</string>
+    <string name="subtitles_error">Couldn’t load subtitles</string>
+    <string name="subtitles_none_video">This video has no subtitles</string>
+    <string name="subtitles_none_live">This live stream has no subtitles</string>
     <string name="player_audio_track">Audio track</string>
     <string name="player_track_default">Default</string>
     <string name="player_audio_only">Audio only</string>

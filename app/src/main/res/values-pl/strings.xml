@@ -148,6 +148,15 @@
     <string name="player_speed">Prędkość odtwarzania</string>
     <string name="player_subtitles">Napisy</string>
     <string name="player_subtitles_off">Wyłączone</string>
+    <string name="subtitles_group_auto">Automatyczne</string>
+    <string name="subtitles_choose">Wybierz napisy</string>
+    <string name="subtitles_unavailable">Niedostępne</string>
+    <string name="subtitles_notice_on">Napisy: %1$s · przytrzymaj, aby zmienić</string>
+    <string name="subtitles_notice_off">Napisy wyłączone</string>
+    <string name="subtitles_notice_missing">Brak napisów: %1$s</string>
+    <string name="subtitles_error">Nie udało się wczytać napisów</string>
+    <string name="subtitles_none_video">Ten film nie ma napisów</string>
+    <string name="subtitles_none_live">Ta transmisja nie ma napisów</string>
     <string name="player_audio_track">Ścieżka dźwiękowa</string>
     <string name="player_track_default">Domyślna</string>
     <string name="player_audio_only">Tylko audio</string>

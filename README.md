@@ -5,6 +5,7 @@ Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 - odtwarzanie z linku (także ze schowka), wyszukiwarka z podpowiedziami i filtrami
 - ekran główny z propozycjami, Shorts w pionowym przewijaniu (także w widoku minimalistycznym), subskrypcje
 - odtwarzacz z wyborem jakości (do 4K), prędkością, napisami, ścieżkami audio, trybem „tylko audio”, gestami, mini-playerem, PiP i odtwarzaniem w tle
+- napisy: czytelne kwestie także z napisów automatycznych (bez powtórzonych linii), włączane same w preferowanym języku, z przyciskiem CC (dotknięcie przełącza, przytrzymanie wybiera ścieżkę); nie zasłaniają kontrolek i nie zatrzymują filmu, gdy się nie wczytają
 - komentarze pod filmem z sortowaniem i odpowiedziami
 - Chromecast: wysyłanie filmu na telewizor i z powrotem bez utraty miejsca, z napisami wybranymi w odtwarzaczu
 - powiadomienia o nowych filmach z kanałów z włączonym dzwonkiem, a przy premierach i zapowiedzianych transmisjach z terminem i drugie przy starcie

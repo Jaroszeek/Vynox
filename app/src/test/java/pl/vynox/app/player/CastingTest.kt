@@ -3,6 +3,7 @@ package pl.vynox.app.player
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import pl.vynox.app.data.youtube.subtitleUrl
 
 class CastingTest {
 
@@ -21,11 +22,14 @@ class CastingTest {
     }
 
     @Test
-    fun subtitlesForCastAreWebVtt() {
+    fun subtitleUrlSwitchesFormat() {
         assertEquals(
             "https://www.youtube.com/api/timedtext?v=abc&lang=pl&fmt=vtt&name=x",
-            asWebVtt("https://www.youtube.com/api/timedtext?v=abc&lang=pl&fmt=ttml&name=x"),
+            subtitleUrl("https://www.youtube.com/api/timedtext?v=abc&lang=pl&fmt=ttml&name=x", "vtt"),
         )
-        assertEquals("https://www.youtube.com/api/timedtext?fmt=vtt", asWebVtt("https://www.youtube.com/api/timedtext?fmt=srv3"))
+        assertEquals("https://www.youtube.com/api/timedtext?fmt=json3", subtitleUrl("https://www.youtube.com/api/timedtext?fmt=srv3", "json3"))
+        // Adres z odpowiedzi odtwarzacza dla konta może nie mieć formatu wcale
+        assertEquals("https://www.youtube.com/api/timedtext?v=abc&fmt=json3", subtitleUrl("https://www.youtube.com/api/timedtext?v=abc", "json3"))
+        assertEquals("https://www.youtube.com/api/timedtext?fmt=json3", subtitleUrl("https://www.youtube.com/api/timedtext", "json3"))
     }
 }

@@ -83,6 +83,11 @@ internal fun Tracks.videoCandidates(): List<VideoCandidate> = groups.withIndex()
         }
     }
 
+/** Czy grana ścieżka obrazu jest w HDR. */
+fun Tracks.isPlayingHdr(): Boolean = groups.any { group ->
+    group.type == C.TRACK_TYPE_VIDEO && (0 until group.length).any { group.isTrackSelected(it) && isHdrCodec(group.getTrackFormat(it).codecs) }
+}
+
 private fun Tracks.options(type: Int): List<TrackOption> = groups.withIndex()
     .filter { (_, group) -> group.type == type && group.isSupported }
     .map { (index, group) -> TrackOption(index, group.getTrackFormat(0).language, group.getTrackFormat(0).label, group.isSelected) }

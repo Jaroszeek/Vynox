@@ -30,6 +30,7 @@ import pl.vynox.app.data.sponsorblock.SponsorBlock
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.SegmentAction
 import pl.vynox.app.domain.model.SponsorSegment
+import pl.vynox.app.domain.model.SubtitleTrack
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
 import pl.vynox.app.domain.repository.PlaylistSource
@@ -37,6 +38,8 @@ import pl.vynox.app.player.PlaybackQueue
 import pl.vynox.app.player.PlayerConnection
 import pl.vynox.app.player.QueueState
 import pl.vynox.app.player.SponsorSkips
+import pl.vynox.app.player.SubtitleController
+import pl.vynox.app.player.SubtitleState
 import pl.vynox.app.player.placeholderVideo
 import javax.inject.Inject
 
@@ -84,7 +87,8 @@ class WatchViewModel @Inject constructor(
     private val playbackQueue: PlaybackQueue,
     private val sponsorSkips: SponsorSkips,
     sponsorBlock: SponsorBlock,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
+    private val subtitleController: SubtitleController,
     history: WatchHistoryDao,
     connection: PlayerConnection,
 ) : ViewModel() {
@@ -93,6 +97,7 @@ class WatchViewModel @Inject constructor(
     val uiState: StateFlow<WatchUiState> = state.asStateFlow()
     val player: StateFlow<Player?> = connection.player
     val queue: StateFlow<QueueState> = playbackQueue.queue
+    val subtitles: StateFlow<SubtitleState> = subtitleController.state
 
     /** Obejrzana część filmów dla pasków postępu na kartach. */
     val progress: StateFlow<Map<String, Float>> = history.progress()
@@ -208,6 +213,16 @@ class WatchViewModel @Inject constructor(
     fun skipSegment(segment: SponsorSegment) {
         player.value?.seekTo(segment.endMs)
     }
+
+    /** @return false, gdy film nie ma napisów do włączenia */
+    fun toggleSubtitles(): Boolean = subtitleController.toggle()
+
+    fun selectSubtitles(track: SubtitleTrack?) = subtitleController.select(track)
+
+    fun retrySubtitles() = subtitleController.retry()
+
+    /** „Napisy domyślnie” przy napisach ze strumienia i na telewizorze, które wybiera sam odtwarzacz. */
+    fun setSubtitlesEnabled(enabled: Boolean) = settingsRepository.update { it.copy(subtitlesByDefault = enabled) }
 
     fun previous() = playbackQueue.previous()
 

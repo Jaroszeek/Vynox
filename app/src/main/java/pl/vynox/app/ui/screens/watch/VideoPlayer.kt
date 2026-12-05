@@ -1,5 +1,6 @@
 package pl.vynox.app.ui.screens.watch
 
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -33,12 +34,15 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.cast.rememberMediaRouteButtonState
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.ui.compose.ContentFrame
@@ -57,9 +60,19 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import pl.vynox.app.R
 import pl.vynox.app.domain.model.SponsorSegment
+import pl.vynox.app.domain.model.SubtitleCue
+import pl.vynox.app.domain.model.SubtitleTrack
+import pl.vynox.app.domain.subtitles.sameLanguage
+import pl.vynox.app.domain.subtitles.tracksIn
 import pl.vynox.app.player.QualityOption
+import pl.vynox.app.player.SubtitleNotice
+import pl.vynox.app.player.SubtitleState
+import pl.vynox.app.player.SubtitleStatus
 import pl.vynox.app.player.TrackOption
+import pl.vynox.app.player.activeCues
 import pl.vynox.app.player.audioOptions
+import pl.vynox.app.player.inLanguage
+import pl.vynox.app.player.isPlayingHdr
 import pl.vynox.app.player.qualityOptions
 import pl.vynox.app.player.selectAudio
 import pl.vynox.app.player.selectQuality
@@ -81,6 +94,15 @@ import pl.vynox.app.ui.theme.color
 
 private const val CONTROLS_TIMEOUT_MS = 3_000L
 private const val PROGRESS_TICK_MS = 250L
+private const val SUBTITLE_NOTICE_MS = 3_000L
+private const val SUBTITLE_ERROR_MS = 6_000L
+
+// Górny rząd kontrolek (przyciski 48 dp z odstępem 4 dp); w tym pasie stoi też wskaźnik 2x
+private val TopBarHeight = 56.dp
+private val NoticeHeight = 48.dp
+
+// Tyle miejsca od krawędzi zajmuje wysunięty pasek jasności albo głośności
+private val LevelBarWidth = 96.dp
 
 private val FullscreenControlsInsets: WindowInsets
     @Composable get() = WindowInsets.safeDrawing.union(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom))
@@ -97,20 +119,30 @@ class VideoPlayerCallbacks(
     val onPanelDragStopped: (Float) -> Unit,
     val onSkipSegment: (SponsorSegment) -> Unit,
     val onUndoSkip: () -> Unit,
+    /** Zwraca false, gdy nie ma czego włączyć: wtedy otwiera się lista ścieżek. */
+    val onToggleSubtitles: () -> Boolean,
+    val onSelectSubtitles: (SubtitleTrack?) -> Unit,
+    val onRetrySubtitles: () -> Unit,
+    /** Zapis „Napisy domyślnie” przy napisach, których nie rysuje Vynox (transmisja, telewizor). */
+    val onSubtitlesEnabled: (Boolean) -> Unit,
 )
 
 /**
  * Obraz filmu z kontrolkami, gestami, napisami i menu; w trybie „tylko audio” zamiast obrazu
  * miniatura. Bez [interactive] (mini-player, PiP) zostaje sam obraz, a bez [showControls]
  * (w trakcie zwijania) gesty działają dalej, ale kontrolki są schowane.
+ *
+ * @param subtitleMode tryb, od którego zależy wielkość napisów; null je ukrywa (mini-player)
  */
 @OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayer(
     player: Player,
     state: PlayerState,
+    subtitles: SubtitleState,
     thumbnailUrl: String?,
     fullscreen: Boolean,
+    subtitleMode: SubtitleMode?,
     interactive: Boolean,
     showControls: Boolean,
     hasPrevious: Boolean,
@@ -135,7 +167,9 @@ fun VideoPlayer(
     // Przy filmie na telewizorze telefon może zgasnąć
     KeepScreenOn(state.isPlaying && !state.isRemote)
 
-    val subtitles = state.tracks.subtitleOptions()
+    // Transmisja ma napisy w strumieniu (podaje je Media3), a przy Cast pokazuje je telewizor
+    val externalSubtitles = subtitles.videoId == null || state.isRemote
+    val textTracks = state.tracks.subtitleOptions()
     val audioTracks = state.tracks.audioOptions()
     val durationMs = progress.durationMs
     val marks = remember(sponsor.marked, durationMs) {
@@ -158,8 +192,8 @@ fun VideoPlayer(
         isLive = state.isLive,
         atLiveEdge = state.atLiveEdge,
         audioOnly = state.audioOnly,
-        hasSubtitles = subtitles.isNotEmpty(),
-        subtitlesOn = subtitles.any { it.selected },
+        hasSubtitles = if (externalSubtitles) textTracks.isNotEmpty() else subtitles.tracks.isNotEmpty(),
+        subtitlesOn = if (externalSubtitles) textTracks.any { it.selected } else subtitles.selected != null,
         hasAudioTracks = audioTracks.size > 1,
         fullscreen = fullscreen,
         hasPrevious = hasPrevious,
@@ -173,14 +207,35 @@ fun VideoPlayer(
         action()
     }
 
+    val controlsShown = controlsVisible && showControls && interactive
+    // Pasek przewijania nie może leżeć w strefie gestu „do ekranu głównego”
+    val controlsPadding = if (fullscreen) FullscreenControlsInsets.asPaddingValues() else PaddingValues()
+    val sponsorBottom = if (controlsVisible && showControls) 72.dp else 12.dp
+    var bottomBarHeight by remember { mutableIntStateOf(0) }
+    var sponsorHeight by remember { mutableIntStateOf(0) }
+    val notice = subtitleMessage(subtitles).takeIf { interactive && !externalSubtitles }
+    val topBar = if (controlsShown || gestures.boosting) TopBarHeight else 0.dp
+    val obstacles = with(LocalDensity.current) {
+        val bottomInset = if (interactive) controlsPadding.calculateBottomPadding() else 0.dp
+        val top = topBar + if (notice != null) NoticeHeight else 0.dp
+        SubtitleObstacles(
+            top = if (top > 0.dp) controlsPadding.calculateTopPadding() + top else 0.dp,
+            bottom = maxOf(
+                if (controlsShown) bottomInset + bottomBarHeight.toDp() else 0.dp,
+                if (interactive && sponsorHeight > 0) bottomInset + sponsorBottom + sponsorHeight.toDp() else 0.dp,
+            ),
+            sides = if (gestures.brightness != null || gestures.volume != null) LevelBarWidth else 0.dp,
+        )
+    }
+    val cues = when {
+        subtitleMode == null || state.isRemote || state.error != null -> emptyList()
+        externalSubtitles -> remember(state.cues) { state.cues.toSubtitleCues() }
+        else -> rememberActiveCues(player, subtitles.cues)
+    }
+
     Box(modifier.background(Color.Black)) {
         ContentFrame(player, Modifier.fillMaxSize(), shutter = { Artwork(thumbnailUrl) })
         if (state.audioOnly || state.isRemote) Artwork(thumbnailUrl)
-        Subtitles(
-            cues = state.cues,
-            large = fullscreen,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (controlsVisible && interactive) 72.dp else 12.dp),
-        )
         if (interactive) {
             Box(
                 Modifier.fillMaxSize().playerGestures(
@@ -209,6 +264,14 @@ fun VideoPlayer(
                         interactions++
                         menu = selected
                     },
+                    onToggleSubtitles = interacted {
+                        val toggled = if (externalSubtitles) {
+                            toggleTextTrack(player, textTracks, subtitles.language, callbacks.onSubtitlesEnabled)
+                        } else {
+                            callbacks.onToggleSubtitles()
+                        }
+                        if (!toggled) menu = PlayerMenu.SUBTITLES
+                    },
                     onToggleAudioOnly = interacted { player.setAudioOnly(!state.audioOnly) },
                     onToggleFullscreen = interacted(callbacks.onToggleFullscreen),
                     onCollapse = callbacks.onCollapse,
@@ -217,16 +280,37 @@ fun VideoPlayer(
                     onPrevious = interacted(callbacks.onPrevious),
                     onNext = interacted(callbacks.onNext),
                     onPip = callbacks.onPip,
-                    // Pasek przewijania nie może leżeć w strefie gestu „do ekranu głównego”
-                    contentPadding = if (fullscreen) FullscreenControlsInsets.asPaddingValues() else PaddingValues(),
+                    contentPadding = controlsPadding,
+                    onBottomBarHeight = { bottomBarHeight = it },
                 )
             }
+        }
+        // Nad przyciemnieniem kontrolek, żeby tekst nie szarzał; dotyku nie przechwytują
+        if (subtitleMode != null) {
+            SubtitleOverlay(
+                cues = cues,
+                mode = subtitleMode,
+                videoAspect = state.videoSize.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height },
+                obstacles = obstacles,
+                hdr = state.tracks.isPlayingHdr(),
+            )
+        }
+        if (interactive) {
+            SubtitleNoticePill(
+                text = notice?.text,
+                onRetry = callbacks.onRetrySubtitles.takeIf { notice?.failed == true },
+                modifier = Modifier.align(Alignment.TopCenter).padding(controlsPadding).padding(top = topBar + 8.dp),
+            )
             // Nad kontrolkami, a gdy schowane, przy dolnej krawędzi; w pełnym ekranie poza strefą gestów systemu
             val sponsorPadding = Modifier
                 .then(if (fullscreen) Modifier.windowInsetsPadding(FullscreenControlsInsets) else Modifier)
-                .padding(start = 12.dp, end = 12.dp, bottom = if (controlsVisible && showControls) 72.dp else 12.dp)
+                .padding(start = 12.dp, end = 12.dp, bottom = sponsorBottom)
             // Komunikat nad przyciskiem: po pominięciu sponsora często zaczyna się kolejny segment
-            Column(sponsorPadding.align(Alignment.BottomEnd), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                sponsorPadding.align(Alignment.BottomEnd).onSizeChanged { sponsorHeight = it.height },
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 SkipNotice(sponsor.lastSkip, callbacks.onUndoSkip)
                 SponsorSkipButton(skippable, { skippable?.let(callbacks.onSkipSegment) })
             }
@@ -236,7 +320,106 @@ fun VideoPlayer(
             state.error?.let { PlaybackError(it, callbacks.onRetry) }
         }
     }
-    PlayerMenus(menu, player, state, subtitles, audioTracks, onDismiss = { menu = null })
+    val subtitleMenu = if (externalSubtitles) {
+        textTrackMenu(player, textTracks, state.isLive, callbacks.onSubtitlesEnabled)
+    } else {
+        subtitleMenu(subtitles, callbacks)
+    }
+    PlayerMenus(menu, player, state, subtitleMenu, audioTracks, onDismiss = { menu = null })
+}
+
+/** Kwestie do pokazania w bieżącej chwili filmu; nowa wartość (i przerysowanie) tylko przy zmianie kwestii. */
+@Composable
+private fun rememberActiveCues(player: Player, cues: List<SubtitleCue>): List<SubtitleCue> {
+    if (cues.isEmpty()) return emptyList()
+    return produceState(emptyList(), player, cues) { activeCues(player, cues).collect { value = it } }.value
+}
+
+private class SubtitleMessage(val text: String, val failed: Boolean)
+
+/** Komunikat o napisach nad obrazem: błąd wczytania albo krótka etykieta po zmianie; oba znikają same. */
+@Composable
+private fun subtitleMessage(subtitles: SubtitleState): SubtitleMessage? {
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(subtitles.status, subtitles.selected) {
+        failed = subtitles.status == SubtitleStatus.FAILED
+        delay(SUBTITLE_ERROR_MS)
+        failed = false
+    }
+    var shown by remember { mutableStateOf<SubtitleNotice?>(null) }
+    val notice = subtitles.notice
+    LaunchedEffect(notice?.id) {
+        // Komunikat sprzed otwarcia ekranu (np. z odtwarzania w tle) już się nie pokazuje
+        val remaining = notice?.let { SUBTITLE_NOTICE_MS - (SystemClock.elapsedRealtime() - it.atMs) } ?: 0
+        if (remaining > 0) {
+            shown = notice
+            delay(remaining)
+        }
+        shown = null
+    }
+    if (failed) return SubtitleMessage(stringResource(R.string.subtitles_error), failed = true)
+    val text = when (shown?.kind) {
+        SubtitleNotice.Kind.ON -> stringResource(R.string.subtitles_notice_on, languageName(shown?.track?.languageTag ?: subtitles.language, inSentence = true))
+        SubtitleNotice.Kind.OFF -> stringResource(R.string.subtitles_notice_off)
+        SubtitleNotice.Kind.MISSING -> stringResource(R.string.subtitles_notice_missing, languageName(subtitles.language, inSentence = true))
+        null -> return null
+    }
+    return SubtitleMessage(text, failed = false)
+}
+
+/** Lista ścieżek filmu, którego napisy rysuje Vynox: ręczne i automatyczne osobno, preferowany język na górze. */
+@Composable
+private fun subtitleMenu(subtitles: SubtitleState, callbacks: VideoPlayerCallbacks): SubtitleMenuModel {
+    val tracks = subtitles.tracks.sortedByDescending { sameLanguage(it.languageTag, subtitles.language) }
+    val groups = listOf(false to R.string.player_subtitles, true to R.string.subtitles_group_auto).mapNotNull { (auto, title) ->
+        val items = tracks.filter { it.isAutoGenerated == auto }
+            .map { track -> SubtitleMenuItem(languageName(track.languageTag), track == subtitles.selected) { callbacks.onSelectSubtitles(track) } }
+        if (items.isEmpty()) null else SubtitleMenuGroup(stringResource(title), items)
+    }
+    return SubtitleMenuModel(
+        off = SubtitleMenuItem(stringResource(R.string.player_subtitles_off), subtitles.selected == null) { callbacks.onSelectSubtitles(null) },
+        groups = groups,
+        message = when {
+            tracks.isEmpty() -> stringResource(R.string.subtitles_none_video)
+            tracksIn(tracks, subtitles.language).isEmpty() ->
+                stringResource(R.string.subtitles_notice_missing, languageName(subtitles.language, inSentence = true))
+            else -> null
+        },
+        onRetry = callbacks.onRetrySubtitles.takeIf { subtitles.status == SubtitleStatus.FAILED },
+    )
+}
+
+/** Lista napisów ze strumienia (transmisja) albo z telewizora; pusta ma informację zamiast pozycji. */
+@Composable
+private fun textTrackMenu(player: Player, options: List<TrackOption>, live: Boolean, persist: (Boolean) -> Unit): SubtitleMenuModel {
+    val items = options.map { option ->
+        SubtitleMenuItem(trackLabel(option), option.selected) {
+            persist(true)
+            player.selectSubtitles(option)
+        }
+    }
+    return SubtitleMenuModel(
+        off = SubtitleMenuItem(stringResource(R.string.player_subtitles_off), options.none { it.selected }) {
+            persist(false)
+            player.selectSubtitles(null)
+        },
+        groups = if (items.isEmpty()) emptyList() else listOf(SubtitleMenuGroup(stringResource(R.string.player_subtitles), items)),
+        message = stringResource(if (live) R.string.subtitles_none_live else R.string.subtitles_none_video).takeIf { items.isEmpty() },
+    )
+}
+
+/**
+ * Dotknięcie przycisku napisów przy napisach ze strumienia: włącza ścieżkę w preferowanym języku
+ * (a gdy jej nie ma, pierwszą) albo wyłącza.
+ * @return false, gdy nie ma żadnej ścieżki
+ */
+private fun toggleTextTrack(player: Player, options: List<TrackOption>, language: String, persist: (Boolean) -> Unit): Boolean {
+    val on = options.any { it.selected }
+    val option = if (on) null else options.inLanguage(listOf(language)) { it.language } ?: options.firstOrNull()
+    if (!on && option == null) return false
+    persist(!on)
+    player.selectSubtitles(option)
+    return true
 }
 
 @Composable
@@ -244,7 +427,7 @@ private fun PlayerMenus(
     menu: PlayerMenu?,
     player: Player,
     state: PlayerState,
-    subtitles: List<TrackOption>,
+    subtitles: SubtitleMenuModel,
     audioTracks: List<TrackOption>,
     onDismiss: () -> Unit,
 ) {
@@ -271,15 +454,7 @@ private fun PlayerMenus(
         onSelect = player::setPlaybackSpeed,
         onDismiss = onDismiss,
     )
-    ChoiceSheet(
-        visible = menu == PlayerMenu.SUBTITLES,
-        title = stringResource(R.string.player_subtitles),
-        options = listOf<TrackOption?>(null) + subtitles,
-        selected = subtitles.firstOrNull { it.selected },
-        optionLabel = { option -> option?.let { trackLabel(it) } ?: stringResource(R.string.player_subtitles_off) },
-        onSelect = player::selectSubtitles,
-        onDismiss = onDismiss,
-    )
+    SubtitleMenu(menu == PlayerMenu.SUBTITLES, subtitles, onDismiss)
     ChoiceSheet(
         visible = menu == PlayerMenu.AUDIO,
         title = stringResource(R.string.player_audio_track),
@@ -317,23 +492,6 @@ private fun CastingBadge(modifier: Modifier = Modifier) {
 @Composable
 private fun Artwork(url: String?) {
     AsyncImage(url, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-}
-
-@Composable
-private fun Subtitles(cues: List<Cue>, large: Boolean, modifier: Modifier = Modifier) {
-    val lines = cues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) }
-    if (lines.isEmpty()) return
-    Column(modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        lines.forEach { line ->
-            Text(
-                line,
-                Modifier.background(Color.Black.copy(alpha = 0.65f), VynoxShapes.Small).padding(horizontal = 8.dp, vertical = 2.dp),
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
 }
 
 @Composable
@@ -381,7 +539,7 @@ private fun SkipNotice(segment: SponsorSegment?, onUndo: () -> Unit, modifier: M
 
 /** [value] albo ostatnia niepusta wartość: treść, która znika z animacją, nie traci etykiety w trakcie znikania. */
 @Composable
-private fun <T : Any> rememberLastNonNull(value: T?): T? {
+internal fun <T : Any> rememberLastNonNull(value: T?): T? {
     val last = remember { mutableStateOf(value) }
     SideEffect { if (value != null) last.value = value }
     return value ?: last.value
