@@ -750,7 +750,7 @@ Próbki do testów: krótkie wycinki prawdziwych odpowiedzi w `app/src/test/reso
 | Polecane dla Ciebie | InnerTube `next` (filmy „następne”) dla 3 ostatnio oglądanych filmów na stronę, przeplatane; kolejna strona sięga dalej w historię |
 | Polecane przez YouTube | `FEwhat_to_watch` z konta (to samo, co Główna po zalogowaniu); bez konta półki nie ma |
 | Nowe | RSS do 16 kanałów: z 60 ostatnich wpisów historii i z lokalnych subskrypcji, filmy nie starsze niż 14 dni |
-| Wybiły się, tematy | wyszukiwarka YouTube (InnerTube `search`) z zapytaniem „A\|B\|"C D"” i filtrem w `params` |
+| Wybiły się, tematy | wyszukiwarka YouTube (InnerTube `search`) z zapytaniem „A\|B\|"C D"” i filtrem w `params`; tylko właściwe wyniki, bez półek wtrącanych między nie („Inni oglądali też”) |
 
 - **Filtry wyszukiwarki** (parametr `sp` ze strony wyników, sprawdzone na żywo): `EgQIBBAB` = filmy z ostatniego miesiąca, `CAMSBAgDEAE=` = filmy z ostatniego tygodnia od najczęściej oglądanych. Operator `|` z nazwami w cudzysłowach zwraca filmy właśnie tych twórców.
 - **Tematy** to stałe w `ExploreTopics.kt`, osobno po polsku i po angielsku (inne języki dostają angielskie). Nazwy twórców nadają półce charakter, hasła ją dopełniają. „Wybiły się” szuka czasowników w pierwszej osobie („kupiłem”, „I built”), bo samo sortowanie po wyświetleniach daje teledyski i zwiastuny, i wyklucza gry dla dzieci (`-roblox -minecraft …`).
@@ -758,7 +758,26 @@ Próbki do testów: krótkie wycinki prawdziwych odpowiedzi w `app/src/test/reso
 - **Odświeżanie** (`data/home/FreshPages.kt`, używa go też Główna dla każdej kategorii): lista pamięta, co pokazała (do zamknięcia aplikacji). Odświeżenie bierze początek źródła bez pokazanych filmów, a gdy to mniej niż 8, czyta dalej od miejsca, w którym lista skończyła się ostatnio (do 2 stron). Gdy nic nowego nie ma, zaczyna od początku.
 
 **Ograniczenia**
-- Zapytania idą z `hl=en-GB` (parser liczb i dat rozumie tylko angielski), więc filmy z tytułem przetłumaczonym przez twórcę pokazują tytuł angielski. Tak jest w całej aplikacji; zmiana na język aplikacji wymaga parsera liczb i dat po polsku.
-- Wyszukiwarka czasem dokłada film spoza tematu (np. gościnny występ twórcy z listy).
+- Wyszukiwarka czasem dokłada film spoza tematu (np. gościnny występ twórcy z listy albo film małego kanału o tym twórcy). Widać to zwłaszcza wtedy, gdy filmy samych twórców zabrała już półka wyżej („Polecane dla Ciebie”).
 - Pełne odświeżenie „Odkryj” to ok. 2 zapytania na półkę, która już się wczytała.
 - Skrypty pomiarowe: `..\_ref\explore-probe` (`search.py`, `related.py`).
+
+### 10.1 Listy w języku aplikacji (poprawka 0.28.1, 2026-12-13)
+
+**Problem:** wszystkie zapytania szły z `hl=en-GB`, a wtedy YouTube podaje na listach tytuł przetłumaczony przez twórcę („I Spent 50 Hours in the City of Bans” zamiast „Spędziłem 50h w Mieście Zakazów”). Ekran filmu pokazywał oryginał, lista obok tłumaczenie.
+
+**Dlaczego nie wystarczyło zmienić języka:** NewPipe czyta skróty liczb i daty tylko po angielsku (`Utils.mixedNumberWordToLong`: „1,1 mln” dałoby 1; `TimeAgoParser` nie zna „godz.”, „mies.”), a ekstraktor nowych kart ma to wprost w komentarzu („language dependant (en-GB)”). Dlatego NewPipe zostaje przy `en-GB`, a po polsku pytają tylko nasze własne zapytania, czytane naszym parserem.
+
+**Rozwiązanie**
+- `contentLocalization(endpoint)` (`data/innertube/InnerTubeText.kt`): język aplikacji polski → `hl=pl`, każdy inny → `en-GB`. Używają go oba własne zapytania InnerTube: anonimowe `postWebInnerTube` i `AccountInnerTube.post` (feedy z konta). Wyjątek: `player` zostaje po angielsku, bo z niego czytamy powody blokad i nazwy ścieżek.
+- Własny parser tekstu w tym samym pliku, po polsku i po angielsku: `countOf` („1 129 890 wyświetleń”, „1,1 mln”, „34 tys.”, „1.2M views”; tysiące i jednostki YouTube rozdziela twardą spacją) i `timeAgo` („6 dni temu”, „5 godz. temu”, „Transmisja odbyła się 2 dni temu”, „3 days ago”). `timeAgo` zwraca null dla liczby wyświetleń, bo w nowych kartach data i wyświetlenia stoją w jednym wierszu i tylko tak da się je odróżnić. `historyDay` (historia z konta) zna też „Dzisiaj”, „Wczoraj”, polskie dni tygodnia i miesiące.
+- Listy przeniesione z ekstraktorów NewPipe na własny parser (`data/youtube/InnerTubeLists.kt`):
+  - **wyszukiwarka** (`InnerTubeSearchSource`, InnerTube `search`): filtry to te same `params`, których używa NewPipe (`YoutubeSearchQueryHandlerFactory.getSearchParameter`); `parseSearch` bierze tylko elementy leżące wprost na liście wyników: filmy (`videoRenderer`), kanały (`channelRenderer` i karta `officialCardViewModel` na górze wyników) oraz playlisty (`lockupViewModel`). Podpowiedzi zostają z NewPipe.
+  - **podobne filmy** (`RelatedVideos`, InnerTube `next`): „Dla Ciebie” na Głównej bez konta (wcześniej pełna ekstrakcja każdego filmu z historii, teraz jedno lekkie zapytanie), „Polecane dla Ciebie” w „Odkryj” oraz lista pod filmem i autoodtwarzanie (`VideoRepository.detailsWithRelated`). Pod filmem zapytanie biegnie równolegle z ekstrakcją; gdy się nie uda albo nie zdąży w 2 s po niej, zostają podobne z NewPipe. Odtwarzacz, Shorts, pobieranie i odświeżanie adresów pytają jak dotąd (`details`), bez dodatkowego zapytania.
+- Komentarze też przychodzą teraz w języku aplikacji (to samo zapytanie `next`); liczby i daty czyta ten sam parser.
+
+**Co zostaje po staremu** (NewPipe, `en-GB`, więc tytuł może być przetłumaczony): strona kanału, playlista i chipsy Głównej bez konta poza „Dla Ciebie” (Na żywo, Muzyka, Gry, Podcasty, Filmy). Subskrypcje bez konta idą z RSS, gdzie tytuły są zawsze oryginalne. Przy angielskim języku aplikacji nic się nie zmienia (twórca, który podał angielski tytuł, pokazuje się po angielsku).
+
+**Sprawdzone:** na emulatorze po polsku Główna, „Odkryj”, wyszukiwarka (wszystkie filtry, doczytywanie), podobne pod filmem i komentarze; po angielsku to samo wyrywkowo. Testy na prawdziwych odpowiedziach z `hl=pl` (`app/src/test/resources/innertube/*_pl.json`, przycięte skryptem `..\_ref\explore-probe\fixture_pl.py`).
+
+**Nie sprawdzone:** odpowiedzi konta po polsku (Główna, Subskrypcje i historia z konta; brak konta na emulatorze). Karty filmów mają tam te same elementy, co w zapytaniach anonimowych. Nagłówki dni w historii konta przyjęte według formatu dat YouTube (takiego jak przy `en-GB`: „Today”, „Friday”, „21 Nov”), bez próbki; nieznany nagłówek dziedziczy dzień po poprzedniej sekcji.

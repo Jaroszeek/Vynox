@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
@@ -20,6 +19,7 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import pl.vynox.app.core.at
 import pl.vynox.app.core.string
 import pl.vynox.app.data.account.AccountRepository
+import pl.vynox.app.data.innertube.contentLocalization
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
 import pl.vynox.app.domain.model.Video
@@ -113,10 +113,11 @@ private fun JsonElement?.reelEntry(): ReelEntry? {
 
 /**
  * Anonimowe zapytanie InnerTube jako klient WEB, przez downloader NewPipe: wersja klienta i nagłówki
- * jak w jego własnych zapytaniach, więc wyglądają tak samo.
+ * jak w jego własnych zapytaniach, więc wyglądają tak samo. Odpowiedź jest w języku aplikacji
+ * ([contentLocalization]), więc jej liczby i daty czyta się przez `countOf` i `timeAgo`.
  */
 internal fun postWebInnerTube(endpoint: String, fields: JsonObjectBuilder.() -> Unit): JsonObject {
-    val localization = NewPipe.getPreferredLocalization()
+    val localization = contentLocalization(endpoint)
     val body = buildJsonObject {
         putJsonObject("context") {
             putJsonObject("client") {

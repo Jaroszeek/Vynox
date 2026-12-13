@@ -36,9 +36,23 @@ class AccountHistoryTest {
         assertEquals(LocalDate.of(2025, 12, 24), historyDay("24 Dec", today))
         assertEquals(LocalDate.of(2024, 11, 21), historyDay("21 Nov 2024", today))
         assertEquals(LocalDate.of(2024, 11, 21), historyDay("Nov 21, 2024", today))
-        assertNull(historyDay("Wczoraj", today))
         assertNull(historyDay("31 Feb", today))
         assertNull(historyDay(null, today))
+    }
+
+    @Test
+    fun `history day headers in Polish`() {
+        assertEquals(today, historyDay("Dzisiaj", today))
+        assertEquals(LocalDate.of(2026, 11, 28), historyDay("Wczoraj", today))
+        assertEquals(LocalDate.of(2026, 11, 27), historyDay("piątek", today))
+        assertEquals(LocalDate.of(2026, 11, 25), historyDay("Środa", today))
+        assertEquals(LocalDate.of(2026, 11, 22), historyDay("niedziela", today))
+        assertEquals(LocalDate.of(2026, 11, 21), historyDay("21 lis", today))
+        assertEquals(LocalDate.of(2026, 10, 3), historyDay("3 paź", today))
+        assertEquals(LocalDate.of(2025, 12, 24), historyDay("24 gru", today))
+        assertEquals(LocalDate.of(2024, 11, 21), historyDay("21 lis 2024", today))
+        assertEquals(LocalDate.of(2024, 3, 1), historyDay("1 marca 2024", today))
+        assertNull(historyDay("Polecane", today))
     }
 
     @Test

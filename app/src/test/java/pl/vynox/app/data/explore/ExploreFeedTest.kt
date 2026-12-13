@@ -7,7 +7,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pl.vynox.app.data.innertube.parseFeed
+import pl.vynox.app.data.innertube.parseSearch
 import pl.vynox.app.domain.model.ExploreShelf
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.player.placeholderVideo
@@ -73,10 +73,10 @@ class ExploreFeedTest {
     fun searchResponseGivesVideosAndNextPage() {
         // Początek prawdziwej odpowiedzi wyszukiwarki (2026-12-13, filtr „ostatni miesiąc”)
         val json = Json.parseToJsonElement(javaClass.getResource("/innertube/search_month.json")!!.readText()).jsonObject
-        val page = parseFeed(json)
-        assertEquals(3, page.videos.size)
-        assertNotNull(page.continuation)
-        val first = page.videos.first()
+        val (items, continuation) = parseSearch(json)
+        assertEquals(3, items.size)
+        assertNotNull(continuation)
+        val first = items.first() as Video
         assertEquals("3jT0GXiZm2Q", first.id)
         assertEquals("Astrofaza", first.channelName)
         assertTrue(first.title.isNotBlank() && first.thumbnailUrl != null && first.channelId!!.startsWith("UC"))

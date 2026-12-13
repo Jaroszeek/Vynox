@@ -258,7 +258,7 @@ class WatchViewModel @Inject constructor(
         detailsJob?.cancel()
         detailsJob = viewModelScope.launch {
             // Bez sieci pobrany film i tak gra z plików, więc ekran pokazuje to, co o nim zapisaliśmy
-            val details = videos.details(videoId).recoverCatching { downloads.offlineDetails(videoId) ?: throw it }
+            val details = videos.detailsWithRelated(videoId).recoverCatching { downloads.offlineDetails(videoId) ?: throw it }
             val content = details.fold(
                 onSuccess = {
                     playbackQueue.update(it.video)

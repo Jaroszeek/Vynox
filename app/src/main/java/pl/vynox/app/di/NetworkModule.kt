@@ -16,7 +16,7 @@ import pl.vynox.app.data.youtube.InnerTubeShortsSource
 import pl.vynox.app.data.youtube.NewPipeChannelSource
 import pl.vynox.app.data.youtube.NewPipeKioskSource
 import pl.vynox.app.data.youtube.NewPipePlaylistSource
-import pl.vynox.app.data.youtube.NewPipeSearchSource
+import pl.vynox.app.data.youtube.InnerTubeSearchSource
 import pl.vynox.app.data.youtube.NewPipeSubscriptionFeed
 import pl.vynox.app.domain.repository.AccountFeedSource
 import pl.vynox.app.domain.repository.BroadcastSource
@@ -54,7 +54,7 @@ abstract class YouTubeModule {
     abstract fun bindStreamResolver(impl: AccountPlaybackResolver): StreamResolver
 
     @Binds
-    abstract fun bindSearchSource(impl: NewPipeSearchSource): SearchSource
+    abstract fun bindSearchSource(impl: InnerTubeSearchSource): SearchSource
 
     @Binds
     abstract fun bindChannelSource(impl: NewPipeChannelSource): ChannelSource

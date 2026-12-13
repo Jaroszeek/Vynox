@@ -11,8 +11,6 @@ import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
 import org.schabi.newpipe.extractor.feed.FeedInfo
 import org.schabi.newpipe.extractor.kiosk.KioskInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
-import org.schabi.newpipe.extractor.search.SearchInfo
-import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import pl.vynox.app.core.AppError
@@ -22,14 +20,12 @@ import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
 import pl.vynox.app.domain.model.PlaylistDetails
-import pl.vynox.app.domain.model.SearchFilter
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
 import pl.vynox.app.domain.model.YouTubeItem
 import pl.vynox.app.domain.repository.ChannelSource
 import pl.vynox.app.domain.repository.KioskSource
 import pl.vynox.app.domain.repository.PlaylistSource
-import pl.vynox.app.domain.repository.SearchSource
 import pl.vynox.app.domain.repository.StreamResolver
 import pl.vynox.app.domain.repository.SubscriptionFeedSource
 import java.util.concurrent.ConcurrentHashMap
@@ -41,30 +37,6 @@ private const val YOUTUBE = "https://www.youtube.com/"
 class NewPipeStreamResolver @Inject constructor(private val newPipe: NewPipeService) : StreamResolver {
     override suspend fun resolve(videoId: String): Result<VideoDetails> = newPipe.call {
         StreamInfo.getInfo(newPipe.youtube, "${YOUTUBE}watch?v=$videoId").toDetails()
-    }
-}
-
-class NewPipeSearchSource @Inject constructor(private val newPipe: NewPipeService) : SearchSource {
-
-    override suspend fun search(query: String, filter: SearchFilter, page: PageToken?): Result<Paged<YouTubeItem>> = newPipe.call {
-        val handler = newPipe.youtube.searchQHFactory.fromQuery(query, listOf(filter.toNewPipe()), "")
-        if (page == null) {
-            val info = SearchInfo.getInfo(newPipe.youtube, handler)
-            Paged(info.relatedItems.mapNotNull { it.toYouTubeItem() }, info.nextPage?.toToken())
-        } else {
-            SearchInfo.getMoreItems(newPipe.youtube, handler, page.value as Page).toPaged { it.toYouTubeItem() }
-        }
-    }
-
-    override suspend fun suggestions(query: String): Result<List<String>> = newPipe.call {
-        newPipe.youtube.suggestionExtractor.suggestionList(query)
-    }
-
-    private fun SearchFilter.toNewPipe() = when (this) {
-        SearchFilter.ALL -> YoutubeSearchQueryHandlerFactory.ALL
-        SearchFilter.VIDEOS -> YoutubeSearchQueryHandlerFactory.VIDEOS
-        SearchFilter.CHANNELS -> YoutubeSearchQueryHandlerFactory.CHANNELS
-        SearchFilter.PLAYLISTS -> YoutubeSearchQueryHandlerFactory.PLAYLISTS
     }
 }
 

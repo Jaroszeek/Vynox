@@ -4,7 +4,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import pl.vynox.app.data.db.WatchHistoryDao
-import pl.vynox.app.data.youtube.VideoRepository
+import pl.vynox.app.data.youtube.RelatedVideos
 import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
@@ -23,7 +23,7 @@ private const val SEEDS_PER_PAGE = 4
  */
 class AnonymousHomeFeed @Inject constructor(
     private val kiosks: KioskSource,
-    private val videos: VideoRepository,
+    private val related: RelatedVideos,
     private val history: WatchHistoryDao,
 ) : HomeFeedSource {
 
@@ -36,11 +36,11 @@ class AnonymousHomeFeed @Inject constructor(
         val offset = page?.value as? Int ?: 0
         val seeds = history.recent(SEEDS_PER_PAGE, offset)
         if (seeds.isEmpty()) return if (offset == 0) kiosks.kiosk(HomeCategory.LIVE) else Result.success(Paged(emptyList(), null))
-        val results = coroutineScope { seeds.map { async { videos.details(it.videoId) } }.awaitAll() }
+        val results = coroutineScope { seeds.map { async { related.of(it.videoId) } }.awaitAll() }
         if (results.all { it.isFailure }) return Result.failure(results.first().exceptionOrNull()!!)
         val seedIds = seeds.map { it.videoId }.toSet()
-        val items = interleave(results.map { it.getOrNull()?.related.orEmpty() })
-            .filter { !it.isShort && it.id !in seedIds }
+        val items = interleave(results.map { it.getOrNull().orEmpty() })
+            .filter { it.id !in seedIds }
             .distinctBy { it.id }
         val next = PageToken(offset + SEEDS_PER_PAGE).takeIf { seeds.size == SEEDS_PER_PAGE }
         return Result.success(Paged(items, next))

@@ -5,10 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
-import org.schabi.newpipe.extractor.localization.Localization
-import org.schabi.newpipe.extractor.localization.TimeAgoPatternsManager
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
-import org.schabi.newpipe.extractor.utils.Utils
 import pl.vynox.app.core.array
 import pl.vynox.app.core.at
 import pl.vynox.app.core.findAll
@@ -16,9 +13,11 @@ import pl.vynox.app.core.string
 import pl.vynox.app.data.youtube.shortThumbnail
 import pl.vynox.app.domain.model.AccountProfile
 import pl.vynox.app.domain.model.ChannelSummary
+import pl.vynox.app.domain.model.PlaylistSummary
 import pl.vynox.app.domain.model.Video
+import pl.vynox.app.domain.model.YouTubeItem
+import pl.vynox.app.domain.model.key
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDate
 
 /** Strona feedu z konta: filmy w kolejności z YouTube i token kolejnej strony. */
@@ -44,6 +43,23 @@ internal fun parseFeed(json: JsonObject): FeedPage {
         true
     }
     return FeedPage(videos.distinctBy { it.id }, continuation)
+}
+
+/**
+ * Wyniki wyszukiwarki w kolejności YouTube: filmy, kanały i playlisty leżące wprost na liście wyników,
+ * bez półek wtrącanych między nie („Inni oglądali też”, Shorts), i token kolejnej strony.
+ */
+internal fun parseSearch(json: JsonObject): Pair<List<YouTubeItem>, String?> {
+    val items = json.findAll("itemSectionRenderer").flatMap { it.at("contents").array() }.mapNotNull { item ->
+        val video = item.at("videoRenderer")
+        video?.videoRenderer()?.copy(isShort = video.at("navigationEndpoint", "reelWatchEndpoint") != null)
+            ?: item.at("channelRenderer")?.channelRenderer()
+            ?: item.at("officialCardViewModel")?.channelCard()
+            ?: item.at("lockupViewModel")?.let { it.lockup() ?: it.playlistLockup() }
+    }
+    val continuation = json.findAll("continuationItemRenderer")
+        .firstNotNullOfOrNull { it.at("continuationEndpoint", "continuationCommand", "token").string() }
+    return items.distinctBy { it.key }.toList() to continuation
 }
 
 /** Film z historii konta: dokąd go obejrzano i którego dnia (godziny YouTube nie podaje). */
@@ -72,24 +88,30 @@ internal fun parseHistory(json: JsonObject, today: LocalDate): List<AccountWatch
     return watches.distinctBy { it.video.id }
 }
 
-// Nazwy miesięcy przychodzą skrócone różnie („Sep”, „Sept”), więc porównujemy pierwsze trzy litery
-private val MONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+// Nazwy miesięcy przychodzą skrócone różnie („Sep”, „Sept”, „gru”, „grudnia”), więc porównujemy pierwsze trzy litery
+private val MONTHS = listOf(
+    listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"),
+    listOf("sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"),
+)
+private val POLISH_WEEKDAYS = listOf("poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela")
 
 /**
- * Nagłówek dnia w historii konta („Today”, „Yesterday”, „Friday”, „21 Nov”, „Nov 21, 2025”) jako data;
- * null, gdy to coś innego. Tekst jest w języku zapytań (en), a kolejność dnia i miesiąca zależy od regionu.
+ * Nagłówek dnia w historii konta jako data; null, gdy to coś innego. Tekst jest w języku zapytań, po angielsku
+ * („Today”, „Yesterday”, „Friday”, „21 Nov”, „Nov 21, 2025”) albo po polsku („Dzisiaj”, „Wczoraj”, „piątek”,
+ * „21 lis”, „21 lis 2025”), a kolejność dnia i miesiąca zależy od regionu.
  */
 internal fun historyDay(label: String?, today: LocalDate): LocalDate? {
-    if (label == null) return null
-    if (label == "Today") return today
-    if (label == "Yesterday") return today.minusDays(1)
-    DayOfWeek.entries.firstOrNull { it.name.equals(label, ignoreCase = true) }?.let { weekday ->
+    val name = label?.trim()?.lowercase() ?: return null
+    if (name == "today" || name == "dzisiaj" || name == "dziś") return today
+    if (name == "yesterday" || name == "wczoraj") return today.minusDays(1)
+    val weekday = DayOfWeek.entries.firstOrNull { it.name.lowercase() == name } ?: POLISH_WEEKDAYS.indexOf(name).takeIf { it >= 0 }?.let { DayOfWeek.of(it + 1) }
+    if (weekday != null) {
         // Dzień tygodnia to zawsze ostatni taki dzień przed dzisiejszym
         val daysAgo = (today.dayOfWeek.value - weekday.value + 7) % 7
         return today.minusDays(if (daysAgo == 0) 7L else daysAgo.toLong())
     }
-    val words = label.split(' ', ',', '.').filter(String::isNotEmpty)
-    val month = words.firstNotNullOfOrNull { word -> MONTHS.indexOf(word.take(3).lowercase()).takeIf { it >= 0 } } ?: return null
+    val words = name.split(' ', ',', '.').filter(String::isNotEmpty)
+    val month = words.firstNotNullOfOrNull { word -> MONTHS.firstNotNullOfOrNull { names -> names.indexOf(word.take(3)).takeIf { it >= 0 } } } ?: return null
     val day = words.firstOrNull { it.length <= 2 && it.all(Char::isDigit) }?.toInt() ?: return null
     val year = words.firstOrNull { it.length == 4 && it.all(Char::isDigit) }?.toInt()
     val date = runCatching { LocalDate.of(year ?: today.year, month + 1, day) }.getOrNull() ?: return null
@@ -229,14 +251,50 @@ private fun short(id: String, title: String?, views: String?) = Video(
 
 private fun JsonElement.channelRenderer(): ChannelSummary? {
     val id = at("channelId").string() ?: return null
+    // Przy kanale z uchwytem pole subskrybentów niesie „@nazwa”, a ich liczba siedzi w polu liczby filmów
+    val subscribers = at("subscriberCountText").text().let { if (it?.startsWith("@") == true) at("videoCountText").text() else it }
     return ChannelSummary(
         id = id,
         name = at("title").text().orEmpty(),
-        avatarUrl = at("thumbnail", "thumbnails").lastUrl()?.let { if (it.startsWith("//")) "https:$it" else it },
-        subscriberCount = null,
+        avatarUrl = at("thumbnail", "thumbnails").lastUrl()?.withScheme(),
+        subscriberCount = subscribers?.let(::countOf),
+        isVerified = at("ownerBadges").array().any { it.at("metadataBadgeRenderer", "style").string()?.startsWith("BADGE_STYLE_TYPE_VERIFIED") == true },
+    )
+}
+
+// Karta kanału na górze wyników („officialCardViewModel”): nazwa, „@nazwa” i „1,3 mln subskrybentów • 468 filmów”
+private fun JsonElement.channelCard(): ChannelSummary? {
+    val id = findAll("subscribeEndpoint").firstNotNullOfOrNull { it.at("channelIds").array().firstOrNull().string() } ?: return null
+    val header = at("header", "pageHeaderViewModel")
+    val details = header.at("metadata", "contentMetadataViewModel", "metadataRows").array()
+        .flatMap { row -> row.at("metadataParts").array().mapNotNull { it.at("text", "content").string() } }
+    return ChannelSummary(
+        id = id,
+        name = header.at("title", "dynamicTextViewModel", "text", "content").string().orEmpty(),
+        avatarUrl = header.at("image", "contentPreviewImageViewModel", "image", "sources").lastUrl()?.withScheme(),
+        subscriberCount = details.firstOrNull { !it.startsWith("@") }?.let(::countOf),
         isVerified = false,
     )
 }
+
+private fun JsonElement.playlistLockup(): PlaylistSummary? {
+    if (at("contentType").string() != "LOCKUP_CONTENT_TYPE_PLAYLIST") return null
+    val id = at("contentId").string() ?: return null
+    val metadata = at("metadata", "lockupMetadataViewModel")
+    val image = at("contentImage", "collectionThumbnailViewModel", "primaryThumbnail", "thumbnailViewModel")
+    return PlaylistSummary(
+        id = id,
+        title = metadata.at("title", "content").string().orEmpty(),
+        uploaderName = metadata.at("metadata", "contentMetadataViewModel", "metadataRows").array().firstOrNull()
+            .at("metadataParts").array().firstOrNull().at("text", "content").string(),
+        thumbnailUrl = image.at("image", "sources").lastUrl(),
+        // Plakietka na miniaturze: „11 filmów”; składanki („Mix”) liczby nie mają
+        videoCount = image.findAll("thumbnailBadgeViewModel").firstNotNullOfOrNull { it.at("text").string()?.let(::countOf) },
+    )
+}
+
+// Avatary bywają podane bez protokołu („//yt3.ggpht.com/…”)
+private fun String.withScheme() = if (startsWith("//")) "https:$this" else this
 
 /** Tekst InnerTube: `simpleText`, `content` albo połączone `runs`. */
 internal fun JsonElement?.text(): String? =
@@ -246,15 +304,3 @@ private fun JsonElement?.lastUrl(): String? = this.array().lastOrNull().at("url"
 
 private fun durationSeconds(text: String): Long? =
     runCatching { YoutubeParsingHelper.parseDurationString(text).toLong() }.getOrNull()?.takeIf { it > 0 }
-
-// „1,234,567 views”, „1.2M views”, „No views”: tekst w języku zapytań (en), jak w NewPipe
-internal fun countOf(text: String): Long? {
-    if (text.none(Char::isDigit)) return null
-    val number = text.substringBefore(' ')
-    // Skrót („1.2M”) liczy NewPipe, a pełną liczbę („1,234,567”) wystarczy oczyścić z separatorów
-    if (number.last().isDigit()) return Utils.removeNonDigitCharacters(number).toLongOrNull()
-    return runCatching { Utils.mixedNumberWordToLong(number) }.getOrNull()
-}
-
-internal fun timeAgo(text: String): Instant? =
-    runCatching { TimeAgoPatternsManager.getTimeAgoParserFor(Localization.DEFAULT)?.parse(text)?.instant }.getOrNull()

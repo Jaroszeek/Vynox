@@ -10,8 +10,9 @@ import pl.vynox.app.data.db.WatchHistoryDao
 import pl.vynox.app.data.home.FreshPages
 import pl.vynox.app.data.home.interleave
 import pl.vynox.app.data.innertube.AccountFeeds
-import pl.vynox.app.data.innertube.parseFeed
+import pl.vynox.app.data.innertube.parseSearch
 import pl.vynox.app.data.youtube.NewPipeService
+import pl.vynox.app.data.youtube.RelatedVideos
 import pl.vynox.app.data.youtube.postWebInnerTube
 import pl.vynox.app.domain.model.ExploreShelf
 import pl.vynox.app.domain.model.PageToken
@@ -48,6 +49,7 @@ private const val MAX_PER_CHANNEL = 2
 @Singleton
 class ExploreFeed @Inject constructor(
     private val newPipe: NewPipeService,
+    private val related: RelatedVideos,
     private val account: AccountFeeds,
     private val accounts: AccountRepository,
     private val channels: SubscriptionFeedSource,
@@ -76,15 +78,11 @@ class ExploreFeed @Inject constructor(
         val offset = page?.value as? Int ?: 0
         val seeds = history.recent(SEEDS_PER_PAGE, offset)
         if (seeds.isEmpty()) return NoShelf
-        val results = coroutineScope { seeds.map { async { related(it.videoId) } }.awaitAll() }
+        val results = coroutineScope { seeds.map { async { related.of(it.videoId) } }.awaitAll() }
         if (results.all { it.isFailure }) return Result.failure(results.first().exceptionOrNull()!!)
         val next = PageToken(offset + SEEDS_PER_PAGE).takeIf { seeds.size == SEEDS_PER_PAGE }
         return Result.success(Paged(interleave(results.map { it.getOrNull().orEmpty() }), next))
     }
-
-    // Samo zapytanie o „następne” filmy: lżejsze niż pełna ekstrakcja ze strumieniami
-    private suspend fun related(videoId: String): Result<List<Video>> =
-        newPipe.call { parseFeed(postWebInnerTube("next") { put("videoId", videoId) }).videos }
 
     private suspend fun newest(): Result<Paged<Video>> {
         val watchedChannels = history.recent(HISTORY_FOR_CHANNELS).mapNotNull { it.channelId }
@@ -105,8 +103,9 @@ class ExploreFeed @Inject constructor(
                 put("continuation", page.value as String)
             }
         }
-        val feed = parseFeed(json)
-        Paged(feed.videos, feed.continuation?.let(::PageToken))
+        // Tylko właściwe wyniki: półki wtrącane między nie („Inni oglądali też”) nie trzymają się tematu
+        val (items, continuation) = parseSearch(json)
+        Paged(items.filterIsInstance<Video>(), continuation?.let(::PageToken))
     }
 }
 

@@ -1,0 +1,470 @@
+{
+ "contents": {
+  "twoColumnSearchResultsRenderer": {
+   "primaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "itemSectionRenderer": {
+        "contents": [
+         {
+          "channelRenderer": {
+           "channelId": "UCH-syFvxNpUB13Qve4-4liA",
+           "title": {
+            "simpleText": "ojwojtek"
+           },
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+             "canonicalBaseUrl": "/@ojwojtek"
+            }
+           },
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "//yt3.ggpht.com/sQj57JkCIn71XteggMOlI1jIprpJUTPrtCot2RBPwPxbIJ0ezpnv1hME2xNhc8a7FP_evl5_iQ=s176-c-k-c0x00ffffff-no-rj-mo",
+              "width": 176,
+              "height": 176
+             }
+            ]
+           },
+           "videoCountText": {
+            "simpleText": "1,31 mln subskrybentów"
+           },
+           "ownerBadges": [
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_VERIFIED",
+              "tooltip": "Zweryfikowano"
+             }
+            }
+           ],
+           "subscriberCountText": {
+            "simpleText": "@ojwojtek"
+           }
+          }
+         },
+         {
+          "lockupViewModel": {
+           "contentImage": {
+            "collectionThumbnailViewModel": {
+             "primaryThumbnail": {
+              "thumbnailViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://i.ytimg.com/vi/y8gvwtXECug/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLByXDWUQTUXhCowl2mXm4jwfxBJBQ",
+                  "width": 720,
+                  "height": 404
+                 }
+                ]
+               },
+               "overlays": [
+                {
+                 "thumbnailOverlayBadgeViewModel": {
+                  "thumbnailBadges": [
+                   {
+                    "thumbnailBadgeViewModel": {
+                     "text": "11 filmów",
+                     "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                    }
+                   }
+                  ],
+                  "position": "THUMBNAIL_OVERLAY_BADGE_POSITION_BOTTOM_END"
+                 }
+                },
+                {}
+               ]
+              }
+             }
+            }
+           },
+           "metadata": {
+            "lockupMetadataViewModel": {
+             "title": {
+              "content": "MAKE POLSKA GUROM"
+             },
+             "metadata": {
+              "contentMetadataViewModel": {
+               "metadataRows": [
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "ojwojtek",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 8,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "browseEndpoint": {
+                         "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                         "canonicalBaseUrl": "/@ojwojtek"
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  {
+                   "text": {
+                    "content": "Playlista",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 9,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "browseEndpoint": {
+                         "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                         "canonicalBaseUrl": "/@ojwojtek"
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ],
+                 "lockupContentMetadataRowExtension": {
+                  "contentType": "METADATA_ROW_CONTENT_TYPE_BYLINE"
+                 }
+                },
+                {
+                 "isSpacerRow": true
+                },
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "SPOTKAŁEM LUDZI, KTÓRZY PRZEŻYLI AUSCHWITZ  | Film dokumentalny · 1:26:45",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 77,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "watchEndpoint": {
+                         "videoId": "y8gvwtXECug",
+                         "playlistId": "PLe9kk1zCpTY0",
+                         "watchEndpointSupportedOnesieConfig": {
+                          "html5PlaybackOnesieConfig": {
+                           "commonConfig": {
+                            "url": "https://rr2---sn-2oi5h5-54.googlevideo.com/initplayback?sour"
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                },
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "NAJLEPSZY FILM o POLSCE (gość. Makłowicz, Małysz, WK, Patec, Pawbeats, Bukowiecki, Kamiński) · 43:07",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 106,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "watchEndpoint": {
+                         "videoId": "5RZHFnTU7JM",
+                         "playlistId": "PLe9kk1zCpTY0",
+                         "watchEndpointSupportedOnesieConfig": {
+                          "html5PlaybackOnesieConfig": {
+                           "commonConfig": {
+                            "url": "https://rr5---sn-i5h7lnl6.googlevideo.com/initplayback?sourc"
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                },
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "Wyświetl całą playlistę",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 23,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "browseEndpoint": {
+                         "browseId": "VLPLe9kk1zCpTY0"
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                }
+               ],
+               "delimiter": " • "
+              }
+             }
+            }
+           },
+           "contentId": "PLe9kk1zCpTY0",
+           "contentType": "LOCKUP_CONTENT_TYPE_PLAYLIST",
+           "rendererContext": {
+            "commandContext": {
+             "onTap": {
+              "innertubeCommand": {
+               "watchEndpoint": {
+                "videoId": "y8gvwtXECug",
+                "playlistId": "PLe9kk1zCpTY0",
+                "params": "OAI%3D",
+                "watchEndpointSupportedOnesieConfig": {
+                 "html5PlaybackOnesieConfig": {
+                  "commonConfig": {
+                   "url": "https://rr2---sn-2oi5h5-54.googlevideo.com/initplayback?sour"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "lockupViewModel": {
+           "contentImage": {
+            "collectionThumbnailViewModel": {
+             "primaryThumbnail": {
+              "thumbnailViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://i.ytimg.com/vi/-iO3fa4cegg/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLAl6Vph7kS66zg-hqO5cxiEHKAdsA",
+                  "width": 720,
+                  "height": 404
+                 }
+                ]
+               },
+               "overlays": [
+                {
+                 "thumbnailOverlayBadgeViewModel": {
+                  "thumbnailBadges": [
+                   {
+                    "thumbnailBadgeViewModel": {
+                     "text": "12 filmów",
+                     "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"
+                    }
+                   }
+                  ],
+                  "position": "THUMBNAIL_OVERLAY_BADGE_POSITION_BOTTOM_END"
+                 }
+                },
+                {}
+               ]
+              }
+             }
+            }
+           },
+           "metadata": {
+            "lockupMetadataViewModel": {
+             "title": {
+              "content": "Chiny"
+             },
+             "metadata": {
+              "contentMetadataViewModel": {
+               "metadataRows": [
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "ojwojtek",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 8,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "browseEndpoint": {
+                         "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                         "canonicalBaseUrl": "/@ojwojtek"
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  {
+                   "text": {
+                    "content": "Playlista",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 9,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "browseEndpoint": {
+                         "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                         "canonicalBaseUrl": "/@ojwojtek"
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ],
+                 "lockupContentMetadataRowExtension": {
+                  "contentType": "METADATA_ROW_CONTENT_TYPE_BYLINE"
+                 }
+                },
+                {
+                 "isSpacerRow": true
+                },
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "Wystawiłem się na Targu Matrymonialnym w Chinach · 11:42",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 59,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "watchEndpoint": {
+                         "videoId": "-iO3fa4cegg",
+                         "playlistId": "PLsw7JcCsccQjFjlmKb2qv92jJdnK1h5oI",
+                         "watchEndpointSupportedOnesieConfig": {
+                          "html5PlaybackOnesieConfig": {
+                           "commonConfig": {
+                            "url": "https://rr5---sn-i5h7lnl6.googlevideo.com/initplayback?sourc"
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                },
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "ZAŁOŻYŁEM SEKRETNY KANAŁ W CHINACH · 13:57",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 47,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "watchEndpoint": {
+                         "videoId": "3rYLblOm-V4",
+                         "playlistId": "PLsw7JcCsccQjFjlmKb2qv92jJdnK1h5oI",
+                         "watchEndpointSupportedOnesieConfig": {
+                          "html5PlaybackOnesieConfig": {
+                           "commonConfig": {
+                            "url": "https://rr1---sn-ab5l6nrd.googlevideo.com/initplayback?sourc"
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                },
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "Wyświetl całą playlistę",
+                    "commandRuns": [
+                     {
+                      "startIndex": 0,
+                      "length": 23,
+                      "onTap": {
+                       "innertubeCommand": {
+                        "browseEndpoint": {
+                         "browseId": "VLPLsw7JcCsccQjFjlmKb2qv92jJdnK1h5oI"
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                }
+               ],
+               "delimiter": " • "
+              }
+             }
+            }
+           },
+           "contentId": "PLsw7JcCsccQjFjlmKb2qv92jJdnK1h5oI",
+           "contentType": "LOCKUP_CONTENT_TYPE_PLAYLIST",
+           "rendererContext": {
+            "commandContext": {
+             "onTap": {
+              "innertubeCommand": {
+               "watchEndpoint": {
+                "videoId": "-iO3fa4cegg",
+                "playlistId": "PLsw7JcCsccQjFjlmKb2qv92jJdnK1h5oI",
+                "params": "OAI%3D",
+                "watchEndpointSupportedOnesieConfig": {
+                 "html5PlaybackOnesieConfig": {
+                  "commonConfig": {
+                   "url": "https://rr5---sn-i5h7lnl6.googlevideo.com/initplayback?sourc"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        ]
+       }
+      },
+      {
+       "continuationItemRenderer": {
+        "continuationEndpoint": {
+         "continuationCommand": {
+          "token": "EsEHEghvandvanRlaxq0B0VnSVFBMGdVZ2dFWVZV"
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

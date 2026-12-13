@@ -137,7 +137,7 @@ internal class QueueSync(
     /** Pierwszy podobny film, który nie grał niedawno (inaczej dwa filmy odbijałyby się w kółko). */
     private suspend fun autoplayCandidate(currentId: String): String? {
         if (!settings().autoplayNext) return null
-        val related = videos.details(currentId).getOrNull()?.related.orEmpty()
+        val related = videos.detailsWithRelated(currentId).getOrNull()?.related.orEmpty()
         return related.firstOrNull { !it.isLive && !it.isShort && it.id !in recent }?.id
     }
 

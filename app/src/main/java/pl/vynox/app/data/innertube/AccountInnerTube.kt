@@ -67,7 +67,7 @@ class AccountInnerTube @Inject constructor(private val http: OkHttpClient) {
         client: InnerTubeClient = InnerTubeClient.WEB,
         fields: JsonObjectBuilder.() -> Unit = {},
     ): InnerTubeResponse {
-        val localization = NewPipe.getPreferredLocalization()
+        val localization = contentLocalization(endpoint)
         val body = buildJsonObject {
             putJsonObject("context") {
                 putJsonObject("client") {

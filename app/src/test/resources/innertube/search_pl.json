@@ -1,0 +1,1239 @@
+{
+ "contents": {
+  "twoColumnSearchResultsRenderer": {
+   "primaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "itemSectionRenderer": {
+        "contents": [
+         {
+          "officialCardViewModel": {
+           "header": {
+            "pageHeaderViewModel": {
+             "title": {
+              "dynamicTextViewModel": {
+               "text": {
+                "content": "ojwojtek"
+               },
+               "rendererContext": {
+                "commandContext": {
+                 "onTap": {
+                  "innertubeCommand": {
+                   "browseEndpoint": {
+                    "browseId": "UCH-syFvxNpUB13Qve4-4liA"
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             "image": {
+              "contentPreviewImageViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "//yt3.ggpht.com/sQj57JkCIn71XteggMOlI1jIprpJUTPrtCot2RBPwPxbIJ0ezpnv1hME2xNhc8a7FP_evl5_iQ=s176-c-k-c0x00ffffff-no-rj-mo",
+                  "width": 176,
+                  "height": 176
+                 }
+                ]
+               },
+               "style": "CONTENT_PREVIEW_IMAGE_STYLE_CIRCLE",
+               "layoutMode": "CONTENT_PREVIEW_IMAGE_LAYOUT_MODE_UNKNOWN",
+               "rendererContext": {
+                "commandContext": {
+                 "onTap": {
+                  "innertubeCommand": {
+                   "browseEndpoint": {
+                    "browseId": "UCH-syFvxNpUB13Qve4-4liA"
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             "metadata": {
+              "contentMetadataViewModel": {
+               "metadataRows": [
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "@ojwojtek"
+                   }
+                  }
+                 ]
+                },
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "1,31 mln subskrybentów"
+                   }
+                  },
+                  {
+                   "text": {
+                    "content": "468 filmów"
+                   }
+                  }
+                 ]
+                }
+               ],
+               "delimiter": "•",
+               "rendererContext": {
+                "commandContext": {
+                 "onTap": {
+                  "innertubeCommand": {
+                   "browseEndpoint": {
+                    "browseId": "UCH-syFvxNpUB13Qve4-4liA"
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             "actions": {
+              "flexibleActionsViewModel": {
+               "actionsRows": [
+                {
+                 "actions": [
+                  {
+                   "subscribeButtonViewModel": {
+                    "subscribeButtonContent": {
+                     "buttonText": "Subskrybuj",
+                     "imageName": "ic_video_youtube",
+                     "subscribeState": {
+                      "key": "EhhVQ0gtc3lGdnhOcFVCMTNRdmU0LTRsaUEgMygB",
+                      "subscribed": false
+                     },
+                     "onTapCommand": {
+                      "innertubeCommand": {
+                       "signInEndpoint": {
+                        "nextEndpoint": {
+                         "subscribeEndpoint": {
+                          "channelIds": [
+                           "UCH-syFvxNpUB13Qve4-4liA"
+                          ],
+                          "params": "EgIIDRgA"
+                         }
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "stateEntityStoreKey": "EhhVQ0gtc3lGdnhOcFVCMTNRdmU0LTRsaUEgMygB",
+                    "disableNotificationBell": false,
+                    "buttonStyle": {
+                     "unsubscribedStateStyle": "SUBSCRIBE_BUTTON_VIEW_MODEL_UNSUBSCRIBED_STATE_STYLE_UNKNOWN",
+                     "subscribedStateStyle": "SUBSCRIBE_BUTTON_VIEW_MODEL_SUBSCRIBED_STATE_STYLE_UNKNOWN",
+                     "subscribeButtonAnimationStyle": "SUBSCRIBE_BUTTON_VIEW_MODEL_ANIMATION_STYLE_CAIRO"
+                    },
+                    "isSignedOut": true,
+                    "backgroundStyle": "SUBSCRIBE_BUTTON_VIEW_MODEL_BACKGROUND_STYLE_UNKNOWN",
+                    "disableSubscribeButton": false,
+                    "channelId": "UCH-syFvxNpUB13Qve4-4liA",
+                    "enableSubscribeButtonPostClickAnimation": true,
+                    "notificationStateEntityStoreKeys": {
+                     "subsNotificationStateKey": "EhhVQ0gtc3lGdnhOcFVCMTNRdmU0LTRsaUEgjAEoAQ%3D%3D"
+                    },
+                    "bellAccessibilityData": {
+                     "offLabel": "Aktualne ustawienie to brak powiadomień. Kliknij, aby zmienić ustawienia powiadomień z kanału ojwojtek.",
+                     "allLabel": "Aktualne ustawienie to otrzymywanie wszystkich powiadomień. Kliknij, aby zmienić ustawienia powiadomień z kanału ojwojtek.",
+                     "occasionalLabel": "Aktualne ustawienie to otrzymywanie spersonalizowanych powiadomień. Kliknij, aby zmienić ustawienia powiadomień z kanału ojwojtek",
+                     "disabledLabel": "Powiadomienia YouTube są wyłączone. Dotknij tutaj, aby zmienić ustawienia powiadomień."
+                    }
+                   }
+                  },
+                  {
+                   "buttonViewModel": {
+                    "title": "Wyświetl kanał",
+                    "onTap": {
+                     "innertubeCommand": {
+                      "browseEndpoint": {
+                       "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                       "canonicalBaseUrl": "/@ojwojtek"
+                      }
+                     }
+                    },
+                    "style": "BUTTON_VIEW_MODEL_STYLE_MONO",
+                    "type": "BUTTON_VIEW_MODEL_TYPE_OUTLINE",
+                    "buttonSize": "BUTTON_VIEW_MODEL_SIZE_DEFAULT"
+                   }
+                  }
+                 ]
+                }
+               ]
+              }
+             },
+             "description": {
+              "descriptionPreviewViewModel": {
+               "description": {
+                "content": "ładnie i brzydko. serio i nie. wspolpraca@ojwojtek.pl & to@ojwojtek.pl"
+               },
+               "maxLines": 2,
+               "rendererContext": {
+                "commandContext": {
+                 "onTap": {
+                  "innertubeCommand": {
+                   "browseEndpoint": {
+                    "browseId": "UCH-syFvxNpUB13Qve4-4liA"
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             "layoutPreset": "PAGE_HEADER_LAYOUT_PRESET_RESPONSIVE_TWO_COLUMN",
+             "disableMaxLinesConstraint": true,
+             "rendererContext": {
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "browseEndpoint": {
+                  "browseId": "UCH-syFvxNpUB13Qve4-4liA"
+                 }
+                }
+               }
+              }
+             }
+            }
+           },
+           "contents": [
+            {
+             "horizontalShelfViewModel": {
+              "items": [
+               {
+                "lockupViewModel": {
+                 "contentImage": {
+                  "thumbnailViewModel": {
+                   "image": {
+                    "sources": [
+                     {
+                      "url": "https://i.ytimg.com/vi/fdSvtvJ1dcs/hq720_custom_2.jpg?sqp=COze-tgG-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLD4Gi6yCqP401Ha6Pdpdt_MkIroXQ",
+                      "width": 720,
+                      "height": 404
+                     }
+                    ]
+                   },
+                   "overlays": [
+                    {
+                     "thumbnailBottomOverlayViewModel": {
+                      "badges": [
+                       {
+                        "thumbnailBadgeViewModel": {
+                         "text": "34:29",
+                         "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT",
+                         "animationActivationTargetId": "fdSvtvJ1dcs",
+                         "animationActivationEntityKey": "Eh8veW91dHViZS9hcHAvd2F0Y2gvcGxheWVyX3N0YXRlIMMCKAE%3D",
+                         "lottieData": {
+                          "url": "https://www.gstatic.com/youtube/img/lottie/audio_indicator/audio_indicator_v2.json",
+                          "settings": {
+                           "loop": true,
+                           "autoplay": true
+                          }
+                         },
+                         "animatedText": "Teraz odtwarzane",
+                         "animationActivationEntitySelectorType": "THUMBNAIL_BADGE_ANIMATION_ENTITY_SELECTOR_TYPE_PLAYER_STATE",
+                         "rendererContext": {}
+                        }
+                       }
+                      ]
+                     }
+                    },
+                    {}
+                   ]
+                  }
+                 },
+                 "metadata": {
+                  "lockupMetadataViewModel": {
+                   "title": {
+                    "content": "Jak wygląda życie dziecka uznanego za BOGA?"
+                   },
+                   "metadata": {
+                    "contentMetadataViewModel": {
+                     "metadataRows": [
+                      {
+                       "metadataParts": [
+                        {
+                         "text": {
+                          "content": "ojwojtek",
+                          "commandRuns": [
+                           {
+                            "startIndex": 0,
+                            "length": 8,
+                            "onTap": {
+                             "innertubeCommand": {
+                              "browseEndpoint": {
+                               "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                               "canonicalBaseUrl": "/@ojwojtek"
+                              }
+                             }
+                            }
+                           }
+                          ]
+                         }
+                        },
+                        {
+                         "text": {
+                          "content": "13 tys. wyświetleń"
+                         }
+                        },
+                        {
+                         "text": {
+                          "content": "47 minut temu"
+                         },
+                         "accessibilityLabel": "47 minut temu"
+                        }
+                       ]
+                      }
+                     ],
+                     "delimiter": " • "
+                    }
+                   }
+                  }
+                 },
+                 "contentId": "fdSvtvJ1dcs",
+                 "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+                 "rendererContext": {
+                  "commandContext": {
+                   "onTap": {
+                    "innertubeCommand": {
+                     "watchEndpoint": {
+                      "videoId": "fdSvtvJ1dcs",
+                      "params": "8gMFDaVBXT0%3D",
+                      "playerParams": "ygUIb2p3b2p0ZWs%3D",
+                      "watchEndpointSupportedOnesieConfig": {
+                       "html5PlaybackOnesieConfig": {
+                        "commonConfig": {
+                         "url": "https://rr2---sn-i5h7lner.googlevideo.com/initplayback?sourc"
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ],
+              "previousButton": {
+               "buttonViewModel": {
+                "iconName": "CHEVRON_LEFT",
+                "style": "BUTTON_VIEW_MODEL_STYLE_MONO",
+                "type": "BUTTON_VIEW_MODEL_TYPE_TEXT",
+                "buttonSize": "BUTTON_VIEW_MODEL_SIZE_DEFAULT",
+                "state": "BUTTON_VIEW_MODEL_STATE_ACTIVE"
+               }
+              },
+              "nextButton": {
+               "buttonViewModel": {
+                "iconName": "CHEVRON_RIGHT",
+                "style": "BUTTON_VIEW_MODEL_STYLE_MONO",
+                "type": "BUTTON_VIEW_MODEL_TYPE_TEXT",
+                "buttonSize": "BUTTON_VIEW_MODEL_SIZE_DEFAULT",
+                "state": "BUTTON_VIEW_MODEL_STATE_ACTIVE"
+               }
+              },
+              "useHeaderChevrons": false,
+              "rendererContext": {}
+             }
+            }
+           ],
+           "reducedHeight": true,
+           "backgroundStyle": "OFFICIAL_CARD_BACKGROUND_STYLE_OUTLINED",
+           "rendererContext": {
+            "commandContext": {
+             "onTap": {
+              "innertubeCommand": {
+               "browseEndpoint": {
+                "browseId": "UCH-syFvxNpUB13Qve4-4liA"
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "gridShelfViewModel": {
+           "contents": [
+            {
+             "shortsLockupViewModel": {
+              "entityId": "shorts-shelf-item-nA8t2sgyuqo",
+              "onTap": {
+               "innertubeCommand": {
+                "reelWatchEndpoint": {
+                 "videoId": "nA8t2sgyuqo",
+                 "playerParams": "8AEBoAMIyAMyuAQUogYVAQMpuot_BDkDNK8n65aKutvQEor1kAcC",
+                 "thumbnail": {
+                  "thumbnails": [
+                   {
+                    "url": "https://i.ytimg.com/vi/nA8t2sgyuqo/frame0.jpg",
+                    "width": 1080,
+                    "height": 1920
+                   }
+                  ],
+                  "isOriginalAspectRatio": true
+                 },
+                 "overlay": {
+                  "reelPlayerOverlayRenderer": {
+                   "style": "REEL_PLAYER_OVERLAY_STYLE_SHORTS",
+                   "reelPlayerNavigationModel": "REEL_PLAYER_NAVIGATION_MODEL_UNSPECIFIED"
+                  }
+                 },
+                 "params": "CBQwAkoWCgoiCG9qd29qdGVrEghvandvanRla7oBGFVDSC1zeUZ2eE5wVUIxM1F2ZTQtNGxpQQ%3D%3D",
+                 "sequenceProvider": "REEL_WATCH_SEQUENCE_PROVIDER_RPC",
+                 "sequenceParams": "CgtuQTh0MnNneXVxbyr0BAoNCgtuQTh0MnNneXVxbwoNCgt3SXBUU2lUbi0w",
+                 "ustreamerConfig": "CAw="
+                }
+               }
+              },
+              "badge": {
+               "badgeViewModel": {
+                "badgeText": "Nowy",
+                "badgeStyle": "BADGE_OVERLAY_WHITE",
+                "accessibilityLabel": "Nowy"
+               }
+              },
+              "inlinePlayerData": {
+               "onVisible": {
+                "innertubeCommand": {
+                 "watchEndpoint": {
+                  "videoId": "nA8t2sgyuqo",
+                  "playerParams": "YAHIAQHwAQG6AwIYAqIGFQEDKbqLJoo8pkBZQOTC9otMOuy9d5AHAtIHCQmOGgGHKiGM7w%3D%3D",
+                  "playerExtraUrlParams": [
+                   {
+                    "key": "inline",
+                    "value": "1"
+                   }
+                  ],
+                  "watchEndpointSupportedOnesieConfig": {
+                   "html5PlaybackOnesieConfig": {
+                    "commonConfig": {
+                     "url": "https://rr3---sn-2oi5h5-5j.googlevideo.com/initplayback?sour"
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               "maxPlaybackLengthSec": 0,
+               "enableAudioControl": true
+              },
+              "indexInCollection": 0,
+              "menuOnTapA11yLabel": "Więcej działań",
+              "overlayMetadata": {
+               "primaryText": {
+                "content": "tak wygląda singapurska cela"
+               },
+               "secondRow": {
+                "metadataParts": [
+                 {
+                  "text": {
+                   "content": "29 tys. wyświetleń · 6 dni temu"
+                  }
+                 }
+                ]
+               }
+              },
+              "thumbnailViewModel": {
+               "thumbnailViewModel": {
+                "image": {
+                 "sources": [
+                  {
+                   "url": "https://i.ytimg.com/vi/nA8t2sgyuqo/oar2.jpg?sqp=-oaymwEgCJUDEOAESFWQAgHyq4qpAw8IARUAAIhCcAHAAQbIAQE=&rs=AOn4CLBtT_J4SChkk9_E9l-Fbbox2x-F_w",
+                   "width": 405,
+                   "height": 608
+                  }
+                 ]
+                }
+               }
+              },
+              "stackedFrameData": {},
+              "titleTruncationStyle": "SHORTS_LOCKUP_TITLE_TRUNCATION_STYLE_UNKNOWN"
+             }
+            }
+           ],
+           "header": {
+            "sectionHeaderViewModel": {
+             "headline": {
+              "content": "Najnowsze Shorts z kanału ojwojtek"
+             },
+             "leadingAccessory": {
+              "image": {
+               "sources": [
+                {
+                 "clientResource": {
+                  "imageName": "YOUTUBE_SHORTS_BRAND_24"
+                 }
+                }
+               ]
+              }
+             }
+            }
+           },
+           "contentAspectRatio": "GRID_SHELF_CONTENT_ASPECT_RATIO_TWO_BY_THREE",
+           "enableVerticalExpansion": true,
+           "showMoreButton": {
+            "buttonViewModel": {
+             "iconName": "EXPAND",
+             "title": "Pokaż więcej",
+             "style": "BUTTON_VIEW_MODEL_STYLE_MONO",
+             "type": "BUTTON_VIEW_MODEL_TYPE_OUTLINE",
+             "buttonSize": "BUTTON_VIEW_MODEL_SIZE_DEFAULT",
+             "state": "BUTTON_VIEW_MODEL_STATE_ACTIVE",
+             "iconPosition": "BUTTON_VIEW_MODEL_ICON_POSITION_TRAILING"
+            }
+           },
+           "showLessButton": {
+            "buttonViewModel": {
+             "iconName": "COLLAPSE",
+             "title": "Pokaż mniej",
+             "style": "BUTTON_VIEW_MODEL_STYLE_MONO",
+             "type": "BUTTON_VIEW_MODEL_TYPE_OUTLINE",
+             "buttonSize": "BUTTON_VIEW_MODEL_SIZE_DEFAULT",
+             "state": "BUTTON_VIEW_MODEL_STATE_ACTIVE",
+             "iconPosition": "BUTTON_VIEW_MODEL_ICON_POSITION_TRAILING"
+            }
+           },
+           "minCollapsedItemCount": 3
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "MZtIOSlraNE",
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/MZtIOSlraNE/hq720.jpg?sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDJSEKGT_sBxnaCa-9gkoatebYZ6A",
+              "width": 720,
+              "height": 404
+             }
+            ]
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "Odwiedziłem KOREĘ PÓŁNOCNĄ"
+             }
+            ]
+           },
+           "publishedTimeText": {
+            "simpleText": "1 rok temu"
+           },
+           "lengthText": {
+            "simpleText": "1:09:45"
+           },
+           "viewCountText": {
+            "simpleText": "7 840 909 wyświetleń"
+           },
+           "navigationEndpoint": {
+            "watchEndpoint": {
+             "videoId": "MZtIOSlraNE",
+             "params": "qgMIb2p3b2p0ZWu6AwsIxIj5lq39nfDrAboDCwjolZCurfiL5MsBugMLCKS-",
+             "playerParams": "ygUIb2p3b2p0ZWs%3D",
+             "watchEndpointSupportedOnesieConfig": {
+              "html5PlaybackOnesieConfig": {
+               "commonConfig": {
+                "url": "https://rr2---sn-i5heen7s.googlevideo.com/initplayback?sourc"
+               }
+              }
+             }
+            }
+           },
+           "badges": [
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "4K"
+             }
+            },
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "Napisy"
+             }
+            }
+           ],
+           "ownerBadges": [
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_VERIFIED",
+              "tooltip": "Zweryfikowano"
+             }
+            }
+           ],
+           "ownerText": {
+            "runs": [
+             {
+              "text": "ojwojtek",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                "canonicalBaseUrl": "/@ojwojtek"
+               }
+              }
+             }
+            ]
+           },
+           "shortViewCountText": {
+            "simpleText": "7,8 mln wyświetleń"
+           },
+           "channelThumbnailSupportedRenderers": {
+            "channelThumbnailWithLinkRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "url": "https://yt3.ggpht.com/sQj57JkCIn71XteggMOlI1jIprpJUTPrtCot2RBPwPxbIJ0ezpnv1hME2xNhc8a7FP_evl5_iQ=s68-c-k-c0x00ffffff-no-rj",
+                "width": 68,
+                "height": 68
+               }
+              ]
+             },
+             "navigationEndpoint": {
+              "browseEndpoint": {
+               "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+               "canonicalBaseUrl": "/@ojwojtek"
+              }
+             }
+            }
+           },
+           "thumbnailOverlays": [
+            {
+             "thumbnailOverlayTimeStatusRenderer": {
+              "text": {
+               "simpleText": "1:09:45"
+              },
+              "style": "DEFAULT"
+             }
+            },
+            {
+             "thumbnailOverlayToggleButtonRenderer": {
+              "isToggled": false,
+              "untoggledIcon": {
+               "iconType": "WATCH_LATER"
+              },
+              "toggledIcon": {
+               "iconType": "CHECK"
+              },
+              "untoggledTooltip": "Do obejrzenia",
+              "toggledTooltip": "Dodano",
+              "untoggledServiceEndpoint": {
+               "playlistEditEndpoint": {
+                "playlistId": "WL",
+                "actions": [
+                 {
+                  "addedVideoId": "MZtIOSlraNE",
+                  "action": "ACTION_ADD_VIDEO"
+                 }
+                ]
+               }
+              },
+              "toggledServiceEndpoint": {
+               "playlistEditEndpoint": {
+                "playlistId": "WL",
+                "actions": [
+                 {
+                  "action": "ACTION_REMOVE_VIDEO_BY_VIDEO_ID",
+                  "removedVideoId": "MZtIOSlraNE"
+                 }
+                ]
+               }
+              },
+              "untoggledAccessibility": {},
+              "toggledAccessibility": {}
+             }
+            },
+            {
+             "thumbnailOverlayToggleButtonRenderer": {
+              "untoggledIcon": {
+               "iconType": "ADD_TO_QUEUE_TAIL"
+              },
+              "toggledIcon": {
+               "iconType": "PLAYLIST_ADD_CHECK"
+              },
+              "untoggledTooltip": "Dodaj do kolejki",
+              "toggledTooltip": "Dodano",
+              "untoggledServiceEndpoint": {
+               "signalServiceEndpoint": {
+                "signal": "CLIENT_SIGNAL",
+                "actions": [
+                 {
+                  "addToPlaylistCommand": {
+                   "openMiniplayer": true,
+                   "videoId": "MZtIOSlraNE",
+                   "listType": "PLAYLIST_EDIT_LIST_TYPE_QUEUE",
+                   "onCreateListCommand": {
+                    "createPlaylistServiceEndpoint": {
+                     "videoIds": [
+                      "MZtIOSlraNE"
+                     ],
+                     "params": "CAQ%3D"
+                    }
+                   },
+                   "videoIds": [
+                    "MZtIOSlraNE"
+                   ]
+                  }
+                 }
+                ]
+               }
+              },
+              "untoggledAccessibility": {},
+              "toggledAccessibility": {}
+             }
+            },
+            {
+             "thumbnailOverlayNowPlayingRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Teraz odtwarzane"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "thumbnailOverlayLoadingPreviewRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Najedź, aby odtwarzać"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "avatar": {
+            "decoratedAvatarViewModel": {
+             "avatar": {
+              "avatarViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://yt3.ggpht.com/sQj57JkCIn71XteggMOlI1jIprpJUTPrtCot2RBPwPxbIJ0ezpnv1hME2xNhc8a7FP_evl5_iQ=s68-c-k-c0x00ffffff-no-rj",
+                  "width": 68,
+                  "height": 68
+                 }
+                ]
+               },
+               "avatarImageSize": "AVATAR_SIZE_M"
+              }
+             },
+             "a11yLabel": "Wyświetl kanał ojwojtek",
+             "rendererContext": {
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "browseEndpoint": {
+                  "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                  "canonicalBaseUrl": "/@ojwojtek"
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "6-B36tLeREQ",
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/6-B36tLeREQ/hq720.jpg?sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAMGV6GgY0yEUL7C8Qf_SpYrgTWPA",
+              "width": 720,
+              "height": 404
+             }
+            ]
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "24h w mieście duchów za 100 mld $"
+             }
+            ]
+           },
+           "publishedTimeText": {
+            "simpleText": "9 dni temu"
+           },
+           "lengthText": {
+            "simpleText": "30:22"
+           },
+           "viewCountText": {
+            "simpleText": "1 883 487 wyświetleń"
+           },
+           "navigationEndpoint": {
+            "watchEndpoint": {
+             "videoId": "6-B36tLeREQ",
+             "params": "qgMIb2p3b2p0ZWu6AwoI0dGty5KH0s0xugMLCOiVkK6t-IvkywG6AwsIpL6V",
+             "playerParams": "ygUIb2p3b2p0ZWs%3D",
+             "watchEndpointSupportedOnesieConfig": {
+              "html5PlaybackOnesieConfig": {
+               "commonConfig": {
+                "url": "https://rr5---sn-i5h7lnl6.googlevideo.com/initplayback?sourc"
+               }
+              }
+             }
+            }
+           },
+           "badges": [
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "4K"
+             }
+            }
+           ],
+           "ownerBadges": [
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_VERIFIED",
+              "tooltip": "Zweryfikowano"
+             }
+            }
+           ],
+           "ownerText": {
+            "runs": [
+             {
+              "text": "ojwojtek",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                "canonicalBaseUrl": "/@ojwojtek"
+               }
+              }
+             }
+            ]
+           },
+           "shortViewCountText": {
+            "simpleText": "1,8 mln wyświetleń"
+           },
+           "channelThumbnailSupportedRenderers": {
+            "channelThumbnailWithLinkRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "url": "https://yt3.ggpht.com/sQj57JkCIn71XteggMOlI1jIprpJUTPrtCot2RBPwPxbIJ0ezpnv1hME2xNhc8a7FP_evl5_iQ=s68-c-k-c0x00ffffff-no-rj",
+                "width": 68,
+                "height": 68
+               }
+              ]
+             },
+             "navigationEndpoint": {
+              "browseEndpoint": {
+               "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+               "canonicalBaseUrl": "/@ojwojtek"
+              }
+             }
+            }
+           },
+           "thumbnailOverlays": [
+            {
+             "thumbnailOverlayTimeStatusRenderer": {
+              "text": {
+               "simpleText": "30:22"
+              },
+              "style": "DEFAULT"
+             }
+            },
+            {
+             "thumbnailOverlayToggleButtonRenderer": {
+              "isToggled": false,
+              "untoggledIcon": {
+               "iconType": "WATCH_LATER"
+              },
+              "toggledIcon": {
+               "iconType": "CHECK"
+              },
+              "untoggledTooltip": "Do obejrzenia",
+              "toggledTooltip": "Dodano",
+              "untoggledServiceEndpoint": {
+               "playlistEditEndpoint": {
+                "playlistId": "WL",
+                "actions": [
+                 {
+                  "addedVideoId": "6-B36tLeREQ",
+                  "action": "ACTION_ADD_VIDEO"
+                 }
+                ]
+               }
+              },
+              "toggledServiceEndpoint": {
+               "playlistEditEndpoint": {
+                "playlistId": "WL",
+                "actions": [
+                 {
+                  "action": "ACTION_REMOVE_VIDEO_BY_VIDEO_ID",
+                  "removedVideoId": "6-B36tLeREQ"
+                 }
+                ]
+               }
+              },
+              "untoggledAccessibility": {},
+              "toggledAccessibility": {}
+             }
+            },
+            {
+             "thumbnailOverlayToggleButtonRenderer": {
+              "untoggledIcon": {
+               "iconType": "ADD_TO_QUEUE_TAIL"
+              },
+              "toggledIcon": {
+               "iconType": "PLAYLIST_ADD_CHECK"
+              },
+              "untoggledTooltip": "Dodaj do kolejki",
+              "toggledTooltip": "Dodano",
+              "untoggledServiceEndpoint": {
+               "signalServiceEndpoint": {
+                "signal": "CLIENT_SIGNAL",
+                "actions": [
+                 {
+                  "addToPlaylistCommand": {
+                   "openMiniplayer": true,
+                   "videoId": "6-B36tLeREQ",
+                   "listType": "PLAYLIST_EDIT_LIST_TYPE_QUEUE",
+                   "onCreateListCommand": {
+                    "createPlaylistServiceEndpoint": {
+                     "videoIds": [
+                      "6-B36tLeREQ"
+                     ],
+                     "params": "CAQ%3D"
+                    }
+                   },
+                   "videoIds": [
+                    "6-B36tLeREQ"
+                   ]
+                  }
+                 }
+                ]
+               }
+              },
+              "untoggledAccessibility": {},
+              "toggledAccessibility": {}
+             }
+            },
+            {
+             "thumbnailOverlayNowPlayingRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Teraz odtwarzane"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "thumbnailOverlayLoadingPreviewRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Najedź, aby odtwarzać"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "avatar": {
+            "decoratedAvatarViewModel": {
+             "avatar": {
+              "avatarViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://yt3.ggpht.com/sQj57JkCIn71XteggMOlI1jIprpJUTPrtCot2RBPwPxbIJ0ezpnv1hME2xNhc8a7FP_evl5_iQ=s68-c-k-c0x00ffffff-no-rj",
+                  "width": 68,
+                  "height": 68
+                 }
+                ]
+               },
+               "avatarImageSize": "AVATAR_SIZE_M"
+              }
+             },
+             "a11yLabel": "Wyświetl kanał ojwojtek",
+             "rendererContext": {
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "browseEndpoint": {
+                  "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                  "canonicalBaseUrl": "/@ojwojtek"
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "y8gvwtXECug",
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/y8gvwtXECug/hq720.jpg?sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAR2EIG72O3IXbA2he31jf4I-wK4w",
+              "width": 720,
+              "height": 404
+             }
+            ]
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "SPOTKAŁEM LUDZI, KTÓRZY PRZEŻYLI AUSCHWITZ  | Film dokumentalny"
+             }
+            ]
+           },
+           "publishedTimeText": {
+            "simpleText": "3 miesiące temu"
+           },
+           "lengthText": {
+            "simpleText": "1:26:45"
+           },
+           "viewCountText": {
+            "simpleText": "5 813 695 wyświetleń"
+           },
+           "navigationEndpoint": {
+            "watchEndpoint": {
+             "videoId": "y8gvwtXECug",
+             "params": "qgMIb2p3b2p0ZWu6AwoI0dGty5KH0s0xugMLCMSI-Zat_Z3w6wG6AwsIpL6V",
+             "playerParams": "ygUIb2p3b2p0ZWs%3D",
+             "watchEndpointSupportedOnesieConfig": {
+              "html5PlaybackOnesieConfig": {
+               "commonConfig": {
+                "url": "https://rr2---sn-2oi5h5-54.googlevideo.com/initplayback?sour"
+               }
+              }
+             }
+            }
+           },
+           "badges": [
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "4K"
+             }
+            },
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "Napisy"
+             }
+            }
+           ],
+           "ownerBadges": [
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_VERIFIED",
+              "tooltip": "Zweryfikowano"
+             }
+            }
+           ],
+           "ownerText": {
+            "runs": [
+             {
+              "text": "ojwojtek",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                "canonicalBaseUrl": "/@ojwojtek"
+               }
+              }
+             }
+            ]
+           },
+           "shortViewCountText": {
+            "simpleText": "5,8 mln wyświetleń"
+           },
+           "channelThumbnailSupportedRenderers": {
+            "channelThumbnailWithLinkRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "url": "https://yt3.ggpht.com/sQj57JkCIn71XteggMOlI1jIprpJUTPrtCot2RBPwPxbIJ0ezpnv1hME2xNhc8a7FP_evl5_iQ=s68-c-k-c0x00ffffff-no-rj",
+                "width": 68,
+                "height": 68
+               }
+              ]
+             },
+             "navigationEndpoint": {
+              "browseEndpoint": {
+               "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+               "canonicalBaseUrl": "/@ojwojtek"
+              }
+             }
+            }
+           },
+           "thumbnailOverlays": [
+            {
+             "thumbnailOverlayTimeStatusRenderer": {
+              "text": {
+               "simpleText": "1:26:45"
+              },
+              "style": "DEFAULT"
+             }
+            },
+            {
+             "thumbnailOverlayToggleButtonRenderer": {
+              "isToggled": false,
+              "untoggledIcon": {
+               "iconType": "WATCH_LATER"
+              },
+              "toggledIcon": {
+               "iconType": "CHECK"
+              },
+              "untoggledTooltip": "Do obejrzenia",
+              "toggledTooltip": "Dodano",
+              "untoggledServiceEndpoint": {
+               "playlistEditEndpoint": {
+                "playlistId": "WL",
+                "actions": [
+                 {
+                  "addedVideoId": "y8gvwtXECug",
+                  "action": "ACTION_ADD_VIDEO"
+                 }
+                ]
+               }
+              },
+              "toggledServiceEndpoint": {
+               "playlistEditEndpoint": {
+                "playlistId": "WL",
+                "actions": [
+                 {
+                  "action": "ACTION_REMOVE_VIDEO_BY_VIDEO_ID",
+                  "removedVideoId": "y8gvwtXECug"
+                 }
+                ]
+               }
+              },
+              "untoggledAccessibility": {},
+              "toggledAccessibility": {}
+             }
+            },
+            {
+             "thumbnailOverlayToggleButtonRenderer": {
+              "untoggledIcon": {
+               "iconType": "ADD_TO_QUEUE_TAIL"
+              },
+              "toggledIcon": {
+               "iconType": "PLAYLIST_ADD_CHECK"
+              },
+              "untoggledTooltip": "Dodaj do kolejki",
+              "toggledTooltip": "Dodano",
+              "untoggledServiceEndpoint": {
+               "signalServiceEndpoint": {
+                "signal": "CLIENT_SIGNAL",
+                "actions": [
+                 {
+                  "addToPlaylistCommand": {
+                   "openMiniplayer": true,
+                   "videoId": "y8gvwtXECug",
+                   "listType": "PLAYLIST_EDIT_LIST_TYPE_QUEUE",
+                   "onCreateListCommand": {
+                    "createPlaylistServiceEndpoint": {
+                     "videoIds": [
+                      "y8gvwtXECug"
+                     ],
+                     "params": "CAQ%3D"
+                    }
+                   },
+                   "videoIds": [
+                    "y8gvwtXECug"
+                   ]
+                  }
+                 }
+                ]
+               }
+              },
+              "untoggledAccessibility": {},
+              "toggledAccessibility": {}
+             }
+            },
+            {
+             "thumbnailOverlayNowPlayingRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Teraz odtwarzane"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "thumbnailOverlayLoadingPreviewRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Najedź, aby odtwarzać"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "avatar": {
+            "decoratedAvatarViewModel": {
+             "avatar": {
+              "avatarViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://yt3.ggpht.com/sQj57JkCIn71XteggMOlI1jIprpJUTPrtCot2RBPwPxbIJ0ezpnv1hME2xNhc8a7FP_evl5_iQ=s68-c-k-c0x00ffffff-no-rj",
+                  "width": 68,
+                  "height": 68
+                 }
+                ]
+               },
+               "avatarImageSize": "AVATAR_SIZE_M"
+              }
+             },
+             "a11yLabel": "Wyświetl kanał ojwojtek",
+             "rendererContext": {
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "browseEndpoint": {
+                  "browseId": "UCH-syFvxNpUB13Qve4-4liA",
+                  "canonicalBaseUrl": "/@ojwojtek"
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        ]
+       }
+      },
+      {
+       "continuationItemRenderer": {
+        "continuationEndpoint": {
+         "continuationCommand": {
+          "token": "ErMDEghvandvanRlaxqmA1NCU0NBUmhWUTBndGMz"
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
