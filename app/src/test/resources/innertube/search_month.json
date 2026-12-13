@@ -1,0 +1,245 @@
+{
+ "contents": {
+  "twoColumnSearchResultsRenderer": {
+   "primaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "itemSectionRenderer": {
+        "contents": [
+         {
+          "videoRenderer": {
+           "videoId": "3jT0GXiZm2Q",
+           "title": {
+            "runs": [
+             {
+              "text": "Not Planet 9, but Planet X2. A new lead beyond Neptune"
+             }
+            ],
+            "accessibility": {
+             "accessibilityData": {
+              "label": "Not Planet 9, but Planet X2. A new lead beyond Neptune 12 minutes, 59 seconds"
+             }
+            }
+           },
+           "ownerText": {
+            "runs": [
+             {
+              "text": "Astrofaza",
+              "navigationEndpoint": {
+               "clickTrackingParams": "CPgDENwwGAAiEwjb_IS3x9CYAxX3G1UIHa0lGArKAQQMBxuQ",
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@Astrofaza",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCIUYdIIld_2bsymqWDCdOFQ",
+                "canonicalBaseUrl": "/@Astrofaza"
+               }
+              }
+             }
+            ]
+           },
+           "lengthText": {
+            "accessibility": {
+             "accessibilityData": {
+              "label": "12 minutes, 59 seconds"
+             }
+            },
+            "simpleText": "12:59"
+           },
+           "viewCountText": {
+            "simpleText": "179,098 views"
+           },
+           "publishedTimeText": {
+            "simpleText": "6 days ago"
+           },
+           "badges": [
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "New",
+              "trackingParams": "CPgDENwwGAAiEwjb_IS3x9CYAxX3G1UIHa0lGAo="
+             }
+            },
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "4K",
+              "trackingParams": "CPgDENwwGAAiEwjb_IS3x9CYAxX3G1UIHa0lGAo="
+             }
+            }
+           ],
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/3jT0GXiZm2Q/hq720_custom_2.jpg?sqp=CIzM-tgG-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDpfNFXYPvBOZl9fyWDEdmQS8NosA",
+              "width": 720,
+              "height": 404
+             }
+            ]
+           }
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "j2EMCX2G8i8",
+           "title": {
+            "runs": [
+             {
+              "text": "What Lies Beneath the Antarctic Ice? - POP Science"
+             }
+            ],
+            "accessibility": {
+             "accessibilityData": {
+              "label": "What Lies Beneath the Antarctic Ice? - POP Science 1 hour, 42 minutes"
+             }
+            }
+           },
+           "ownerText": {
+            "runs": [
+             {
+              "text": "Astrofaza",
+              "navigationEndpoint": {
+               "clickTrackingParams": "CMoDENwwGAEiEwjb_IS3x9CYAxX3G1UIHa0lGArKAQQMBxuQ",
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@Astrofaza",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCIUYdIIld_2bsymqWDCdOFQ",
+                "canonicalBaseUrl": "/@Astrofaza"
+               }
+              }
+             }
+            ]
+           },
+           "lengthText": {
+            "accessibility": {
+             "accessibilityData": {
+              "label": "1 hour, 42 minutes, 27 seconds"
+             }
+            },
+            "simpleText": "1:42:27"
+           },
+           "viewCountText": {
+            "simpleText": "137,599 views"
+           },
+           "publishedTimeText": {
+            "simpleText": "5 days ago"
+           },
+           "badges": [
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "New",
+              "trackingParams": "CMoDENwwGAEiEwjb_IS3x9CYAxX3G1UIHa0lGAo="
+             }
+            },
+            {
+             "metadataBadgeRenderer": {
+              "style": "BADGE_STYLE_TYPE_SIMPLE",
+              "label": "4K",
+              "trackingParams": "CMoDENwwGAEiEwjb_IS3x9CYAxX3G1UIHa0lGAo="
+             }
+            }
+           ],
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/j2EMCX2G8i8/hq720.jpg?sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBqLzl_8DDgj2itrYBhjg6gQg4KgB&rs=AOn4CLCYtxBO6Ncul75WmCBAXpfs5OjVlw",
+              "width": 720,
+              "height": 404
+             }
+            ]
+           }
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "4SyO1o_Tzg8",
+           "title": {
+            "runs": [
+             {
+              "text": "Is the mystery of dark energy hidden in quark physics?"
+             }
+            ],
+            "accessibility": {
+             "accessibilityData": {
+              "label": "Is the mystery of dark energy hidden in quark physics? 53 minutes"
+             }
+            }
+           },
+           "ownerText": {
+            "runs": [
+             {
+              "text": "Astrofaza",
+              "navigationEndpoint": {
+               "clickTrackingParams": "CKwDENwwGAIiEwjb_IS3x9CYAxX3G1UIHa0lGArKAQQMBxuQ",
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@Astrofaza",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCIUYdIIld_2bsymqWDCdOFQ",
+                "canonicalBaseUrl": "/@Astrofaza"
+               }
+              }
+             }
+            ]
+           },
+           "lengthText": {
+            "accessibility": {
+             "accessibilityData": {
+              "label": "53 minutes, 18 seconds"
+             }
+            },
+            "simpleText": "53:18"
+           },
+           "viewCountText": {
+            "simpleText": "45,612 views"
+           },
+           "publishedTimeText": {
+            "simpleText": "Streamed 9 days ago"
+           },
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/4SyO1o_Tzg8/hq720.jpg?sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBqLzl_8DDgiutsbYBhjg6gQg4KgB&rs=AOn4CLD7e8emey5JZizNzWo5fdHRlUBmdw",
+              "width": 720,
+              "height": 404
+             }
+            ]
+           }
+          }
+         }
+        ]
+       }
+      },
+      {
+       "continuationItemRenderer": {
+        "continuationEndpoint": {
+         "continuationCommand": {
+          "token": "EqEDEhBBc3Ryb2ZhemF8a29zbW9zGowDRWdRSUJC"
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

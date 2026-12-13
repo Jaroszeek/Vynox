@@ -2,6 +2,22 @@
     <string name="nav_subscriptions">Subskrypcje</string>
     <string name="nav_home">Główna</string>
     <string name="nav_shorts">Shorts</string>
+    <string name="nav_explore">Odkryj</string>
+    <string name="explore_empty">Teraz nie ma nic nowego</string>
+    <string name="explore_for_you">Polecane dla Ciebie</string>
+    <string name="explore_youtube">Polecane przez YouTube</string>
+    <string name="explore_new">Nowe</string>
+    <string name="explore_breakout">Wybiły się</string>
+    <string name="explore_travel">Podróże i wyprawy</string>
+    <string name="explore_space">Kosmos</string>
+    <string name="explore_science">Nauka</string>
+    <string name="explore_tech">Technologia</string>
+    <string name="explore_history">Historia</string>
+    <string name="explore_stories">Reportaże i śledztwa</string>
+    <string name="explore_outdoors">Góry i survival</string>
+    <string name="explore_cars">Motoryzacja</string>
+    <string name="explore_food">Jedzenie</string>
+    <string name="explore_builds">Budowanie i majsterkowanie</string>
 
     <string name="action_menu">Menu</string>
     <string name="action_search">Szukaj</string>

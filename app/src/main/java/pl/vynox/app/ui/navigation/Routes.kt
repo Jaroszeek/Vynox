@@ -15,6 +15,9 @@ data object HomeRoute : NavKey
 data object SubscriptionsRoute : NavKey
 
 @Serializable
+data object ExploreRoute : NavKey
+
+@Serializable
 data object ShortsRoute : NavKey
 
 /** Shorts otwarte z karty albo linku: [videoId] gra pierwszy, potem sekwencja z YouTube albo, gdy [downloaded], pobrane Shorts. */
@@ -67,6 +70,7 @@ data object LoginRoute : NavKey
 enum class Tab(val root: NavKey, val barItem: GlassBarItem) {
     SUBSCRIPTIONS(SubscriptionsRoute, GlassBarItem(R.string.nav_subscriptions, R.drawable.ic_subscriptions, R.drawable.ic_subscriptions_filled)),
     HOME(HomeRoute, GlassBarItem(R.string.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled)),
+    EXPLORE(ExploreRoute, GlassBarItem(R.string.nav_explore, R.drawable.ic_explore, R.drawable.ic_explore_filled)),
     SHORTS(ShortsRoute, GlassBarItem(R.string.nav_shorts, R.drawable.ic_shorts, R.drawable.ic_shorts_filled)),
 }
 

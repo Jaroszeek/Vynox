@@ -738,3 +738,27 @@ Próbki do testów: krótkie wycinki prawdziwych odpowiedzi w `app/src/test/reso
 - Media3 1.11.1: pliki `classes.jar` z pamięci Gradle i źródła tagu `1.11.1` (`Cue`, `CueGroup`, `SubtitleView`, `SubtitlePainter`, `DefaultSubtitleParserFactory`, `DefaultMediaSourceFactory`, `RemoteCastPlayer`, `ExoPlayerImplInternal`)
 - Cast: [ścieżki i styl napisów w aplikacji wysyłającej](https://developers.google.com/cast/docs/android_sender/media_tracks), [obsługiwane formaty](https://developers.google.com/cast/docs/media), `TextTrackStyle` w `play-services-cast` 22.3.1
 - Próbki odpowiedzi YouTube i skrypty pomiarowe: `..\_ref\subs-probe`
+
+---
+
+## 10. „Odkryj” i odświeżanie (Etap 28, 2026-12-13)
+
+**Skąd biorą się półki** (`data/explore/ExploreFeed.kt`, za interfejsem `ExploreSource`):
+
+| Półka | Źródło |
+|---|---|
+| Polecane dla Ciebie | InnerTube `next` (filmy „następne”) dla 3 ostatnio oglądanych filmów na stronę, przeplatane; kolejna strona sięga dalej w historię |
+| Polecane przez YouTube | `FEwhat_to_watch` z konta (to samo, co Główna po zalogowaniu); bez konta półki nie ma |
+| Nowe | RSS do 16 kanałów: z 60 ostatnich wpisów historii i z lokalnych subskrypcji, filmy nie starsze niż 14 dni |
+| Wybiły się, tematy | wyszukiwarka YouTube (InnerTube `search`) z zapytaniem „A\|B\|"C D"” i filtrem w `params` |
+
+- **Filtry wyszukiwarki** (parametr `sp` ze strony wyników, sprawdzone na żywo): `EgQIBBAB` = filmy z ostatniego miesiąca, `CAMSBAgDEAE=` = filmy z ostatniego tygodnia od najczęściej oglądanych. Operator `|` z nazwami w cudzysłowach zwraca filmy właśnie tych twórców.
+- **Tematy** to stałe w `ExploreTopics.kt`, osobno po polsku i po angielsku (inne języki dostają angielskie). Nazwy twórców nadają półce charakter, hasła ją dopełniają. „Wybiły się” szuka czasowników w pierwszej osobie („kupiłem”, „I built”), bo samo sortowanie po wyświetleniach daje teledyski i zwiastuny, i wyklucza gry dla dzieci (`-roblox -minecraft …`).
+- **Wspólne zasady** (`arrangeShelf`): bez filmów z historii oglądania, Shorts i transmisji; propozycje zostawiają filmy z ostatnich 60 dni, jeśli jest ich co najmniej 6; półki tematyczne biorą najwyżej 2 filmy kanału na stronę wyników i przeplatają kanały. Ten sam film jest na ekranie tylko raz (w półce, która jest wyżej).
+- **Odświeżanie** (`data/home/FreshPages.kt`, używa go też Główna dla każdej kategorii): lista pamięta, co pokazała (do zamknięcia aplikacji). Odświeżenie bierze początek źródła bez pokazanych filmów, a gdy to mniej niż 8, czyta dalej od miejsca, w którym lista skończyła się ostatnio (do 2 stron). Gdy nic nowego nie ma, zaczyna od początku.
+
+**Ograniczenia**
+- Zapytania idą z `hl=en-GB` (parser liczb i dat rozumie tylko angielski), więc filmy z tytułem przetłumaczonym przez twórcę pokazują tytuł angielski. Tak jest w całej aplikacji; zmiana na język aplikacji wymaga parsera liczb i dat po polsku.
+- Wyszukiwarka czasem dokłada film spoza tematu (np. gościnny występ twórcy z listy).
+- Pełne odświeżenie „Odkryj” to ok. 2 zapytania na półkę, która już się wczytała.
+- Skrypty pomiarowe: `..\_ref\explore-probe` (`search.py`, `related.py`).

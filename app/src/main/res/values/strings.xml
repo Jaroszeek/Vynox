@@ -4,6 +4,22 @@
     <string name="nav_subscriptions">Subscriptions</string>
     <string name="nav_home">Home</string>
     <string name="nav_shorts">Shorts</string>
+    <string name="nav_explore">Explore</string>
+    <string name="explore_empty">Nothing new to show right now</string>
+    <string name="explore_for_you">Recommended for you</string>
+    <string name="explore_youtube">Recommended by YouTube</string>
+    <string name="explore_new">New</string>
+    <string name="explore_breakout">Breaking out</string>
+    <string name="explore_travel">Travel and adventures</string>
+    <string name="explore_space">Space</string>
+    <string name="explore_science">Science</string>
+    <string name="explore_tech">Technology</string>
+    <string name="explore_history">History</string>
+    <string name="explore_stories">Reports and investigations</string>
+    <string name="explore_outdoors">Mountains and survival</string>
+    <string name="explore_cars">Cars</string>
+    <string name="explore_food">Food</string>
+    <string name="explore_builds">Building and DIY</string>
 
     <string name="action_menu">Menu</string>
     <string name="action_search">Search</string>

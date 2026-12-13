@@ -6,6 +6,7 @@ import pl.vynox.app.domain.model.ChannelTab
 import pl.vynox.app.domain.model.Comment
 import pl.vynox.app.domain.model.CommentSort
 import pl.vynox.app.domain.model.CommentsPage
+import pl.vynox.app.domain.model.ExploreShelf
 import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
@@ -65,6 +66,15 @@ interface HomeFeedSource {
     val categories: List<HomeCategory>
 
     suspend fun feed(category: HomeCategory, page: PageToken? = null): Result<Paged<Video>>
+}
+
+/** Półki zakładki „Odkryj”: świeże filmy bez tych, które są w historii oglądania. */
+interface ExploreSource {
+    /**
+     * Pierwsza strona ([page] null) pomija to, co półka już pokazała, więc odświeżenie daje inne filmy.
+     * Pusta strona znaczy, że półki teraz nie ma. [language]: język treści, np. „pl”.
+     */
+    suspend fun shelf(shelf: ExploreShelf, language: String, page: PageToken? = null): Result<Paged<Video>>
 }
 
 /** Subskrypcje konta YouTube (tylko po zalogowaniu). */

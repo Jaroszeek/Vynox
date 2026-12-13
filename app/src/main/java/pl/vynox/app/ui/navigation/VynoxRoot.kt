@@ -110,6 +110,7 @@ import pl.vynox.app.ui.screens.channel.ChannelScreenRoute
 import pl.vynox.app.ui.screens.downloads.DownloadSheet
 import pl.vynox.app.ui.screens.downloads.DownloadViewModel
 import pl.vynox.app.ui.screens.downloads.DownloadsScreenRoute
+import pl.vynox.app.ui.screens.explore.ExploreScreenRoute
 import pl.vynox.app.ui.screens.home.HomeRoute
 import pl.vynox.app.ui.screens.library.FavoritesScreenRoute
 import pl.vynox.app.ui.screens.library.HistoryScreenRoute
@@ -243,6 +244,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     val entryProvider = entryProvider {
         entry<HomeRoute>(metadata = TabRootMetadata) { HomeRoute(screenPadding(it, miniPlayerShown)) }
         entry<SubscriptionsRoute>(metadata = TabRootMetadata) { SubscriptionsScreenRoute(screenPadding(it, miniPlayerShown)) }
+        entry<ExploreRoute>(metadata = TabRootMetadata) { ExploreScreenRoute(screenPadding(it, miniPlayerShown)) }
         entry<ShortsRoute>(metadata = TabRootMetadata) {
             ShortsScreenRoute(startId = null, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), shortsLook)
         }
@@ -318,6 +320,8 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                             selectedIndex = navigator.currentTab.ordinal,
                             onSelect = { navigator.selectTab(Tab.entries[it]) },
                             modifier = Modifier.onSizeChanged { bottomBarHeight = it.height }.then(barsGone),
+                            // Przy czterech zakładkach środka nie ma: wyróżniona zostaje Główna
+                            highlightedIndex = Tab.HOME.ordinal,
                         )
                     }
                 }

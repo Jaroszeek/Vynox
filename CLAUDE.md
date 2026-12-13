@@ -113,10 +113,11 @@ pl.vynox.app
 ### 5.2 Nawigacja i ekrany
 **Górny pasek (szkło):** po lewej ☰ (otwiera menu boczne) i logo Vynox, po prawej wyszukiwanie oraz przycisk „link ze schowka”. Chowa się przy przewijaniu w dół, wraca przy przewijaniu w górę.
 
-**Dolny pasek:** pływająca szklana „wyspa” w stylu Echo Music (patrz 6.4) z trzema przyciskami:
-- lewy: **Subskrypcje**
-- środkowy: **Główna** (wyróżniony)
-- prawy: **Shorts**
+**Dolny pasek:** pływająca szklana „wyspa” w stylu Echo Music (patrz 6.4) z czterema przyciskami (od 2026-12-13; wcześniej trzy, z Główną pośrodku):
+- **Subskrypcje**
+- **Główna** (wyróżniony)
+- **Odkryj** (w wersji angielskiej „Explore”)
+- **Shorts**
 
 **Menu boczne** (☰, wysuwa się z lewej, szkło, płynna animacja):
 - nagłówek z kontem Google (avatar i nazwa albo przycisk „Zaloguj się”)
@@ -129,7 +130,13 @@ pl.vynox.app
 - pionowa lista kart: miniatura 16:9 z czasem trwania lub znacznikiem NA ŻYWO i paskiem postępu obejrzenia, avatar kanału, tytuł (maks. 2 linie), „kanał • wyświetlenia • kiedy dodano”, menu ⋮ (Dodaj do kolejki, Zapisz do playlisty, Ulubione, Pobierz, Kopiuj link),
 - co kilka kart pozioma półka Shorts,
 - nieskończone przewijanie, przeciągnięcie w dół do odświeżenia, szkielety ładowania.
+- Odświeżenie daje inne filmy niż przed chwilą (zmienione 2026-12-13): to, co lista już pokazała, wraca dopiero, gdy źródło nie ma nic nowego.
 - Źródło treści: zalogowany → proponowane z konta (5.6); niezalogowany → najlepsze dostępne źródło anonimowe (ustal w Etapie 0) uzupełnione filmami podobnymi do ostatnio oglądanych.
+
+**Odkryj** (dodane 2026-12-13): świeże filmy, których jeszcze nie oglądaliśmy (bez niczego z historii), w półkach ułożonych jedna pod drugą; każdą półkę przewija się w bok.
+- Półki ważniejsze mają trzy rzędy filmów: **Polecane dla Ciebie** (podobne do ostatnio oglądanych), **Polecane przez YouTube** (propozycje z konta, tylko po zalogowaniu) i **Nowe** (najnowsze filmy kanałów, które oglądasz i subskrybujesz).
+- Półki tematyczne mają jeden rząd: **Wybiły się** (filmy z ostatniego tygodnia z największą liczbą wyświetleń), **Podróże i wyprawy** (twórcy w rodzaju Patecki, ojwojtek, a nie filmy przyrodnicze w stylu telewizyjnym), **Kosmos**, **Nauka**, **Technologia**, **Historia**, **Reportaże i śledztwa**, **Góry i survival**, **Motoryzacja**, **Jedzenie**, **Budowanie i majsterkowanie**.
+- Tematy są dobierane do języka aplikacji (polscy twórcy po polsku, anglojęzyczni po angielsku). Odświeżenie daje kolejną porcję, a koniec półki doczytuje następne filmy.
 
 **Wyszukiwanie:** podpowiedzi podczas pisania, historia wyszukiwań (z usuwaniem pojedynczych wpisów), filtry dostępne w NewPipe Extractor (co najmniej Wszystko / Filmy / Kanały / Playlisty), wyniki w stylu kart.
 
@@ -266,6 +273,16 @@ Wzór: aktualizator z GymTrackerv2. Nowej wersji nie trzeba pobierać ręcznie.
 - „Aktualizuj”: przy pierwszym razie zgoda w systemowym „Instaluj nieznane aplikacje”, potem pobranie pliku z postępem, sprawdzenie, że to nowsza wersja tej samej aplikacji podpisana tym samym kluczem, i instalacja przez instalator systemu (bez dodatkowego okna, gdy system na to pozwala). Po instalacji aplikacja się zamyka i trzeba ją otworzyć ponownie.
 - Błędy mają czytelny komunikat (sieć, brak pliku w wydaniu, inny podpis, odmowa instalatora, anulowanie) i „Spróbuj ponownie” tam, gdzie to ma sens.
 - Build debug nie sprawdza aktualizacji (pusty `BuildConfig.UPDATE_URL`); test z lokalnym serwerem opisuje README.
+
+### 5.11 Układ na tablety (dodane 2026-12-13)
+Wzór wyglądu: Vynox na komputer (`..\VynoxDesktop`, repo `Jaroszeek/VynoxPC`); przenosimy sam wygląd, własnym kodem w Compose.
+- Od 860 dp szerokości okna (jak próg w wersji na komputer; poniżej zostaje układ telefonu):
+  - **panel boczny** ze szkła zamiast dolnej wyspy i wysuwanego menu: Główna, Odkryj, Subskrypcje, Shorts, nagłówek „Biblioteka”, Historia, Ulubione, Playlisty, Pobrane, linia, Ustawienia, O aplikacji, a na dole konto (avatar i nazwa albo „Zaloguj się”) i numer wersji. Zaznaczenie to kropla, która przepływa między pozycjami. Przycisk ☰ zwija panel do samych ikon i zapamiętuje wybór,
+  - **górny pasek** z polem wyszukiwania pośrodku (podpowiedzi rozwijają się pod nim) i przyciskiem „link ze schowka” po prawej,
+  - **siatka kart** na listach filmów: tyle kolumn, ile się mieści przy karcie szerokości co najmniej 290 dp,
+  - **mini-player** jako szklany kafel w prawym dolnym rogu.
+- Od 1100 dp **ekran filmu w dwóch kolumnach**: odtwarzacz z opisem i komentarzami po lewej, kolejka i podobne filmy po prawej.
+- Shorts zostają (wersja na komputer ich nie ma), działu Muzyka nie dodajemy.
 
 ---
 
@@ -495,6 +512,19 @@ Cel: napisy lepsze niż w oficjalnej aplikacji YouTube: czytelne w każdej sceni
 
 ---
 
+### Etapy zlecone 2026-12-13
+
+### Etap 28: Odkryj i nowe odświeżanie (dodane 2026-12-13)
+- Zakres: zakładka „Odkryj” (5.2) w dolnej wyspie, półki z własnego źródła (propozycje z historii i z konta, nowe filmy oglądanych kanałów, wyszukiwanie YouTube z filtrem daty), bez filmów z historii oglądania; odświeżanie Głównej i półek dające inne filmy.
+- Testy jednostkowe: kolejność i filtrowanie półek (obejrzane, limit na kanał, świeżość), odświeżanie bez powtórek, zapytania tematów dla obu języków.
+- **Gotowe, gdy** „Odkryj” pokazuje półki bez obejrzanych filmów, a odświeżenie Głównej i „Odkryj” daje inne filmy niż przed chwilą.
+
+### Etap 29: Układ na tablety (dodane 2026-12-13)
+- Zakres: 5.11. Panel boczny, górny pasek z wyszukiwarką, siatka kart, ekran filmu w dwóch kolumnach, mini-player w rogu; układ telefonu bez zmian.
+- **Gotowe, gdy** na tablecie (emulator 1280×800 dp) aplikacja wygląda jak Vynox na komputer, a na telefonie nic się nie zmienia.
+
+---
+
 ## 10. Pomysły na później (nie realizuj bez mojej decyzji)
 - Widżet na ekran główny.
 - Podwójne napisy (dwa języki naraz) (dodane 2026-12-05).
@@ -536,3 +566,4 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - [x] Etap 25: Napisy: źródła, czyste kwestie, wybór i wygląd — 2026-12-05: napisy filmów z sieci poza Media3: `SubtitleController` wybiera ścieżkę (ręczne → automatyczne w preferowanym języku, dubbing po roli granej ścieżki dźwięku, ręczny wybór do końca sesji), `SubtitleLoader` pobiera json3 (pamięć podręczna, jedno odświeżenie adresu, limit 10 s), własny parser składa napisy automatyczne w kwestie do 2 linii i łamie linie (jednoliterowe wyrazy przy następnym), a rysownik Compose skaluje tekst od obrazu, trzyma go w bezpiecznym obszarze i sprężyście odsuwa od kontrolek. Przycisk CC (dotknięcie przełącza i zapisuje „Napisy domyślnie”, przytrzymanie otwiera szklane menu z grupami), komunikaty i błąd z „Spróbuj ponownie”; transmisje dalej przez Media3, ale w tym samym rysowniku; napisy także przy odtwarzaniu przez konto. Sprawdzone na emulatorze: ręczne i automatyczne PL, automatyczne EN, styl i pozycje autora, dubbing PL (wyłącza napisy, CC je wymusza), transmisja, PiP, pełny ekran, tryb samolotowy z ponowieniem. Nie sprawdzone: wycięcie aparatu przy obrazie na całą szerokość (tylko test jednostkowy), film HDR, napisy przy odtwarzaniu przez konto (brak konta na emulatorze), Cast. Odstępstwa od planu: `docs/TECH_PLAN.md` 9.11.
 - [x] Etap 26: Napisy: ustawienia, styl i tłumaczenie — 2026-12-05: sekcja „Napisy” w Ustawieniach (domyślne włączenie i język przeniesione z „Odtwarzanie”, tryb napisów automatycznych, „Ukrywaj opisy dźwięków”, „Tłumacz automatycznie”, „Zawsze mój styl i pozycja”) i ekran „Styl napisów” z przypiętym podglądem na jasnej i ciemnej połowie klatki: presety (test kontrastu 4.5:1), rozmiar, czcionka, 8 kolorów, krycie, krawędź, tło, pozycja, styl z ustawień Androida; wszystko jest w `AppSettings`, więc także w kopii zapasowej. „Słowo po słowie” odsłania słowa w gotowym układzie kwestii, a opcje tekstu działają w parserze bez ponownego pobierania ścieżki. Tłumaczenie automatyczne (`tlang`): „Tłumacz na…” w menu z wyszukiwarką języków i przełącznik w ustawieniach; po odmowie komunikat ze „Spróbuj ponownie” i napisy źródłowe. Sprawdzone na emulatorze: ustawienia i styl na żywo (także na napisach transmisji), styl z systemu, „Słowo po słowie”, tłumaczenie napisów automatycznych EN→PL (udane i odrzucone). **Seria prób tłumaczenia (pomiary i testy, ok. 50 zapytań w godzinę) skończyła się u YouTube odrzucaniem (429) wszystkich napisów dla naszego IP**; stąd bezpieczniki (jedna próba, 10 min przerwy po odmowie) i brak testu na żywo dla „Ukrywaj opisy dźwięków” oraz „Zawsze mój styl i pozycja” (mają testy jednostkowe na próbkach). Nie sprawdzone też: prawdziwy telefon, tłumaczenie po zalogowaniu. Odstępstwa od planu: `docs/TECH_PLAN.md` 9.12. Do decyzji użytkownika po teście na telefonie (odpowiedź 4A): czy tłumaczenie zostaje.
 - [x] Etap 27: Napisy: offline, Chromecast, Shorts, transkrypcja — 2026-12-05: napisy w pobranych (kolumna `subtitles` w `downloads`, migracja 6→7 z testem instrumentalnym, pliki json3 obok filmu, wybór w arkuszu „Pobierz”, „Pobierz napisy” dla filmów pobranych wcześniej), odtwarzane z plików tym samym kontrolerem co filmy z sieci; telewizor dostaje WebVTT z oczyszczonych kwestii i styl z ustawień (`TextTrackStyle`); Shorts mają przycisk CC i napisy nad tytułem (także pobrane Shorts); arkusz „Transkrypcja” z wyszukiwarką, podążaniem za filmem i kopiowaniem. Sprawdzone na emulatorze: migracja bazy, arkusz „Pobierz” z napisami, napisy z pliku w trybie samolotowym (ze stylem autora), transkrypcja, napisy w pobranym Shorcie. **Blokada 429 z Etapu 26 trwała przez cały etap**, więc samo pobranie napisów z sieci nie było sprawdzone na żywo (pliki napisów do testów dołożone ręcznie z próbek), podobnie napisy w Shorts z sieci. Nie sprawdzone też: napisy i styl na telewizorze (brak odbiornika; generator WebVTT ma test jednostkowy), prawdziwy telefon. Odstępstwa od planu: `docs/TECH_PLAN.md` 9.13 (m.in. zadanie pobierania nie ponawia napisów samo).
+- [x] Etap 28: Odkryj i nowe odświeżanie — 2026-12-13: czwarta zakładka „Odkryj” (obok Głównej, która zostaje wyróżniona) z półkami przewijanymi w bok: „Polecane dla Ciebie”, „Polecane przez YouTube” (po zalogowaniu) i „Nowe” w trzech rzędach, a pod nimi „Wybiły się” i dziesięć tematów w jednym rzędzie, z wyszukiwarki YouTube z filtrem daty i listą twórców dobraną do języka aplikacji; bez filmów z historii, Shorts i transmisji, ten sam film tylko raz na ekranie, koniec półki doczytuje następne. Odświeżenie Głównej i półek daje inne filmy (`FreshPages` pamięta, co lista pokazała, i czyta dalej od miejsca, w którym się skończyła; gdy źródło nie ma nic nowego, zaczyna od początku). Sprawdzone na emulatorze: półki po polsku i po angielsku, przewijanie w bok z doczytywaniem, odświeżanie „Odkryj” (inne filmy za każdym razem) i Głównej, otwarcie filmu z półki. Nie sprawdzone: „Polecane przez YouTube” i odświeżanie Głównej z konta (brak konta na emulatorze), prawdziwy telefon. Znane ograniczenie: listy pokazują tytuł przetłumaczony przez twórcę na angielski (zapytania idą z `hl=en-GB`, tak jak w całej aplikacji); szczegóły i źródła półek: `docs/TECH_PLAN.md`, sekcja 10.

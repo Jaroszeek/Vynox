@@ -65,7 +65,7 @@ fun YouTubeItemCard(item: YouTubeItem, modifier: Modifier = Modifier) {
 fun VideoCard(video: Video, modifier: Modifier = Modifier) {
     val actions = LocalContentActions.current
     GlassCard(modifier.fillMaxWidth(), onClick = { actions.openVideo(video) }) {
-        Thumbnail(video, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+        VideoThumbnail(video, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
         Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // Avatar otwiera kanał: dla TalkBack to osobny przycisk z nazwą kanału (pole dotyku Compose rozszerza do 48 dp)
             AsyncImage(
@@ -97,7 +97,7 @@ fun VideoRow(video: Video, modifier: Modifier = Modifier, onClick: (() -> Unit)?
             .padding(start = 16.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Thumbnail(video, Modifier.width(160.dp).aspectRatio(16f / 9f).clip(VynoxShapes.Small))
+        VideoThumbnail(video, Modifier.width(160.dp).aspectRatio(16f / 9f).clip(VynoxShapes.Small))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(video.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(videoMeta(video), style = MaterialTheme.typography.bodySmall, color = VynoxTheme.colors.textSecondary, maxLines = 2)
@@ -108,7 +108,7 @@ fun VideoRow(video: Video, modifier: Modifier = Modifier, onClick: (() -> Unit)?
 
 /** Miniatura z czasem trwania albo znacznikiem NA ŻYWO i paskiem obejrzanej części. */
 @Composable
-private fun Thumbnail(video: Video, modifier: Modifier = Modifier) {
+fun VideoThumbnail(video: Video, modifier: Modifier = Modifier) {
     val progress = LocalWatchProgress.current[video.id]
     Box(modifier.background(VynoxTheme.colors.surface)) {
         AsyncImage(video.thumbnailUrl, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

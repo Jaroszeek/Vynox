@@ -20,6 +20,10 @@ interface WatchHistoryDao {
     @Query("SELECT * FROM watch_history WHERE video_id IN (:videoIds)")
     suspend fun getAll(videoIds: List<String>): List<WatchHistoryEntity>
 
+    /** Identyfikatory wszystkich filmów z historii: „Odkryj” pokazuje tylko to, czego w niej nie ma. */
+    @Query("SELECT video_id FROM watch_history")
+    suspend fun ids(): List<String>
+
     @Query("SELECT * FROM watch_history ORDER BY watched_at DESC LIMIT :limit OFFSET :offset")
     suspend fun recent(limit: Int, offset: Int = 0): List<WatchHistoryEntity>
 

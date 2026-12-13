@@ -3,7 +3,8 @@
 Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 
 - odtwarzanie z linku (także ze schowka), wyszukiwarka z podpowiedziami i filtrami
-- ekran główny z propozycjami, Shorts w pionowym przewijaniu (także w widoku minimalistycznym), subskrypcje
+- ekran główny z propozycjami (odświeżenie daje inne filmy niż przed chwilą), Shorts w pionowym przewijaniu (także w widoku minimalistycznym), subskrypcje
+- „Odkryj”: półki świeżych filmów, których jeszcze nie oglądaliśmy (polecane, nowe z oglądanych kanałów, te, które się wybiły, oraz tematy: podróże, kosmos, nauka, technologia, historia i inne), każda przewijana w bok
 - odtwarzacz z wyborem jakości (do 4K), prędkością, napisami, ścieżkami audio, trybem „tylko audio”, gestami, mini-playerem, PiP i odtwarzaniem w tle
 - napisy: czytelne kwestie także z napisów automatycznych (bez powtórzonych linii), włączane same w preferowanym języku, z przyciskiem CC (dotknięcie przełącza, przytrzymanie wybiera ścieżkę); nie zasłaniają kontrolek i nie zatrzymują filmu, gdy się nie wczytają; własny wygląd (presety, rozmiar, czcionka, kolor, krawędź, tło, pozycja) z podglądem na żywo, tryb „Słowo po słowie”, ukrywanie opisów dźwięków i tłumaczenie automatyczne YouTube, o ile YouTube go nie odmówi; napisy w pobranych filmach (bez sieci), w Shorts i na telewizorze, a do tego transkrypcja z wyszukiwarką
 - komentarze pod filmem z sortowaniem i odpowiedziami

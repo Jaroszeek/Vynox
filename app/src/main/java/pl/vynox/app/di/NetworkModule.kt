@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
+import pl.vynox.app.data.explore.ExploreFeed
 import pl.vynox.app.data.innertube.AccountFeeds
 import pl.vynox.app.data.innertube.AccountPlaybackResolver
 import pl.vynox.app.data.innertube.HomeFeed
@@ -21,6 +22,7 @@ import pl.vynox.app.domain.repository.AccountFeedSource
 import pl.vynox.app.domain.repository.BroadcastSource
 import pl.vynox.app.domain.repository.ChannelSource
 import pl.vynox.app.domain.repository.CommentsSource
+import pl.vynox.app.domain.repository.ExploreSource
 import pl.vynox.app.domain.repository.HomeFeedSource
 import pl.vynox.app.domain.repository.KioskSource
 import pl.vynox.app.domain.repository.PlaylistSource
@@ -74,6 +76,9 @@ abstract class YouTubeModule {
 
     @Binds
     abstract fun bindHomeFeedSource(impl: HomeFeed): HomeFeedSource
+
+    @Binds
+    abstract fun bindExploreSource(impl: ExploreFeed): ExploreSource
 
     @Binds
     abstract fun bindAccountFeedSource(impl: AccountFeeds): AccountFeedSource
