@@ -781,3 +781,31 @@ Próbki do testów: krótkie wycinki prawdziwych odpowiedzi w `app/src/test/reso
 **Sprawdzone:** na emulatorze po polsku Główna, „Odkryj”, wyszukiwarka (wszystkie filtry, doczytywanie), podobne pod filmem i komentarze; po angielsku to samo wyrywkowo. Testy na prawdziwych odpowiedziach z `hl=pl` (`app/src/test/resources/innertube/*_pl.json`, przycięte skryptem `..\_ref\explore-probe\fixture_pl.py`).
 
 **Nie sprawdzone:** odpowiedzi konta po polsku (Główna, Subskrypcje i historia z konta; brak konta na emulatorze). Karty filmów mają tam te same elementy, co w zapytaniach anonimowych. Nagłówki dni w historii konta przyjęte według formatu dat YouTube (takiego jak przy `en-GB`: „Today”, „Friday”, „21 Nov”), bez próbki; nieznany nagłówek dziedziczy dzień po poprzedniej sekcji.
+
+---
+
+## 11. Układ na tablety (Etap 29, 2026-12-13)
+
+Wzór wyglądu: Vynox na komputer (`..\VynoxDesktop`, `public/css/app.css`, `public/js/shell.js`); przeniesione są same wymiary i układ, kod jest własny.
+
+**Progi** (`ui/components/WindowLayout.kt`, `LocalWindowLayout`): od 860 dp szerokości okna układ szeroki (`wide`), od 1100 dp ekran filmu w dwóch kolumnach (`twoPane`). Szerokość okna z `LocalWindowInfo.containerDpSize`. Liczba kolumn siatki to `floor((miejsce − 2·16 + 18) / (290 + 18))`, gdzie miejsce to okno bez panelu bocznego; liczy się od docelowej szerokości panelu, żeby nie zmieniała się w trakcie jego animacji. Tablet w pionie (800 dp) ma więc układ telefonu.
+
+**Powłoka** (`VynoxRoot`): w układzie szerokim `NavDisplay` dostaje odsunięcie od lewej o szerokość panelu, a w warstwie pasków stoją `Sidebar` (224 dp, zwinięty 64 dp, wybór w `AppSettings.sidebarCollapsed`) i `WideTopBar`. Dolnej wyspy i wysuwanego menu wtedy nie ma, pasek nie chowa się przy przewijaniu, a widok minimalistyczny Shorts chowa panel i pasek. Komunikaty (snackbar) stoją w dolnym rogu treści, obok mini-playera.
+
+**Panel boczny:** pozycje to zakładki i działy (`SidebarSections`). `Navigator.openSection` otwiera dział w miejsce tego, co leżało nad pierwszym ekranem zakładki (działy nie układają się na stosie), a `currentSection` wskazuje pozycję do zaznaczenia. Zaznaczenie to kropla na `LiquidSpan` (jak w dolnej wyspie), rysowana w przewijanej kolumnie; konto stoi pod nią i ma własne, stałe zaznaczenie.
+
+**Górny pasek:** pole wyszukiwania ma własny `SearchViewModel` w zasięgu aktywności (tylko fraza, podpowiedzi, historia), a ekran wyników dostaje frazę w `SearchRoute`; kolejna fraza zastępuje wyniki poprzedniej (`Navigator.replaceTop`). Podpowiedzi stoją pod polem, dopóki ma fokus, i kończą się nad klawiaturą.
+
+**Siatka kart:** listy zostają na `LazyColumn`, a karty są układane w wiersze (`CardRow`, `itemCards`, `cardRows`), więc układ telefonu to dalej ta sama lista z jedną kolumną. Kanały i playlisty w wynikach zajmują cały wiersz, półka Shorts staje pod pełnym wierszem kart.
+
+**Ekran filmu** (decyzja użytkownika: na całe okno, zasłania panel i pasek): `PanelLayout` zna położenie obrazu w pełnym widoku i w mini-playerze dla trzech układów. Telefon: bez zmian. Dwie kolumny: obraz z lewej (zaokrąglony, przypięty), pod nim przewijany opis z komentarzami wprost na liście, obok kolejka (gdy ma co najmniej dwa filmy) i podobne filmy. Układ szeroki poniżej 1100 dp: obraz wyśrodkowany, najwyżej 60% wysokości okna. Mini-player to kafel 340 dp w prawym dolnym rogu, z obrazem nad paskiem z tytułem; gesty jak w pigułce.
+
+**Pełny ekran na tablecie** (`Fullscreen.kt`): gdy najmniejsza szerokość ekranu to co najmniej 600 dp, pełny ekran włącza tylko przycisk, a orientacja nie jest blokowana. Na telefonie otwarty film blokuje pion, co na tablecie zabierałoby układ z panelem.
+
+**Shorts:** w układzie szerokim pager stoi pośrodku w kolumnie 9:16.
+
+**Sprawdzone** na emulatorze Pixel Tablet (1280×800 dp, AVD `vynox-tablet`): Główna w siatce, panel rozwinięty i zwinięty, wyszukiwarka z podpowiedziami i wynikami, ekran filmu w dwóch kolumnach, mini-player w rogu, Shorts pośrodku; układ telefonu (ten sam emulator z ekranem 1080×2400): Główna, ekran filmu, mini-player.
+
+**Nie sprawdzone:** prawdziwy tablet, okno 860–1099 dp (ekran filmu w jednej kolumnie), kolejka obok filmu, komentarze z odpowiedziami w lewej kolumnie (film testowy ich nie miał), konto w panelu po zalogowaniu, obrót tabletu w trakcie filmu, Historia i Ulubione w siatce z usuwaniem przesunięciem.
+
+**Odłożone:** ograniczenie szerokości wąskich ekranów (Ustawienia, O aplikacji, playlisty, Pobrane rozciągają się na całą szerokość treści), „Odkryj” bez zmian (półki same dopasowują się do szerokości).

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
@@ -114,33 +115,44 @@ private fun CommentsHeading(count: Long?) {
 @Composable
 fun CommentsSheet(visible: Boolean, state: CommentsUiState, videoId: String, callbacks: CommentsCallbacks, onDismiss: () -> Unit) {
     GlassBottomSheet(visible = visible, onDismiss = onDismiss, modifier = Modifier.fillMaxHeight(0.85f)) {
+        CommentsHeader(state, callbacks.onSort)
+        val listState = rememberLazyListState()
+        LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) { commentItems(state, videoId, callbacks) }
+        LoadMoreEffect(listState, callbacks.onLoadMore)
+    }
+}
+
+/** Nagłówek listy komentarzy: liczba i sortowanie. */
+@Composable
+internal fun CommentsHeader(state: CommentsUiState, onSort: (CommentSort) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier) {
         Box(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) { CommentsHeading(state.count) }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassChip(stringResource(R.string.comments_sort_top), state.sort == CommentSort.TOP, { callbacks.onSort(CommentSort.TOP) })
-            GlassChip(stringResource(R.string.comments_sort_newest), state.sort == CommentSort.NEWEST, { callbacks.onSort(CommentSort.NEWEST) })
+            GlassChip(stringResource(R.string.comments_sort_top), state.sort == CommentSort.TOP, { onSort(CommentSort.TOP) })
+            GlassChip(stringResource(R.string.comments_sort_newest), state.sort == CommentSort.NEWEST, { onSort(CommentSort.NEWEST) })
         }
-        val listState = rememberLazyListState()
-        val page = state.page
-        LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) {
-            when {
-                state.disabled -> item { ScreenMessage(stringResource(R.string.comments_disabled)) }
-                page.loading -> items(4) { CommentSkeleton() }
-                page.error != null -> item { ErrorMessage(page.error, callbacks.onRetry) }
-                page.items.isEmpty() -> item { ScreenMessage(stringResource(R.string.comments_empty)) }
-                else -> {
-                    page.items.forEach { comment ->
-                        val thread = state.replies[comment.id]
-                        item(key = comment.id) { CommentRow(comment, videoId, callbacks, thread = thread) }
-                        if (thread?.expanded == true) {
-                            items(thread.items, key = { "reply:${comment.id}:${it.id}" }) { reply -> CommentRow(reply, videoId, callbacks, isReply = true) }
-                            item(key = "replies:${comment.id}") { RepliesFooter(thread) { callbacks.onMoreReplies(comment) } }
-                        }
-                    }
-                    if (!page.endReached) item { LoadMoreFooter(page.loadingMore, page.moreFailed, callbacks.onLoadMore) }
+    }
+}
+
+/** Komentarze z odpowiedziami jako pozycje listy: w arkuszu, a na tablecie pod opisem filmu. */
+internal fun LazyListScope.commentItems(state: CommentsUiState, videoId: String, callbacks: CommentsCallbacks) {
+    val page = state.page
+    when {
+        state.disabled -> item { ScreenMessage(stringResource(R.string.comments_disabled)) }
+        page.loading -> items(4) { CommentSkeleton() }
+        page.error != null -> item { ErrorMessage(page.error, callbacks.onRetry) }
+        page.items.isEmpty() -> item { ScreenMessage(stringResource(R.string.comments_empty)) }
+        else -> {
+            page.items.forEach { comment ->
+                val thread = state.replies[comment.id]
+                item(key = comment.id) { CommentRow(comment, videoId, callbacks, thread = thread) }
+                if (thread?.expanded == true) {
+                    items(thread.items, key = { "reply:${comment.id}:${it.id}" }) { reply -> CommentRow(reply, videoId, callbacks, isReply = true) }
+                    item(key = "replies:${comment.id}") { RepliesFooter(thread) { callbacks.onMoreReplies(comment) } }
                 }
             }
+            if (!page.endReached) item { LoadMoreFooter(page.loadingMore, page.moreFailed, callbacks.onLoadMore) }
         }
-        LoadMoreEffect(listState, callbacks.onLoadMore)
     }
 }
 

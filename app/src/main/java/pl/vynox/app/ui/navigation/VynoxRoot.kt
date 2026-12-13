@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -24,14 +25,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +68,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -91,8 +97,10 @@ import pl.vynox.app.ui.components.LocalDownloads
 import pl.vynox.app.ui.components.LocalLibraryState
 import pl.vynox.app.ui.components.LocalTopBarSlot
 import pl.vynox.app.ui.components.LocalWatchProgress
+import pl.vynox.app.ui.components.LocalWindowLayout
 import pl.vynox.app.ui.components.MenuRow
 import pl.vynox.app.ui.components.TopBarSlot
+import pl.vynox.app.ui.components.windowLayout
 import pl.vynox.app.ui.glass.BarInsets
 import pl.vynox.app.ui.glass.GlassBottomBar
 import pl.vynox.app.ui.glass.GlassButton
@@ -128,6 +136,8 @@ import pl.vynox.app.ui.screens.subscriptions.SubscriptionsScreenRoute
 import pl.vynox.app.ui.screens.update.UpdatePrompt
 import pl.vynox.app.ui.screens.watch.MiniPlayerGap
 import pl.vynox.app.ui.screens.watch.MiniPlayerHeight
+import pl.vynox.app.ui.screens.watch.MiniTileMargin
+import pl.vynox.app.ui.screens.watch.MiniTileWidth
 import pl.vynox.app.ui.screens.watch.WatchActions
 import pl.vynox.app.ui.screens.watch.WatchPanel
 import pl.vynox.app.ui.screens.watch.WatchViewModel
@@ -140,14 +150,20 @@ import kotlin.math.roundToInt
 private val TopBarSpace = 80.dp
 private val BottomBarSpace = 104.dp
 
+// Odstęp panelu bocznego od krawędzi okna i od górnego paska
+private val SidebarGap = 8.dp
+
 private val BarSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
 
 private const val TAB_ROOT = "vynox.tabRoot"
 private val TabRootMetadata = mapOf(TAB_ROOT to true)
 
-/** Korzeń interfejsu: paski, menu boczne, ekrany w Navigation 3 i ekran filmu nad nimi. */
+/**
+ * Korzeń interfejsu: paski, menu boczne, ekrany w Navigation 3 i ekran filmu nad nimi.
+ * W szerokim oknie (tablet) dolną wyspę i wysuwane menu zastępuje panel boczny.
+ */
 @Composable
-fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
+fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>, onToggleSidebar: () -> Unit) {
     val navigator = rememberNavigator()
     val watch: WatchViewModel = hiltViewModel()
     val library: LibraryViewModel = hiltViewModel()
@@ -182,12 +198,23 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var bottomBarHeight by remember { mutableIntStateOf(0) }
 
+    val barInsets = BarInsets.asPaddingValues()
+    val layoutDirection = LocalLayoutDirection.current
+    val windowWidth = LocalWindowInfo.current.containerDpSize.width
+    val sidebarStart = barInsets.calculateStartPadding(layoutDirection) + SidebarGap
+    val sidebarTarget = if (settings.sidebarCollapsed) SidebarCollapsedWidth else SidebarWidth
+    // Kolumny siatki liczą się od docelowej szerokości panelu, żeby nie zmieniały się w trakcie jego animacji
+    val windowLayout = windowLayout(windowWidth, windowWidth - sidebarStart - sidebarTarget - barInsets.calculateEndPadding(layoutDirection))
+    val wide = windowLayout.wide
+    val sidebarWidth by animateDpAsState(sidebarTarget, spring(stiffness = Spring.StiffnessMediumLow), label = "sidebarWidth")
+
     LaunchedEffect(route) { hideOnScroll.show() }
-    val showBottomBar = route.showsBottomBar()
+    val showBottomBar = route.showsBottomBar() && !wide
     // Shorts przewija się pionowym pagerem, który chowałby paski przy każdym filmie, a na ekranie stylu
-    // napisów pod paskiem stoi przypięty podgląd, nad którym zostawałaby pusta przerwa
+    // napisów pod paskiem stoi przypięty podgląd, nad którym zostawałaby pusta przerwa.
+    // Na tablecie pasek stoi w miejscu, jak w wersji na komputer
     val barsHidden by animateFloatAsState(
-        targetValue = if (shortsMinimal || (!hideOnScroll.visible && !route.isShorts() && route != SubtitleStyleRoute)) 1f else 0f,
+        targetValue = if (shortsMinimal || (!wide && !hideOnScroll.visible && !route.isShorts() && route != SubtitleStyleRoute)) 1f else 0f,
         animationSpec = BarSpring,
         label = "barsHidden",
     )
@@ -284,32 +311,71 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
         LocalWatchProgress provides watchProgress,
         LocalLibraryState provides libraryState,
         LocalDownloads provides downloadStates,
+        LocalWindowLayout provides windowLayout,
     ) {
         GlassScaffold(
             modifier = Modifier.nestedScroll(hideOnScroll.connection),
             chrome = {
-                CollapsibleTopBar(
-                    hidden = { barsHidden },
-                    modifier = Modifier.align(Alignment.TopCenter).then(hiddenUnderWatch).then(barsGone),
-                ) {
-                    VynoxTopBar(
-                        route = route,
-                        onMenu = { drawerOpen = true },
-                        onBack = navigator::goBack,
-                        onSearch = { navigator.navigate(SearchRoute()) },
-                        onPasteLink = onPasteLink,
-                    )
+                if (wide) {
+                    // Widok minimalistyczny Shorts chowa panel i pasek tak samo jak paski na telefonie
+                    AnimatedVisibility(!shortsMinimal, Modifier.align(Alignment.TopStart).then(hiddenUnderWatch), enter = fadeIn(), exit = fadeOut()) {
+                        Sidebar(
+                            selected = navigator.currentSection,
+                            collapsed = settings.sidebarCollapsed,
+                            account = (accountState as? AccountState.SignedIn)?.profile,
+                            onOpen = navigator::openSection,
+                            modifier = Modifier
+                                .windowInsetsPadding(BarInsets)
+                                .padding(start = SidebarGap, top = TopBarSpace - SidebarGap, bottom = SidebarGap)
+                                .width(sidebarWidth)
+                                .fillMaxHeight(),
+                        )
+                    }
+                    AnimatedVisibility(!shortsMinimal, hiddenUnderWatch, enter = fadeIn(), exit = fadeOut()) {
+                        WideTopBar(
+                            route = route,
+                            sidebarCollapsed = settings.sidebarCollapsed,
+                            onToggleSidebar = onToggleSidebar,
+                            onBack = navigator::goBack,
+                            onPasteLink = onPasteLink,
+                            // Kolejna fraza zastępuje wyniki poprzedniej, zamiast układać ekrany wyników na stosie
+                            onSearch = { phrase -> if (route is SearchRoute) navigator.replaceTop(SearchRoute(phrase)) else navigator.navigate(SearchRoute(phrase)) },
+                            onOpenLink = openLink,
+                        )
+                    }
+                } else {
+                    CollapsibleTopBar(
+                        hidden = { barsHidden },
+                        modifier = Modifier.align(Alignment.TopCenter).then(hiddenUnderWatch).then(barsGone),
+                    ) {
+                        VynoxTopBar(
+                            route = route,
+                            onMenu = { drawerOpen = true },
+                            onBack = navigator::goBack,
+                            onSearch = { navigator.navigate(SearchRoute()) },
+                            onPasteLink = onPasteLink,
+                        )
+                    }
                 }
                 Column(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .graphicsLayer { translationY = if (showBottomBar) bottomBarHeight * barsHidden else 0f }
-                        .then(hiddenUnderWatch),
+                    if (wide) {
+                        // Komunikaty stoją w dolnym rogu treści, obok mini-playera, a nie pod nim
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .windowInsetsPadding(BarInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.End))
+                            .padding(start = sidebarStart + sidebarWidth, end = if (miniPlayerShown) MiniTileWidth + MiniTileMargin else 0.dp)
+                            .then(hiddenUnderWatch)
+                    } else {
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .graphicsLayer { translationY = if (showBottomBar) bottomBarHeight * barsHidden else 0f }
+                            .then(hiddenUnderWatch)
+                    },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     GlassSnackbarHost(snackbarHostState)
                     // Komunikaty pokazują się nad mini-playerem, a nie pod nim
-                    if (miniPlayerShown) Spacer(Modifier.height(MiniPlayerHeight + MiniPlayerGap))
+                    if (miniPlayerShown && !wide) Spacer(Modifier.height(MiniPlayerHeight + MiniPlayerGap))
                     AnimatedVisibility(
                         visible = showBottomBar,
                         enter = slideInVertically { it } + fadeIn(),
@@ -338,7 +404,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                         // Mini-player dokuje nad dolnym paskiem i zjeżdża razem z nim, gdy pasek się chowa
                         // Wysokość paska obejmuje 12 dp odstępu nad szklaną pigułką
                         val bar = if (showBottomBar) bottomBarHeight * (1f - barsHidden) - with(density) { 12.dp.toPx() } else 0f
-                        maxOf(bar, navigationBarHeight) + with(density) { MiniPlayerGap.toPx() }
+                        maxOf(bar, navigationBarHeight) + with(density) { (if (wide) MiniTileMargin else MiniPlayerGap).toPx() }
                     },
                     actions = WatchActions(
                         onExpandedChange = watch::setExpanded,
@@ -363,6 +429,8 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
         ) {
             NavDisplay(
                 entries = navigator.rememberEntries(entryProvider),
+                // Ekrany zaczynają się za panelem bocznym
+                modifier = if (wide) Modifier.padding(start = sidebarStart + sidebarWidth) else Modifier,
                 onBack = navigator::goBack,
                 transitionSpec = { if (isTabSwitch()) TabSwitch else Forward },
                 popTransitionSpec = { if (isTabSwitch()) TabSwitch else Pop },
@@ -377,7 +445,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>) {
                 onRemove = downloads::remove,
                 onDismiss = downloads::close,
             )
-            GlassDrawer(open = drawerOpen, onDismiss = { drawerOpen = false }) {
+            GlassDrawer(open = drawerOpen && !wide, onDismiss = { drawerOpen = false }) {
                 DrawerContent(
                     account = (accountState as? AccountState.SignedIn)?.profile,
                     onNavigate = { destination ->
@@ -406,12 +474,14 @@ private val Pop: ContentTransform =
 private fun screenPadding(route: NavKey, miniPlayer: Boolean, bars: Boolean = true): PaddingValues {
     val insets = BarInsets.asPaddingValues()
     val layoutDirection = LocalLayoutDirection.current
+    // Na tablecie z lewej stoi panel boczny, dolnej wyspy nie ma, a mini-player siedzi w rogu nad treścią
+    val wide = LocalWindowLayout.current.wide
     return PaddingValues(
-        start = insets.calculateStartPadding(layoutDirection),
+        start = if (wide) 0.dp else insets.calculateStartPadding(layoutDirection),
         end = insets.calculateEndPadding(layoutDirection),
         top = insets.calculateTopPadding() + if (bars) TopBarSpace else 0.dp,
-        bottom = insets.calculateBottomPadding() + (if (bars && route.showsBottomBar()) BottomBarSpace else 16.dp) +
-            if (miniPlayer) MiniPlayerHeight + MiniPlayerGap else 0.dp,
+        bottom = insets.calculateBottomPadding() + (if (bars && !wide && route.showsBottomBar()) BottomBarSpace else 16.dp) +
+            if (miniPlayer && !wide) MiniPlayerHeight + MiniPlayerGap else 0.dp,
     )
 }
 

@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.vynox.app.R
 import pl.vynox.app.domain.model.HomeCategory
 import pl.vynox.app.ui.components.LoadMoreEffect
+import pl.vynox.app.ui.components.LocalWindowLayout
 import pl.vynox.app.ui.components.RefreshableList
 import pl.vynox.app.ui.components.videoFeed
 import pl.vynox.app.ui.glass.GlassChip
@@ -42,6 +43,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val columns = LocalWindowLayout.current.cardColumns
     RefreshableList(state.feed.refreshing, onRefresh, contentPadding, modifier) {
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -50,7 +52,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "chips") { CategoryChips(state.categories, state.selected, onSelect) }
-            videoFeed(state.feed, onRetry = onRefresh, onLoadMore = onLoadMore, emptyText = R.string.home_empty, shelves = state.shelves)
+            videoFeed(state.feed, onRetry = onRefresh, onLoadMore = onLoadMore, emptyText = R.string.home_empty, shelves = state.shelves, columns = columns)
         }
     }
     LoadMoreEffect(listState, onLoadMore)

@@ -75,7 +75,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Do pierwszego odczytu ustawień widać tło okna, więc nie mignie zły motyw
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
-            settings?.let { VynoxTheme(it) { VynoxRoot(it, launchRouteFlow) } }
+            settings?.let {
+                VynoxTheme(it) {
+                    VynoxRoot(it, launchRouteFlow, onToggleSidebar = { settingsRepository.update { saved -> saved.copy(sidebarCollapsed = !saved.sidebarCollapsed) } })
+                }
+            }
         }
     }
 

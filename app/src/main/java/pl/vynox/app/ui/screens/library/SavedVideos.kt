@@ -48,11 +48,13 @@ import pl.vynox.app.data.db.WatchHistoryDao
 import pl.vynox.app.data.db.WatchHistoryEntity
 import pl.vynox.app.data.db.toVideo
 import pl.vynox.app.domain.model.Video
+import pl.vynox.app.ui.components.CardRow
+import pl.vynox.app.ui.components.LocalWindowLayout
 import pl.vynox.app.ui.components.ScreenMessage
 import pl.vynox.app.ui.components.ShortCard
 import pl.vynox.app.ui.components.SwipeToRemove
 import pl.vynox.app.ui.components.VideoCard
-import pl.vynox.app.ui.components.VideoCardSkeleton
+import pl.vynox.app.ui.components.cardSkeletons
 import pl.vynox.app.ui.components.rememberUndoMessage
 import pl.vynox.app.ui.glass.GlassChip
 import pl.vynox.app.ui.glass.GlassSkeleton
@@ -238,22 +240,27 @@ fun SavedVideosScreen(
     val showUndo = rememberUndoMessage()
     val removedMessage = stringResource(removedText)
     val cardModifier = Modifier.padding(horizontal = 16.dp)
+    val columns = LocalWindowLayout.current.cardColumns
+    val remove: (Video) -> Unit = { video ->
+        onRemove(video)
+        showUndo(removedMessage, onUndo)
+    }
     val listState = rememberLazyListState()
     // Lista trzyma się dotychczasowego pierwszego filmu, więc przywrócony („Cofnij”) wskoczyłby nad ekran
     LaunchedEffect(state.videos.firstOrNull()?.id) { if (listState.firstVisibleItemIndex <= 1) listState.requestScrollToItem(0) }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         header?.let { item(key = "header") { Row(cardModifier) { it() } } }
         when {
-            state.loading -> items(3) { VideoCardSkeleton(cardModifier) }
+            state.loading -> cardSkeletons(3, columns)
             state.videos.isEmpty() -> item { ScreenMessage(stringResource(emptyText), icon = emptyIcon) }
-            else -> items(state.videos, key = { it.id }) { video ->
-                SwipeToRemove(
-                    onRemove = {
-                        onRemove(video)
-                        showUndo(removedMessage, onUndo)
-                    },
-                    modifier = Modifier.animateItem(),
-                ) { VideoCard(video, cardModifier) }
+            columns == 1 -> items(state.videos, key = { it.id }) { video ->
+                SwipeToRemove(onRemove = { remove(video) }, modifier = Modifier.animateItem()) { VideoCard(video, cardModifier) }
+            }
+            // W siatce każdą kartę usuwa się przesunięciem z osobna
+            else -> items(state.videos.chunked(columns), key = { it.first().id }) { row ->
+                CardRow(row, columns, Modifier.animateItem()) { video, modifier ->
+                    SwipeToRemove(onRemove = { remove(video) }, modifier = modifier, inset = 0.dp) { VideoCard(video) }
+                }
             }
         }
     }

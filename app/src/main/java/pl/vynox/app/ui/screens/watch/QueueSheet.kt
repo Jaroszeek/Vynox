@@ -1,5 +1,7 @@
 package pl.vynox.app.ui.screens.watch
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +23,7 @@ import pl.vynox.app.ui.components.rememberReorderState
 import pl.vynox.app.ui.components.reorderHandle
 import pl.vynox.app.ui.components.reorderItem
 import pl.vynox.app.ui.glass.GlassBottomSheet
+import pl.vynox.app.ui.glass.GlassCard
 import pl.vynox.app.ui.glass.GlassScaffold
 import pl.vynox.app.ui.theme.VynoxTheme
 
@@ -41,6 +44,20 @@ fun QueueSheet(
             style = MaterialTheme.typography.titleMedium,
         )
         QueueList(queue, onSkipTo, onMove, onRemove)
+    }
+}
+
+/** Kolejka jako szklana karta obok filmu (ekran filmu w dwóch kolumnach na tablecie). */
+@Composable
+internal fun QueueCard(queue: QueueState, onSkipTo: (Int) -> Unit, onMove: (Int, Int) -> Unit, onRemove: (Int) -> Unit, modifier: Modifier = Modifier) {
+    GlassCard(modifier) {
+        Text(
+            stringResource(R.string.queue_title, queue.entries.size),
+            Modifier.padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 6.dp),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        QueueList(queue, onSkipTo, onMove, onRemove)
+        Spacer(Modifier.height(8.dp))
     }
 }
 

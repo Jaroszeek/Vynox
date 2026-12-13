@@ -47,6 +47,8 @@ data class AppSettings(
     val shortsSubtitles: Boolean = false,
     /** Sprawdzanie nowych wersji na GitHubie przy otwarciu aplikacji; ręczne sprawdzenie w Ustawieniach działa zawsze. */
     val updateAutoCheck: Boolean = true,
+    /** Panel boczny na tablecie zwinięty do samych ikon; przełącza go przycisk ☰. */
+    val sidebarCollapsed: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_ACCENT = 0xFFE6E4DF.toInt()

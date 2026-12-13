@@ -19,6 +19,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
+// Od tej najmniejszej szerokości ekranu urządzenie jest tabletem (systemowy próg sw600dp)
+private const val TABLET_MIN_WIDTH_DP = 600
+
 /** Pełny ekran filmu; wejście i wyjście także po obróceniu telefonu (gdy włączone w ustawieniach i w systemie). */
 @Stable
 class FullscreenState internal constructor(
@@ -58,7 +61,10 @@ fun rememberFullscreenState(visible: Boolean, autoRotate: Boolean, landscapeVide
     val state = remember { FullscreenState(fullscreen, pendingLock) }
     val landscapeDevice = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val systemRotation = activity?.let { Settings.System.getInt(it.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1 } == true
-    state.rotationAllowed = autoRotate && systemRotation
+    // Na tablecie ekran filmu działa w obu orientacjach, więc pełny ekran włącza tylko przycisk,
+    // a orientacji nie blokujemy (blokada pionu zabrałaby układ z panelem bocznym)
+    val tablet = LocalConfiguration.current.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
+    state.rotationAllowed = autoRotate && systemRotation && !tablet
     state.landscapeDevice = landscapeDevice
     state.landscapeVideo = landscapeVideo
 
@@ -71,7 +77,7 @@ fun rememberFullscreenState(visible: Boolean, autoRotate: Boolean, landscapeVide
 
     val lock by pendingLock
     val requested = when {
-        !visible -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        !visible || tablet -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         state.rotationAllowed -> lock ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         fullscreen.value && landscapeVideo -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

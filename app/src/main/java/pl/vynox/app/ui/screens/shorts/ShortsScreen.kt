@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,6 +71,7 @@ import pl.vynox.app.domain.model.Video
 import pl.vynox.app.ui.components.ErrorMessage
 import pl.vynox.app.ui.components.LocalContentActions
 import pl.vynox.app.ui.components.LocalLibraryState
+import pl.vynox.app.ui.components.LocalWindowLayout
 import pl.vynox.app.ui.components.ScreenMessage
 import pl.vynox.app.ui.components.SubscribeButton
 import pl.vynox.app.ui.components.VideoMenuButton
@@ -145,7 +148,11 @@ fun ShortsScreen(
             feed.loading -> CircularProgressIndicator(color = VynoxTheme.colors.accent)
             feed.error != null -> ErrorMessage(feed.error, actions.onRetry)
             feed.items.isEmpty() -> ScreenMessage(stringResource(R.string.shorts_empty), icon = R.drawable.ic_shorts)
-            else -> ShortsPager(state, player, contentPadding, look, actions)
+            else -> {
+                // Na tablecie pionowy film stoi pośrodku w swoich proporcjach, zamiast być przyciętym do szerokiego okna
+                val column = if (LocalWindowLayout.current.wide) Modifier.fillMaxHeight().aspectRatio(9f / 16f, matchHeightConstraintsFirst = true) else Modifier
+                Box(column) { ShortsPager(state, player, contentPadding, look, actions) }
+            }
         }
         // Bez filmów nie ma nakładki, a paski są schowane, więc z widoku minimalistycznego wyprowadza sam przełącznik
         if (minimal && (feed.loading || feed.error != null || feed.items.isEmpty())) {

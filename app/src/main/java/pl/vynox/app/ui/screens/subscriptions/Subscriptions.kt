@@ -57,6 +57,7 @@ import pl.vynox.app.domain.repository.AccountFeedSource
 import pl.vynox.app.domain.repository.SubscriptionFeedSource
 import pl.vynox.app.ui.components.LoadMoreEffect
 import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.LocalWindowLayout
 import pl.vynox.app.ui.components.PagedLoader
 import pl.vynox.app.ui.components.PagedState
 import pl.vynox.app.ui.components.RefreshableList
@@ -189,6 +190,7 @@ fun SubscriptionsScreen(
 ) {
     val listState = rememberLazyListState()
     val feed = state.feed
+    val columns = LocalWindowLayout.current.cardColumns
     RefreshableList(feed.refreshing, onRefresh, contentPadding, modifier) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
@@ -204,7 +206,7 @@ fun SubscriptionsScreen(
                         item(key = "shorts") { ShortsShelf(state.shorts) }
                     } else {
                         val shelves = if (state.shorts.isEmpty()) emptyMap() else mapOf(minOf(SHELF_AFTER, feed.items.size) to state.shorts)
-                        videoFeed(feed, onRetry = onRefresh, onLoadMore = onLoadMore, emptyText = R.string.subscriptions_no_videos, shelves = shelves)
+                        videoFeed(feed, onRetry = onRefresh, onLoadMore = onLoadMore, emptyText = R.string.subscriptions_no_videos, shelves = shelves, columns = columns)
                     }
                 }
             }

@@ -8,15 +8,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +44,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import pl.vynox.app.R
@@ -46,6 +53,8 @@ import pl.vynox.app.data.db.DownloadState
 import pl.vynox.app.domain.model.StreamSet
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
+import pl.vynox.app.player.QueueState
+import pl.vynox.app.ui.components.LoadMoreEffect
 import pl.vynox.app.ui.components.LocalContentActions
 import pl.vynox.app.ui.components.LocalDownloads
 import pl.vynox.app.ui.components.LocalLibraryState
@@ -55,6 +64,7 @@ import pl.vynox.app.ui.components.VideoRow
 import pl.vynox.app.ui.components.countLabel
 import pl.vynox.app.ui.components.messageRes
 import pl.vynox.app.ui.components.rememberCopyLink
+import pl.vynox.app.ui.glass.BarInsets
 import pl.vynox.app.ui.glass.GlassButton
 import pl.vynox.app.ui.glass.GlassCard
 import pl.vynox.app.ui.glass.GlassSkeleton
@@ -101,22 +111,87 @@ private fun InfoDetails(
 ) {
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = bottom + 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        item(key = "header") {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(details.video.title, style = MaterialTheme.typography.titleLarge)
-                    // Pobrany film bez sieci nie ma wyświetleń ani daty
-                    metaLine(details.video).takeIf { it.isNotEmpty() }?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = VynoxTheme.colors.textSecondary)
-                    }
-                }
-                ActionButtons(details.video, audioOnly, onToggleAudioOnly, onOpenQueue, onOpenTranscript)
-                ChannelRow(details.video, details.channelSubscriberCount)
-                if (details.description.isNotBlank()) Description(details, onSeek)
-                comments()
+        item(key = "header") { InfoHeader(details, audioOnly, onToggleAudioOnly, onOpenQueue, onOpenTranscript, onSeek, comments) }
+        items(details.related, key = { "r" + it.id }) { VideoRow(it) }
+    }
+}
+
+/** Tytuł, przyciski akcji, kanał i opis; [onOpenQueue] null chowa przycisk „Kolejka” (gdy kolejka jest na ekranie). */
+@Composable
+private fun InfoHeader(
+    details: VideoDetails,
+    audioOnly: Boolean,
+    onToggleAudioOnly: () -> Unit,
+    onOpenQueue: (() -> Unit)?,
+    onOpenTranscript: (() -> Unit)?,
+    onSeek: (Long) -> Unit,
+    comments: @Composable () -> Unit = {},
+) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(details.video.title, style = MaterialTheme.typography.titleLarge)
+            // Pobrany film bez sieci nie ma wyświetleń ani daty
+            metaLine(details.video).takeIf { it.isNotEmpty() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = VynoxTheme.colors.textSecondary)
             }
         }
-        items(details.related, key = { "r" + it.id }) { VideoRow(it) }
+        ActionButtons(details.video, audioOnly, onToggleAudioOnly, onOpenQueue, onOpenTranscript)
+        ChannelRow(details.video, details.channelSubscriberCount)
+        if (details.description.isNotBlank()) Description(details, onSeek)
+        comments()
+    }
+}
+
+/**
+ * Ekran filmu w dwóch kolumnach (tablet, wzór: Vynox na komputer). Lewa kolumna zaczyna się pod
+ * obrazem ([videoSpace]) i ma opis z komentarzami, prawa kolejkę (gdy czeka w niej coś jeszcze)
+ * i podobne filmy.
+ */
+@Composable
+internal fun VideoInfoPanes(
+    content: WatchContent,
+    videoSpace: Dp,
+    infoWidth: Dp,
+    infoStart: Dp,
+    sideTop: Dp,
+    queue: QueueState,
+    comments: CommentsUiState,
+    commentCallbacks: CommentsCallbacks,
+    audioOnly: Boolean,
+    onToggleAudioOnly: () -> Unit,
+    onOpenTranscript: (() -> Unit)?,
+    actions: WatchActions,
+    modifier: Modifier = Modifier,
+) {
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+    val details = (content as? WatchContent.Ready)?.details
+    Row(modifier.fillMaxWidth().windowInsetsPadding(BarInsets.only(WindowInsetsSides.Horizontal))) {
+        Column(Modifier.padding(start = infoStart).width(infoWidth)) {
+            Spacer(Modifier.height(videoSpace))
+            when (content) {
+                WatchContent.Loading -> InfoSkeleton()
+                is WatchContent.Failed -> InfoError(content.error, actions.onRetry)
+                is WatchContent.Ready -> {
+                    val listState = rememberLazyListState()
+                    LazyColumn(state = listState, contentPadding = PaddingValues(bottom = bottom)) {
+                        item(key = "header") {
+                            InfoHeader(content.details, audioOnly, onToggleAudioOnly, onOpenQueue = null, onOpenTranscript, commentCallbacks.onSeek)
+                        }
+                        item(key = "comments") { CommentsHeader(comments, commentCallbacks.onSort) }
+                        commentItems(comments, content.details.video.id, commentCallbacks)
+                    }
+                    LoadMoreEffect(listState, commentCallbacks.onLoadMore)
+                }
+            }
+        }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = sideTop, end = 8.dp, bottom = bottom), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (queue.entries.size > 1) {
+                item(key = "queue") {
+                    QueueCard(queue, actions.onSkipTo, actions.onMove, actions.onRemove, Modifier.padding(start = 16.dp, end = 8.dp, bottom = 12.dp))
+                }
+            }
+            details?.let { ready -> items(ready.related, key = { "r" + it.id }) { VideoRow(it) } }
+        }
     }
 }
 
@@ -125,7 +200,7 @@ private fun ActionButtons(
     video: Video,
     audioOnly: Boolean,
     onToggleAudioOnly: () -> Unit,
-    onOpenQueue: () -> Unit,
+    onOpenQueue: (() -> Unit)?,
     onOpenTranscript: (() -> Unit)?,
 ) {
     val copyLink = rememberCopyLink()
@@ -149,9 +224,11 @@ private fun ActionButtons(
             Icon(painterResource(if (audioOnly) R.drawable.ic_audio_only_filled else R.drawable.ic_audio_only), contentDescription = null)
             Text(stringResource(R.string.player_audio_only))
         }
-        GlassButton(onClick = onOpenQueue) {
-            Icon(painterResource(R.drawable.ic_queue), contentDescription = null)
-            Text(stringResource(R.string.queue_open))
+        if (onOpenQueue != null) {
+            GlassButton(onClick = onOpenQueue) {
+                Icon(painterResource(R.drawable.ic_queue), contentDescription = null)
+                Text(stringResource(R.string.queue_open))
+            }
         }
         if (onOpenTranscript != null) {
             GlassButton(onClick = onOpenTranscript) {

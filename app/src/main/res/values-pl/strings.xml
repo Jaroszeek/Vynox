@@ -3,6 +3,9 @@
     <string name="nav_home">Główna</string>
     <string name="nav_shorts">Shorts</string>
     <string name="nav_explore">Odkryj</string>
+    <string name="nav_library">Biblioteka</string>
+    <string name="sidebar_collapse">Zwiń panel boczny</string>
+    <string name="sidebar_expand">Rozwiń panel boczny</string>
     <string name="explore_empty">Teraz nie ma nic nowego</string>
     <string name="explore_for_you">Polecane dla Ciebie</string>
     <string name="explore_youtube">Polecane przez YouTube</string>

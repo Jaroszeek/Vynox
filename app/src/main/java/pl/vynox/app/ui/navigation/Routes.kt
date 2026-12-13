@@ -74,6 +74,10 @@ enum class Tab(val root: NavKey, val barItem: GlassBarItem) {
     SHORTS(ShortsRoute, GlassBarItem(R.string.nav_shorts, R.drawable.ic_shorts, R.drawable.ic_shorts_filled)),
 }
 
+/** Działy panelu bocznego na tablecie poza zakładkami: otwarty dział zastępuje poprzedni, zamiast się na nim układać. */
+internal val SidebarSections: Set<NavKey> =
+    setOf(HistoryRoute, FavoritesRoute, PlaylistsRoute, DownloadsRoute, SettingsRoute, AboutRoute, AccountRoute)
+
 /** Tytuł w pasku z przyciskiem „wstecz”; null dla korzeni zakładek, które mają główny pasek. */
 @StringRes
 internal fun NavKey.titleRes(): Int? = when (this) {

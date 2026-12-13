@@ -29,27 +29,44 @@ class Navigator(
 
     val currentRoute: NavKey get() = stacks.getValue(currentTab).last()
 
+    /** Pozycja panelu bocznego, w której jest bieżący ekran: ostatni dział na stosie zakładki albo sama zakładka. */
+    val currentSection: NavKey get() = stacks.getValue(currentTab).last { it in SidebarSections || it == currentTab.root }
+
     /** Zakładki, których ekrany są w NavDisplay; Główna leży zawsze pod spodem. */
     val tabsInUse: List<Tab> get() = if (currentTab == Tab.HOME) listOf(Tab.HOME) else listOf(Tab.HOME, currentTab)
 
     /** Ponowne dotknięcie aktywnej zakładki wraca do jej pierwszego ekranu. */
     fun selectTab(tab: Tab) {
-        if (tab == currentTab) {
-            val stack = stacks.getValue(tab)
-            while (stack.size > 1) stack.removeAt(stack.lastIndex)
-        } else {
-            currentTab = tab
-        }
+        if (tab == currentTab) stacks.getValue(tab).popToRoot() else currentTab = tab
+    }
+
+    /** Pozycja panelu bocznego: zakładka albo dział, który zastępuje to, co leżało nad pierwszym ekranem zakładki. */
+    fun openSection(route: NavKey) {
+        val tab = Tab.entries.firstOrNull { it.root == route }
+        val stack = stacks.getValue(tab ?: currentTab)
+        // Inna zakładka otwiera się tam, gdzie ją zostawiono, chyba że leży na niej dział panelu
+        if (tab == null || tab == currentTab || stack.any { it in SidebarSections }) stack.popToRoot()
+        if (tab != null) currentTab = tab else stack.add(route)
     }
 
     fun navigate(route: NavKey) {
         stacks.getValue(currentTab).add(route)
     }
 
+    /** Zastępuje bieżący ekran, np. wyniki wyszukiwania wynikami kolejnej frazy. */
+    fun replaceTop(route: NavKey) {
+        val stack = stacks.getValue(currentTab)
+        if (stack.size > 1) stack[stack.lastIndex] = route else stack.add(route)
+    }
+
     fun goBack() {
         val stack = stacks.getValue(currentTab)
         if (stack.size > 1) stack.removeAt(stack.lastIndex) else currentTab = Tab.HOME
     }
+}
+
+private fun MutableList<NavKey>.popToRoot() {
+    while (size > 1) removeAt(lastIndex)
 }
 
 @Composable

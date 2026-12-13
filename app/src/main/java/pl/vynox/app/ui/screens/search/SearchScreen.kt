@@ -47,14 +47,14 @@ import pl.vynox.app.R
 import pl.vynox.app.domain.link.LinkMatch
 import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.domain.model.SearchFilter
-import pl.vynox.app.domain.model.Video
 import pl.vynox.app.ui.components.ErrorMessage
 import pl.vynox.app.ui.components.LoadMoreEffect
 import pl.vynox.app.ui.components.LoadMoreFooter
+import pl.vynox.app.ui.components.LocalWindowLayout
 import pl.vynox.app.ui.components.ScreenMessage
 import pl.vynox.app.ui.components.TopBarContent
-import pl.vynox.app.ui.components.VideoCardSkeleton
-import pl.vynox.app.ui.components.YouTubeItemCard
+import pl.vynox.app.ui.components.cardSkeletons
+import pl.vynox.app.ui.components.itemCards
 import pl.vynox.app.ui.glass.GlassChip
 import pl.vynox.app.ui.glass.GlassIconButton
 import pl.vynox.app.ui.glass.GlassTopBar
@@ -64,11 +64,13 @@ import pl.vynox.app.ui.theme.VynoxTheme
  * Wyszukiwarka. Pole wyszukiwania leży w górnym pasku zamiast tytułu ([TopBarContent]). Wklejony
  * link YouTube od razu otwiera film, playlistę albo kanał (wklejenie rozpoznajemy po tym, że
  * przybyło naraz więcej niż jeden znak); wpisany ręcznie otwiera „Szukaj”.
+ * Na tablecie pole i podpowiedzi ma górny pasek, więc ten ekran pokazuje same wyniki.
  */
 @Composable
 fun SearchScreenRoute(initialQuery: String, contentPadding: PaddingValues, onOpenLink: (LinkMatch) -> Unit) {
     val viewModel: SearchViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val wide = LocalWindowLayout.current.wide
     val keyboard = LocalSoftwareKeyboardController.current
     var initialHandled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -101,9 +103,10 @@ fun SearchScreenRoute(initialQuery: String, contentPadding: PaddingValues, onOpe
             )
         }
     }
-    TopBarContent(field)
+    if (!wide) TopBarContent(field)
     SearchScreen(
-        state = state,
+        // Pole w pasku tabletu należy do całej aplikacji i nie zmienia frazy tego ekranu
+        state = if (wide) state.copy(query = state.submitted.orEmpty()) else state,
         contentPadding = contentPadding,
         onSubmit = submit,
         onFilter = viewModel::setFilter,
@@ -126,6 +129,7 @@ fun SearchScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val columns = LocalWindowLayout.current.cardColumns
     LazyColumn(
         modifier.fillMaxSize(),
         state = listState,
@@ -133,7 +137,7 @@ fun SearchScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         when {
-            state.showsResults -> results(state, onFilter, onRetry, onLoadMore)
+            state.showsResults -> results(state, columns, onFilter, onRetry, onLoadMore)
             state.query.isBlank() -> items(state.history, key = { "h$it" }) { phrase ->
                 SuggestionRow(phrase, R.drawable.ic_history, onClick = { onSubmit(phrase) }, onDelete = { onDeleteHistory(phrase) })
             }
@@ -145,17 +149,15 @@ fun SearchScreen(
     if (state.showsResults) LoadMoreEffect(listState, onLoadMore)
 }
 
-private fun LazyListScope.results(state: SearchUiState, onFilter: (SearchFilter) -> Unit, onRetry: () -> Unit, onLoadMore: () -> Unit) {
+private fun LazyListScope.results(state: SearchUiState, columns: Int, onFilter: (SearchFilter) -> Unit, onRetry: () -> Unit, onLoadMore: () -> Unit) {
     item(key = "filters") { FilterChips(state.filter, onFilter) }
     val results = state.results
     when {
-        results.loading -> items(3) { VideoCardSkeleton(Modifier.padding(horizontal = 16.dp)) }
+        results.loading -> cardSkeletons(3, columns)
         results.error != null -> item { ErrorMessage(results.error, onRetry) }
         results.items.isEmpty() -> item { ScreenMessage(stringResource(R.string.search_no_results), icon = R.drawable.ic_search) }
         else -> {
-            items(results.items) { item ->
-                YouTubeItemCard(item, if (item is Video) Modifier.padding(horizontal = 16.dp) else Modifier)
-            }
+            itemCards(results.items, columns)
             if (!results.endReached) item { LoadMoreFooter(results.loadingMore, results.moreFailed, onLoadMore) }
         }
     }
@@ -163,7 +165,7 @@ private fun LazyListScope.results(state: SearchUiState, onFilter: (SearchFilter)
 
 /** Pole wyszukiwania w górnym pasku: fraza i „Wyczyść”. */
 @Composable
-private fun SearchField(
+internal fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     onSubmit: (String) -> Unit,
@@ -214,10 +216,10 @@ private fun SearchFilter.labelRes(): Int = when (this) {
 
 /** Podpowiedź albo wpis z historii; wpis historii ma krzyżyk do usunięcia. */
 @Composable
-private fun SuggestionRow(phrase: String, @DrawableRes icon: Int, onClick: () -> Unit, onDelete: (() -> Unit)? = null) {
+internal fun SuggestionRow(phrase: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, onDelete: (() -> Unit)? = null) {
     val colors = VynoxTheme.colors
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 24.dp, end = 8.dp),
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 24.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

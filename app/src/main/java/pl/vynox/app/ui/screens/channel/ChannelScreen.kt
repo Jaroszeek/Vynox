@@ -34,17 +34,17 @@ import coil3.compose.AsyncImage
 import pl.vynox.app.R
 import pl.vynox.app.domain.model.Channel
 import pl.vynox.app.domain.model.ChannelTab
-import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.key
 import pl.vynox.app.ui.components.ErrorMessage
 import pl.vynox.app.ui.components.LoadMoreEffect
 import pl.vynox.app.ui.components.LoadMoreFooter
+import pl.vynox.app.ui.components.LocalWindowLayout
 import pl.vynox.app.ui.components.ScreenMessage
 import pl.vynox.app.ui.components.NotificationBell
 import pl.vynox.app.ui.components.SubscribeButton
-import pl.vynox.app.ui.components.VideoCardSkeleton
-import pl.vynox.app.ui.components.YouTubeItemCard
+import pl.vynox.app.ui.components.cardSkeletons
 import pl.vynox.app.ui.components.countLabel
+import pl.vynox.app.ui.components.itemCards
 import pl.vynox.app.ui.glass.GlassChip
 import pl.vynox.app.ui.glass.GlassSkeleton
 import pl.vynox.app.ui.theme.VynoxShapes
@@ -69,6 +69,7 @@ fun ChannelScreen(
 ) {
     val listState = rememberLazyListState()
     val channel = state.channel
+    val columns = LocalWindowLayout.current.cardColumns
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
             state.error != null -> item { ErrorMessage(state.error, onRetry) }
@@ -81,13 +82,11 @@ fun ChannelScreen(
         val items = state.items
         when {
             state.error != null -> Unit
-            items.loading -> items(2) { VideoCardSkeleton(Modifier.padding(horizontal = 16.dp)) }
+            items.loading -> cardSkeletons(2, columns)
             items.error != null -> item { ErrorMessage(items.error, onRetry) }
             items.items.isEmpty() -> item { ScreenMessage(stringResource(R.string.channel_empty_tab)) }
             else -> {
-                items(items.items, key = { it.key }) { item ->
-                    YouTubeItemCard(item, if (item is Video) Modifier.padding(horizontal = 16.dp) else Modifier)
-                }
+                itemCards(items.items, columns)
                 if (!items.endReached) item { LoadMoreFooter(items.loadingMore, items.moreFailed, onLoadMore) }
             }
         }

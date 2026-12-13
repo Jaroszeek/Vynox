@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarDuration
@@ -44,6 +46,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -64,7 +67,10 @@ import pl.vynox.app.player.QueueState
 import pl.vynox.app.player.SubtitleState
 import pl.vynox.app.player.setAudioOnly
 import pl.vynox.app.ui.components.LocalContentActions
+import pl.vynox.app.ui.components.LocalWindowLayout
+import pl.vynox.app.ui.components.WindowLayout
 import pl.vynox.app.ui.components.labelRes
+import pl.vynox.app.ui.glass.BarInsets
 import pl.vynox.app.ui.glass.FlatGlass
 import pl.vynox.app.ui.glass.LocalSnackbarHostState
 import pl.vynox.app.ui.glass.OpaquePanel
@@ -77,6 +83,18 @@ private val PanelSpring = spring<Float>(dampingRatio = 0.86f, stiffness = Spring
 
 // Prędkości (px/s), od których rzut palcem przesądza o zwinięciu, rozwinięciu albo zamknięciu
 private const val FLING_VELOCITY = 1_500f
+
+// Układ tabletu (wzór: Vynox na komputer): obraz z marginesem i zaokrągleniem, obok kolumna z kolejką i podobnymi
+private val PaneMargin = 24.dp
+private val PaneTop = 12.dp
+
+// Tyle opis i komentarze wystają poza obraz z każdej strony: ich własne marginesy równają je wtedy z obrazem
+private val PaneGutter = 16.dp
+private val SidePaneSpace = 448.dp
+private val PaneVideoRadius = 22.dp
+
+// Obraz zajmuje najwyżej tyle wysokości okna, żeby pod nim zostało miejsce na opis
+private const val MAX_VIDEO_HEIGHT_FRACTION = 0.6f
 
 /** Akcje ekranu filmu. */
 class WatchActions(
@@ -158,6 +176,7 @@ fun WatchPanel(
                 OpaquePanel(covers = expanded) {
                     ExpandedBackground(
                         content = shown.content,
+                        layout = layout,
                         fullscreen = bigVideo,
                         expansion = { if (inPip) 1f else expansion.value },
                         blocksTouches = expanded,
@@ -174,8 +193,9 @@ fun WatchPanel(
                 MiniPlayerBackground(
                     Modifier
                         .offset { IntOffset((layout.pillLeft + swipe.value).roundToInt(), layout.pillTop().roundToInt()) }
-                        .size(layout.pillWidthDp, MiniPlayerHeight)
+                        .size(layout.pillWidthDp, layout.pillHeightDp)
                         .graphicsLayer { alpha = (1f - expansion.value) * (1f - abs(swipe.value) / layout.width) },
+                    tile = layout.tile,
                 )
             }
             if (player != null && playerState != null) {
@@ -224,7 +244,16 @@ fun WatchPanel(
                             onOpenTranscript = actions.onOpenTranscript,
                         ),
                         modifier = Modifier
-                            .then(if (bigVideo) Modifier.fillMaxSize() else Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
+                            .then(
+                                when {
+                                    bigVideo -> Modifier.fillMaxSize()
+                                    layout.phone -> Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f)
+                                    else -> Modifier
+                                        .offset { IntOffset(layout.videoLeft.roundToInt(), layout.videoTop.roundToInt()) }
+                                        .width(layout.videoWidthDp)
+                                        .aspectRatio(16f / 9f)
+                                },
+                            )
                             .graphicsLayer {
                                 if (bigVideo) return@graphicsLayer
                                 val e = expansion.value
@@ -232,17 +261,14 @@ fun WatchPanel(
                                 val scale = lerp(layout.miniScale, 1f, e)
                                 scaleX = scale
                                 scaleY = scale
-                                // Prostokątny obraz wystawałby poza pigułkę, więc przy zwijaniu nabiera jej zaokrągleń;
+                                // Prostokątny obraz wystawałby poza mini-player, więc przy zwijaniu nabiera jego zaokrągleń;
                                 // promień jest w układzie warstwy przed skalowaniem, stąd dzielenie przez skalę
-                                val collapse = 1f - e
-                                clip = collapse > 0f
-                                if (clip) {
-                                    val outer = MiniVideoOuterRadius.toPx() * collapse / scale
-                                    val inner = MiniVideoInnerRadius.toPx() * collapse / scale
-                                    shape = RoundedCornerShape(topStart = outer, topEnd = inner, bottomEnd = inner, bottomStart = outer)
-                                }
-                                translationX = lerp(layout.miniVideoLeft + swipe.value, 0f, e)
-                                translationY = lerp(layout.miniVideoTop() - layout.statusTop, 0f, e)
+                                val outer = lerp(layout.miniOuterRadius, layout.videoRadius, e) / scale
+                                val inner = lerp(layout.miniInnerRadius, layout.videoRadius, e) / scale
+                                clip = outer > 0f || inner > 0f
+                                if (clip) shape = RoundedCornerShape(topStart = outer, topEnd = inner, bottomEnd = inner, bottomStart = outer)
+                                translationX = lerp(layout.miniVideoLeft - layout.videoLeft + swipe.value, 0f, e)
+                                translationY = lerp(layout.miniVideoTop() - layout.videoTop, 0f, e)
                                 alpha = 1f - abs(swipe.value) / layout.width
                             }
                             .onGloballyPositioned { if (!expansion.isRunning) videoBounds = it.boundsInWindow() },
@@ -282,8 +308,9 @@ fun WatchPanel(
                     ),
                     modifier = Modifier
                         .offset { IntOffset((layout.pillLeft + swipe.value).roundToInt(), layout.pillTop().roundToInt()) }
-                        .size(layout.pillWidthDp, MiniPlayerHeight)
+                        .size(layout.pillWidthDp, layout.pillHeightDp)
                         .graphicsLayer { alpha = (1f - expansion.value) * (1f - abs(swipe.value) / layout.width) },
+                    tile = layout.tile,
                 )
             }
         }
@@ -310,6 +337,7 @@ private fun MiniPlayerSkipMessage(segment: SponsorSegment?, showing: Boolean, on
 @Composable
 private fun ExpandedBackground(
     content: WatchContent,
+    layout: PanelLayout,
     fullscreen: Boolean,
     expansion: () -> Float,
     blocksTouches: Boolean,
@@ -330,6 +358,19 @@ private fun ExpandedBackground(
         commentsOpen = false
         readyId?.let(commentsModel::load)
     }
+    val contentActions = LocalContentActions.current
+    val commentCallbacks = CommentsCallbacks(
+        onSort = commentsModel::setSort,
+        onLoadMore = commentsModel::loadMore,
+        onRetry = commentsModel::retry,
+        onToggleReplies = commentsModel::toggleReplies,
+        onMoreReplies = commentsModel::moreReplies,
+        onSeek = onSeek,
+        onOpenChannel = { channelId ->
+            commentsOpen = false
+            contentActions.openChannel(channelId)
+        },
+    )
     Column(
         Modifier
             .fillMaxSize()
@@ -338,50 +379,57 @@ private fun ExpandedBackground(
             // Panel jest nieprzezroczysty, więc dotknięcia nie mogą trafiać do ekranu pod nim
             .then(if (blocksTouches) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } } else Modifier),
     ) {
-        if (!fullscreen) {
-            // Miejsce na obraz, który leży osobno (przesuwa się do mini-playera)
-            Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
-            VideoInfo(
+        val slideIn = Modifier.weight(1f).graphicsLayer { translationY = (1f - expansion()) * 120.dp.toPx() }
+        when {
+            fullscreen -> Unit
+            // Tablet: opis z komentarzami pod obrazem, a kolejka i podobne filmy w kolumnie obok
+            layout.twoPane -> VideoInfoPanes(
                 content = content,
+                videoSpace = layout.videoBottomDp,
+                infoWidth = layout.videoWidthDp + PaneGutter * 2,
+                infoStart = PaneMargin - PaneGutter,
+                sideTop = layout.videoTopDp,
+                queue = queue,
+                comments = comments,
+                commentCallbacks = commentCallbacks,
                 audioOnly = audioOnly,
                 onToggleAudioOnly = onToggleAudioOnly,
-                onOpenQueue = { queueOpen = true },
                 onOpenTranscript = actions.onOpenTranscript.takeIf { hasSubtitles },
-                onSeek = onSeek,
-                onRetry = actions.onRetry,
-                modifier = Modifier.weight(1f).graphicsLayer { translationY = (1f - expansion()) * 120.dp.toPx() },
-                comments = { CommentsTeaser(comments, onOpen = { commentsOpen = true }, onRetry = commentsModel::retry) },
+                actions = actions,
+                modifier = slideIn,
             )
+            else -> {
+                // Miejsce na obraz, który leży osobno (przesuwa się do mini-playera)
+                if (layout.phone) {
+                    Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
+                } else {
+                    Spacer(Modifier.height(layout.videoBottomDp))
+                }
+                VideoInfo(
+                    content = content,
+                    audioOnly = audioOnly,
+                    onToggleAudioOnly = onToggleAudioOnly,
+                    onOpenQueue = { queueOpen = true },
+                    onOpenTranscript = actions.onOpenTranscript.takeIf { hasSubtitles },
+                    onSeek = onSeek,
+                    onRetry = actions.onRetry,
+                    modifier = slideIn,
+                    comments = { CommentsTeaser(comments, onOpen = { commentsOpen = true }, onRetry = commentsModel::retry) },
+                )
+            }
         }
     }
+    // W dwóch kolumnach kolejka i komentarze są na ekranie, więc arkusze się nie otwierają
     QueueSheet(
-        visible = queueOpen,
+        visible = queueOpen && !layout.twoPane,
         queue = queue,
         onDismiss = { queueOpen = false },
         onSkipTo = actions.onSkipTo,
         onMove = actions.onMove,
         onRemove = actions.onRemove,
     )
-    val contentActions = LocalContentActions.current
     readyId?.let { id ->
-        CommentsSheet(
-            visible = commentsOpen,
-            state = comments,
-            videoId = id,
-            callbacks = CommentsCallbacks(
-                onSort = commentsModel::setSort,
-                onLoadMore = commentsModel::loadMore,
-                onRetry = commentsModel::retry,
-                onToggleReplies = commentsModel::toggleReplies,
-                onMoreReplies = commentsModel::moreReplies,
-                onSeek = onSeek,
-                onOpenChannel = { channelId ->
-                    commentsOpen = false
-                    contentActions.openChannel(channelId)
-                },
-            ),
-            onDismiss = { commentsOpen = false },
-        )
+        CommentsSheet(visible = commentsOpen && !layout.twoPane, state = comments, videoId = id, callbacks = commentCallbacks, onDismiss = { commentsOpen = false })
     }
 }
 
@@ -408,34 +456,92 @@ private fun PanelBack(enabled: Boolean, fullscreen: FullscreenState, expansion: 
     }
 }
 
-/** Położenie pełnego obrazu i mini-playera w pikselach. */
+/**
+ * Położenie pełnego obrazu i mini-playera w pikselach. Na telefonie obraz zajmuje całą szerokość pod
+ * paskiem stanu, a mini-player to pigułka nad dolnym paskiem; na tablecie ([window]) obraz jest
+ * węższy (w dwóch kolumnach stoi z lewej), a mini-player to kafel w prawym dolnym rogu.
+ */
 private class PanelLayout(
     val width: Float,
     private val height: Float,
-    val statusTop: Float,
+    statusTop: Float,
+    insetLeft: Float,
+    insetRight: Float,
     private val density: Density,
+    window: WindowLayout,
     private val miniPlayerBottom: () -> Float,
 ) {
     private fun Dp.px() = with(density) { toPx() }
+    private fun Float.dp() = with(density) { toDp() }
 
-    val pillWidth = minOf(width - MiniPlayerMargin.px() * 2, MiniPlayerMaxWidth.px())
-    val pillWidthDp = with(density) { pillWidth.toDp() }
-    val pillLeft = (width - pillWidth) / 2
-    val miniVideoLeft = pillLeft + MiniVideoInset.px()
-    val miniScale = MiniVideoWidth.px() / width
+    val phone = !window.wide
+    val twoPane = window.twoPane
+    val tile = window.wide
 
-    fun pillTop() = height - miniPlayerBottom() - MiniPlayerHeight.px()
+    // Pełny widok
+    val videoWidth: Float
+    val videoLeft: Float
+    val videoTop: Float
+    val videoRadius = if (twoPane) PaneVideoRadius.px() else 0f
 
-    fun miniVideoTop() = pillTop() + MiniVideoInset.px()
+    init {
+        val widest = (height - statusTop) * MAX_VIDEO_HEIGHT_FRACTION * 16f / 9f
+        when {
+            phone -> {
+                videoWidth = width
+                videoLeft = 0f
+                videoTop = statusTop
+            }
+            twoPane -> {
+                videoWidth = minOf(width - insetLeft - insetRight - PaneMargin.px() - SidePaneSpace.px(), widest)
+                videoLeft = insetLeft + PaneMargin.px()
+                videoTop = statusTop + PaneTop.px()
+            }
+            else -> {
+                videoWidth = minOf(width - insetLeft - insetRight, widest)
+                videoLeft = (width - videoWidth) / 2
+                videoTop = statusTop
+            }
+        }
+    }
+
+    val videoWidthDp = videoWidth.dp()
+    val videoTopDp = videoTop.dp()
+
+    /** Dolna krawędź obrazu: od niej zaczyna się opis. */
+    val videoBottomDp = (videoTop + videoWidth * 9f / 16f).dp()
+
+    // Mini-player
+    val pillWidth = if (tile) MiniTileWidth.px() else minOf(width - MiniPlayerMargin.px() * 2, MiniPlayerMaxWidth.px())
+    private val miniVideoInset = (if (tile) MiniTileInset else MiniVideoInset).px()
+    private val miniVideoWidth = if (tile) pillWidth - miniVideoInset * 2 else MiniVideoWidth.px()
+    private val pillHeight = if (tile) miniVideoInset + miniVideoWidth * 9f / 16f + MiniTileBarHeight.px() else MiniPlayerHeight.px()
+    val pillWidthDp = pillWidth.dp()
+    val pillHeightDp = pillHeight.dp()
+    val pillLeft = if (tile) width - insetRight - MiniTileMargin.px() - pillWidth else (width - pillWidth) / 2
+    val miniVideoLeft = pillLeft + miniVideoInset
+    val miniScale = miniVideoWidth / videoWidth
+    val miniOuterRadius = (if (tile) MiniTileVideoRadius else MiniVideoOuterRadius).px()
+    val miniInnerRadius = (if (tile) MiniTileVideoRadius else MiniVideoInnerRadius).px()
+
+    fun pillTop() = height - miniPlayerBottom() - pillHeight
+
+    fun miniVideoTop() = pillTop() + miniVideoInset
 
     /** Droga obrazu między pełnym widokiem a mini-playerem: tyle trzeba przeciągnąć palcem. */
-    val travel get() = (miniVideoTop() - statusTop).coerceAtLeast(1f)
+    val travel get() = (miniVideoTop() - videoTop).coerceAtLeast(1f)
 }
 
 @Composable
 private fun rememberPanelLayout(width: Float, height: Float, miniPlayerBottom: () -> Float): PanelLayout {
     val density = LocalDensity.current
+    val window = LocalWindowLayout.current
+    val layoutDirection = LocalLayoutDirection.current
     val statusTop = WindowInsets.statusBars.getTop(density).toFloat()
+    val insetLeft = BarInsets.getLeft(density, layoutDirection).toFloat()
+    val insetRight = BarInsets.getRight(density, layoutDirection).toFloat()
     val bottom by rememberUpdatedState(miniPlayerBottom)
-    return remember(width, height, statusTop, density) { PanelLayout(width, height, statusTop, density) { bottom() } }
+    return remember(width, height, statusTop, insetLeft, insetRight, density, window) {
+        PanelLayout(width, height, statusTop, insetLeft, insetRight, density, window) { bottom() }
+    }
 }

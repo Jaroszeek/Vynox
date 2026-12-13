@@ -47,4 +47,43 @@ class NavigatorTest {
 
         assertEquals(listOf<NavKey>(HomeRoute), navigator.stacks.getValue(Tab.HOME))
     }
+
+    @Test
+    fun sidebarSectionReplacesWhatLayAboveTabRoot() {
+        val navigator = navigator()
+        navigator.openSection(HistoryRoute)
+        navigator.navigate(ChannelRoute("UC1"))
+        assertEquals(HistoryRoute, navigator.currentSection)
+
+        navigator.openSection(SettingsRoute)
+        assertEquals(listOf(HomeRoute, SettingsRoute), navigator.stacks.getValue(Tab.HOME))
+        navigator.navigate(AccountRoute)
+        assertEquals(AccountRoute, navigator.currentSection)
+    }
+
+    @Test
+    fun sidebarTabKeepsItsPlaceUnlessSectionLiesOnIt() {
+        val navigator = navigator()
+        navigator.navigate(ChannelRoute("UC1"))
+        navigator.openSection(SubscriptionsRoute)
+        navigator.openSection(DownloadsRoute)
+
+        navigator.openSection(HomeRoute)
+        assertEquals(ChannelRoute("UC1"), navigator.currentRoute)
+        assertEquals(HomeRoute, navigator.currentSection)
+
+        navigator.openSection(SubscriptionsRoute)
+        assertEquals(SubscriptionsRoute, navigator.currentRoute)
+        navigator.openSection(SubscriptionsRoute)
+        assertEquals(listOf<NavKey>(SubscriptionsRoute), navigator.stacks.getValue(Tab.SUBSCRIPTIONS))
+    }
+
+    @Test
+    fun replaceTopSwapsSearchResults() {
+        val navigator = navigator()
+        navigator.replaceTop(SearchRoute("lofi"))
+        navigator.replaceTop(SearchRoute("jazz"))
+
+        assertEquals(listOf(HomeRoute, SearchRoute("jazz")), navigator.stacks.getValue(Tab.HOME))
+    }
 }

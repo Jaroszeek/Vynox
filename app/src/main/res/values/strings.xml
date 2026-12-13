@@ -5,6 +5,9 @@
     <string name="nav_home">Home</string>
     <string name="nav_shorts">Shorts</string>
     <string name="nav_explore">Explore</string>
+    <string name="nav_library">Library</string>
+    <string name="sidebar_collapse">Collapse side panel</string>
+    <string name="sidebar_expand">Expand side panel</string>
     <string name="explore_empty">Nothing new to show right now</string>
     <string name="explore_for_you">Recommended for you</string>
     <string name="explore_youtube">Recommended by YouTube</string>

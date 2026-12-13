@@ -102,6 +102,7 @@ private object Keys {
     val shortsMinimal = booleanPreferencesKey("shorts_minimal")
     val shortsSubtitles = booleanPreferencesKey("shorts_subtitles")
     val updateAutoCheck = booleanPreferencesKey("update_auto_check")
+    val sidebarCollapsed = booleanPreferencesKey("sidebar_collapsed")
 
     fun sponsorBlock(category: SponsorCategory) = stringPreferencesKey("sponsorblock_${category.apiKey}")
 }
@@ -149,6 +150,7 @@ private fun Preferences.toSettings(): AppSettings {
         shortsMinimal = this[Keys.shortsMinimal] ?: d.shortsMinimal,
         shortsSubtitles = this[Keys.shortsSubtitles] ?: d.shortsSubtitles,
         updateAutoCheck = this[Keys.updateAutoCheck] ?: d.updateAutoCheck,
+        sidebarCollapsed = this[Keys.sidebarCollapsed] ?: d.sidebarCollapsed,
     )
 }
 
@@ -193,6 +195,7 @@ private fun MutablePreferences.write(old: AppSettings, new: AppSettings) {
     put(Keys.shortsMinimal, old.shortsMinimal, new.shortsMinimal)
     put(Keys.shortsSubtitles, old.shortsSubtitles, new.shortsSubtitles)
     put(Keys.updateAutoCheck, old.updateAutoCheck, new.updateAutoCheck)
+    put(Keys.sidebarCollapsed, old.sidebarCollapsed, new.sidebarCollapsed)
 }
 
 // Zapisujemy tylko zmienione wartości, żeby późniejsza zmiana domyślnych objęła nieruszone ustawienia
