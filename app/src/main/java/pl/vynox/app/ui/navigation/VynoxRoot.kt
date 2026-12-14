@@ -126,6 +126,7 @@ import pl.vynox.app.ui.screens.library.LibraryViewModel
 import pl.vynox.app.ui.screens.library.LocalPlaylistScreenRoute
 import pl.vynox.app.ui.screens.library.PlaylistsScreenRoute
 import pl.vynox.app.ui.screens.library.SaveToPlaylistSheet
+import pl.vynox.app.ui.screens.music.MusicScreenRoute
 import pl.vynox.app.ui.screens.playlist.PlaylistScreenRoute
 import pl.vynox.app.ui.screens.search.SearchScreenRoute
 import pl.vynox.app.ui.screens.settings.SettingsRoute
@@ -279,8 +280,9 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>, onToggleSidebar
             ShortsScreenRoute(it.videoId, screenPadding(it, miniPlayerShown, bars = !settings.shortsMinimal), shortsLook, it.downloaded)
         }
         entry<SearchRoute> {
-            SearchScreenRoute(it.query, screenPadding(it, miniPlayerShown), onOpenLink = openLink)
+            SearchScreenRoute(it.query, it.music, screenPadding(it, miniPlayerShown), onOpenLink = openLink)
         }
+        entry<MusicRoute> { MusicScreenRoute(screenPadding(it, miniPlayerShown)) }
         entry<ChannelRoute> { ChannelScreenRoute(it.channelId, screenPadding(it, miniPlayerShown)) }
         entry<PlaylistRoute> { PlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown)) }
         entry<HistoryRoute> { HistoryScreenRoute(screenPadding(it, miniPlayerShown)) }
@@ -339,7 +341,10 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>, onToggleSidebar
                             onBack = navigator::goBack,
                             onPasteLink = onPasteLink,
                             // Kolejna fraza zastępuje wyniki poprzedniej, zamiast układać ekrany wyników na stosie
-                            onSearch = { phrase -> if (route is SearchRoute) navigator.replaceTop(SearchRoute(phrase)) else navigator.navigate(SearchRoute(phrase)) },
+                            onSearch = { phrase ->
+                                val results = SearchRoute(phrase, route.searchesMusic())
+                                if (route is SearchRoute) navigator.replaceTop(results) else navigator.navigate(results)
+                            },
                             onOpenLink = openLink,
                         )
                     }
@@ -352,7 +357,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>, onToggleSidebar
                             route = route,
                             onMenu = { drawerOpen = true },
                             onBack = navigator::goBack,
-                            onSearch = { navigator.navigate(SearchRoute()) },
+                            onSearch = { navigator.navigate(SearchRoute(music = route.searchesMusic())) },
                             onPasteLink = onPasteLink,
                         )
                     }
@@ -535,6 +540,12 @@ private fun VynoxTopBar(
                     Text(stringResource(title), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
+            actions = {
+                // Dział Muzyka ma własną wyszukiwarkę (utworów)
+                if (route == MusicRoute) {
+                    GlassIconButton(onSearch, painterResource(R.drawable.ic_search), stringResource(R.string.action_search), glass = false)
+                }
+            },
         )
     }
 }
@@ -582,6 +593,7 @@ private fun ColumnScope.DrawerContent(account: AccountProfile?, onNavigate: (Nav
         }
     }
     Spacer(Modifier.height(16.dp))
+    MenuRow(R.drawable.ic_music, stringResource(R.string.nav_music), { onNavigate(MusicRoute) })
     MenuRow(R.drawable.ic_history, stringResource(R.string.title_history), { onNavigate(HistoryRoute) })
     MenuRow(R.drawable.ic_favorite, stringResource(R.string.title_favorites), { onNavigate(FavoritesRoute) })
     MenuRow(R.drawable.ic_playlists, stringResource(R.string.title_playlists), { onNavigate(PlaylistsRoute) })

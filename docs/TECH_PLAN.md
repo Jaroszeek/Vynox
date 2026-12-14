@@ -809,3 +809,25 @@ Wzór wyglądu: Vynox na komputer (`..\VynoxDesktop`, `public/css/app.css`, `pub
 **Nie sprawdzone:** prawdziwy tablet, okno 860–1099 dp (ekran filmu w jednej kolumnie), kolejka obok filmu, komentarze z odpowiedziami w lewej kolumnie (film testowy ich nie miał), konto w panelu po zalogowaniu, obrót tabletu w trakcie filmu, Historia i Ulubione w siatce z usuwaniem przesunięciem.
 
 **Odłożone:** ograniczenie szerokości wąskich ekranów (Ustawienia, O aplikacji, playlisty, Pobrane rozciągają się na całą szerokość treści), „Odkryj” bez zmian (półki same dopasowują się do szerokości).
+
+## 12. Muzyka (Etap 30, 2026-12-14)
+
+Wzór: dział Muzyka w Vynox na komputer (`..\VynoxDesktop`, `server/youtube.js` `music()`, `server/parse.js` `parseMusicShelves`); przeniesione są źródła i reguły, kod jest własny.
+
+**Źródło** (`data/youtube/InnerTubeMusic.kt`, `MusicSource`): anonimowe zapytania do `music.youtube.com/youtubei/v1` jako klient `WEB_REMIX`, w języku aplikacji (`hl`) i kraju z NewPipe (`gl`). Wersję klienta i nagłówki daje NewPipe (`YoutubeParsingHelper.getYoutubeMusicClientVersion()` i `getYoutubeMusicHeaders()`), tak jak własnej wyszukiwarce muzyki. Półki to trzy strony `browse` pobierane naraz: `FEmusic_charts`, `FEmusic_explore`, `FEmusic_home`; strona, która zawiedzie, nie zabiera półek z pozostałych, a półki o tym samym tytule zostają raz. Dalszych półek strony głównej (kontynuacja) nie doczytujemy.
+
+**Parser** (`data/innertube/MusicParsing.kt`): półka to `musicCarouselShelfRenderer`. Wiersz (`musicResponsiveListItemRenderer`) z `playlistItemData.videoId` to utwór; wiersze bez niego (wykonawcy) odpadają. Kafel (`musicTwoRowItemRenderer`) z `watchEndpoint` to teledysk; z `browseId` zaczynającym się od `VL` to playlista (identyfikator bez `VL`); album (`MPREb_…`) ma własną stronę tylko w YouTube Music, więc bierzemy playlistę spod jego przycisku odtwarzania (`watchPlaylistEndpoint.playlistId`, `OLAK5uy_…`). Przyciski „Nastroje i gatunki” odpadają, a pusta półka znika. Wykonawca to pierwszy fragment opisu z linkiem do kanału (`UC…`); czas i liczba odtworzeń są czytane z pozostałych fragmentów. Kwadratowa okładka utworu ustępuje miniaturze filmu (`i.ytimg.com/vi/<id>/mqdefault.jpg`), żeby karty miały te same proporcje co reszta aplikacji.
+
+**Wyszukiwarka:** `SearchFilter.MUSIC` to osobna wyszukiwarka (`search` w YouTube Music z parametrem filtra „Utwory”), a nie parametr zwykłej. Kolejna strona: token w adresie (`ctoken` i `continuation`), treść zapytania z samym kontekstem; wyniki są w `continuationContents.musicShelfContinuation`. Podpowiedzi podczas pisania zostają ze zwykłej wyszukiwarki.
+
+**Albumy i playlisty** otwiera istniejący ekran playlisty przez NewPipe. Sprawdzone: album (`OLAK5uy_…`) i stała playlista YouTube Music (`RDCLAK5uy_…`). Tę drugą NewPipe bierze za składankę i liczy okładkę z identyfikatora (zły adres), więc `toDetails()` bierze okładkę pierwszego filmu; lista kończy się normalnie.
+
+**Nawigacja:** `MusicRoute` jest działem (`SidebarSections`), nie zakładką: na telefonie pierwsza pozycja menu bocznego, na tablecie pozycja panelu między Odkryj a Subskrypcjami. Piąta zakładka w dolnej wyspie się nie mieści. `SearchRoute(music = true)` otwiera wyszukiwarkę z filtrem „Muzyka”; `NavKey.searchesMusic()` mówi górnemu paskowi tabletu, że ma szukać utworów.
+
+**Ekran** (`ui/screens/music`): półki jedna pod drugą, każda to `LazyRow`; film jako kafel 16:9 (wspólny z „Odkryj”, `ui/components/ShelfTiles.kt`), album i playlista jako kwadratowa okładka 160 dp z tytułem i opisem od YouTube Music.
+
+**Testy:** `MusicParsingTest` na przyciętych prawdziwych odpowiedziach z 2026-12-14 (`music_explore_pl`, `music_charts_pl`, `music_search_pl`, `music_search_more_pl`).
+
+**Sprawdzone** na emulatorze (AVD `vynox-tablet`, także w rozmiarze telefonu), po polsku i po angielsku: półki, album, playlista do końca listy, wyszukiwanie utworów z doczytywaniem, odtworzenie utworu, podpowiedź pola wyszukiwania, pozycja w menu bocznym i w panelu.
+
+**Ograniczenia:** bez doczytywania dalszych półek, bez stron wykonawców i gatunków, utwory w wynikach bez avatara kanału (YouTube Music go nie podaje), chips „Muzyka” na Głównej zostaje po staremu (filmy z YouTube, nie z YouTube Music).

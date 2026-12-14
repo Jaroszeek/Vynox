@@ -132,8 +132,10 @@ internal fun PlaylistInfo.toDetails(): PlaylistDetails = PlaylistDetails(
     summary = PlaylistSummary(
         id = id,
         title = name,
-        uploaderName = uploaderName,
-        thumbnailUrl = thumbnails.pick(THUMBNAIL_MAX_HEIGHT),
+        // Album z YouTube Music nie ma autora: pusty tekst zostawiał w nagłówku samą kropkę przed liczbą filmów
+        uploaderName = uploaderName?.ifBlank { null },
+        // Stałej playliście YouTube Music („RDCLAK…”) NewPipe wylicza okładkę z identyfikatora jak składance, czyli błędnie
+        thumbnailUrl = (if (id.startsWith("RDCLAK")) relatedItems.firstOrNull()?.thumbnails else thumbnails).orEmpty().pick(THUMBNAIL_MAX_HEIGHT),
         videoCount = streamCount.takeIf { it >= 0 },
     ),
     description = description?.content.orEmpty(),

@@ -77,7 +77,8 @@ data class PlaylistDetails(
     val videos: Paged<Video>,
 )
 
-enum class SearchFilter { ALL, VIDEOS, CHANNELS, PLAYLISTS }
+/** [MUSIC]: utwory z YouTube Music zamiast filmów z YouTube. */
+enum class SearchFilter { ALL, VIDEOS, CHANNELS, PLAYLISTS, MUSIC }
 
 /** Kategorie ekranu głównego; poza [FOR_YOU] to strony tematyczne YouTube. */
 enum class HomeCategory { FOR_YOU, LIVE, MUSIC, GAMING, PODCASTS, MOVIES }

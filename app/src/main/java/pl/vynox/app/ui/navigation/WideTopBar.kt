@@ -133,6 +133,7 @@ internal fun WideTopBar(
                     },
                     onSubmit = submit,
                     autoFocus = false,
+                    music = route.searchesMusic(),
                 )
             }
         }

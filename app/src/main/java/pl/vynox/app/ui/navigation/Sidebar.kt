@@ -78,8 +78,16 @@ private data class SideLabel(@param:StringRes val label: Int) : SideEntry
 
 private data object SideDivider : SideEntry
 
+private fun Tab.sideItem() = SideItem(root, barItem.label, barItem.icon, barItem.selectedIcon)
+
 private val SideEntries: List<SideEntry> =
-    listOf(Tab.HOME, Tab.EXPLORE, Tab.SUBSCRIPTIONS, Tab.SHORTS).map { SideItem(it.root, it.barItem.label, it.barItem.icon, it.barItem.selectedIcon) } +
+    listOf(
+        Tab.HOME.sideItem(),
+        Tab.EXPLORE.sideItem(),
+        SideItem(MusicRoute, R.string.nav_music, R.drawable.ic_music),
+        Tab.SUBSCRIPTIONS.sideItem(),
+        Tab.SHORTS.sideItem(),
+    ) +
         listOf(
             SideLabel(R.string.nav_library),
             SideItem(HistoryRoute, R.string.title_history, R.drawable.ic_history),

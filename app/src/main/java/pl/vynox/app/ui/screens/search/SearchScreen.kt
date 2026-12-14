@@ -65,16 +65,20 @@ import pl.vynox.app.ui.theme.VynoxTheme
  * link YouTube od razu otwiera film, playlistę albo kanał (wklejenie rozpoznajemy po tym, że
  * przybyło naraz więcej niż jeden znak); wpisany ręcznie otwiera „Szukaj”.
  * Na tablecie pole i podpowiedzi ma górny pasek, więc ten ekran pokazuje same wyniki.
+ * [music]: wyszukiwarka otwarta z działu Muzyka zaczyna od filtra „Muzyka”, czyli szuka utworów.
  */
 @Composable
-fun SearchScreenRoute(initialQuery: String, contentPadding: PaddingValues, onOpenLink: (LinkMatch) -> Unit) {
+fun SearchScreenRoute(initialQuery: String, music: Boolean, contentPadding: PaddingValues, onOpenLink: (LinkMatch) -> Unit) {
     val viewModel: SearchViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val wide = LocalWindowLayout.current.wide
     val keyboard = LocalSoftwareKeyboardController.current
     var initialHandled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (!initialHandled && initialQuery.isNotBlank()) viewModel.submit(initialQuery)
+        if (!initialHandled) {
+            if (music) viewModel.setFilter(SearchFilter.MUSIC)
+            if (initialQuery.isNotBlank()) viewModel.submit(initialQuery)
+        }
         initialHandled = true
     }
     val openLink: (LinkMatch) -> Unit = { match ->
@@ -100,6 +104,7 @@ fun SearchScreenRoute(initialQuery: String, contentPadding: PaddingValues, onOpe
                 },
                 onSubmit = latestSubmit,
                 autoFocus = fieldState.submitted == null,
+                music = fieldState.filter == SearchFilter.MUSIC,
             )
         }
     }
@@ -163,7 +168,7 @@ private fun LazyListScope.results(state: SearchUiState, columns: Int, onFilter: 
     }
 }
 
-/** Pole wyszukiwania w górnym pasku: fraza i „Wyczyść”. */
+/** Pole wyszukiwania w górnym pasku: fraza i „Wyczyść”. [music]: podpowiedź mówi, że szuka utworów. */
 @Composable
 internal fun SearchField(
     query: String,
@@ -171,6 +176,7 @@ internal fun SearchField(
     onSubmit: (String) -> Unit,
     autoFocus: Boolean,
     modifier: Modifier = Modifier,
+    music: Boolean = false,
 ) {
     val colors = VynoxTheme.colors
     val focusRequester = remember { FocusRequester() }
@@ -178,7 +184,12 @@ internal fun SearchField(
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
-                Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary, maxLines = 1)
+                Text(
+                    stringResource(if (music) R.string.music_search_hint else R.string.search_hint),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                )
             }
             BasicTextField(
                 value = query,
@@ -199,7 +210,10 @@ internal fun SearchField(
 
 @Composable
 private fun FilterChips(selected: SearchFilter, onFilter: (SearchFilter) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val listState = rememberLazyListState()
+    // Zaznaczony filtr ma być widać: „Muzyka” jest ostatni i na telefonie stoi za krawędzią
+    LaunchedEffect(selected) { listState.animateScrollToItem(selected.ordinal) }
+    LazyRow(state = listState, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(SearchFilter.entries) { filter ->
             GlassChip(stringResource(filter.labelRes()), selected = filter == selected, onClick = { onFilter(filter) })
         }
@@ -212,6 +226,7 @@ private fun SearchFilter.labelRes(): Int = when (this) {
     SearchFilter.VIDEOS -> R.string.search_filter_videos
     SearchFilter.CHANNELS -> R.string.search_filter_channels
     SearchFilter.PLAYLISTS -> R.string.search_filter_playlists
+    SearchFilter.MUSIC -> R.string.nav_music
 }
 
 /** Podpowiedź albo wpis z historii; wpis historii ma krzyżyk do usunięcia. */

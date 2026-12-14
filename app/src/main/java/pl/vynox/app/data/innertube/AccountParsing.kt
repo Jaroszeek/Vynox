@@ -300,7 +300,7 @@ private fun String.withScheme() = if (startsWith("//")) "https:$this" else this
 internal fun JsonElement?.text(): String? =
     at("simpleText").string() ?: at("content").string() ?: at("runs").array().mapNotNull { it.at("text").string() }.joinToString("").ifEmpty { null }
 
-private fun JsonElement?.lastUrl(): String? = this.array().lastOrNull().at("url").string()
+internal fun JsonElement?.lastUrl(): String? = this.array().lastOrNull().at("url").string()
 
-private fun durationSeconds(text: String): Long? =
+internal fun durationSeconds(text: String): Long? =
     runCatching { YoutubeParsingHelper.parseDurationString(text).toLong() }.getOrNull()?.takeIf { it > 0 }

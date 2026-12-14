@@ -121,6 +121,7 @@ pl.vynox.app
 
 **Menu boczne** (☰, wysuwa się z lewej, szkło, płynna animacja):
 - nagłówek z kontem Google (avatar i nazwa albo przycisk „Zaloguj się”)
+- Muzyka (dodane 2026-12-14)
 - Historia, Ulubione, Playlisty, Pobrane
 - Ustawienia, O aplikacji
 - na samym dole numer zainstalowanej wersji („Wersja 0.24.0”; dodane 2026-12-05)
@@ -138,9 +139,11 @@ pl.vynox.app
 - Półki tematyczne mają jeden rząd: **Wybiły się** (filmy z ostatniego tygodnia z największą liczbą wyświetleń), **Podróże i wyprawy** (twórcy w rodzaju Patecki, ojwojtek, a nie filmy przyrodnicze w stylu telewizyjnym), **Kosmos**, **Nauka**, **Technologia**, **Historia**, **Reportaże i śledztwa**, **Góry i survival**, **Motoryzacja**, **Jedzenie**, **Budowanie i majsterkowanie**.
 - Tematy są dobierane do języka aplikacji (polscy twórcy po polsku, anglojęzyczni po angielsku). Odświeżenie daje kolejną porcję, a koniec półki doczytuje następne filmy.
 
+**Muzyka** (dodane 2026-12-14; wzór: dział Muzyka w Vynox na komputer): półki z YouTube Music ułożone jedna pod drugą, każdą przewija się w bok: listy przebojów, nowe albumy i single, utwory na czasie, nowe teledyski, polecane playlisty. Tytuły półek daje YouTube Music w języku aplikacji. Utwór albo teledysk otwiera się w zwykłym odtwarzaczu, album albo playlista na ekranie playlisty. Wejście: pozycja „Muzyka” w menu bocznym (na tablecie w panelu bocznym, między Odkryj a Subskrypcjami). Wyszukiwarka otwarta z działu Muzyka szuka utworów (podpowiedź „Szukaj utworów lub wklej link”), a wyniki mają piąty filtr „Muzyka”.
+
 **Język list** (dodane 2026-12-13): tytuły na listach filmów są w języku aplikacji, więc po polsku widać oryginalne tytuły polskich twórców, a nie ich tłumaczenia na angielski. Wyjątki (strona kanału, playlista, chipsy Głównej bez konta): `docs/TECH_PLAN.md` 10.1.
 
-**Wyszukiwanie:** podpowiedzi podczas pisania, historia wyszukiwań (z usuwaniem pojedynczych wpisów), filtry dostępne w NewPipe Extractor (co najmniej Wszystko / Filmy / Kanały / Playlisty), wyniki w stylu kart.
+**Wyszukiwanie:** podpowiedzi podczas pisania, historia wyszukiwań (z usuwaniem pojedynczych wpisów), filtry dostępne w NewPipe Extractor (co najmniej Wszystko / Filmy / Kanały / Playlisty) oraz „Muzyka” (utwory z YouTube Music; dodane 2026-12-14), wyniki w stylu kart.
 
 **Ekran filmu:** odtwarzacz u góry, a pod nim tytuł, wyświetlenia i data, rząd szklanych przycisków (Ulubione, Zapisz do playlisty, Pobierz, Tylko audio, Kolejka, Kopiuj link), kanał z przyciskiem Subskrybuj, rozwijany opis (klikalne linki i znaczniki czasu), podobne filmy.
 
@@ -279,12 +282,12 @@ Wzór: aktualizator z GymTrackerv2. Nowej wersji nie trzeba pobierać ręcznie.
 ### 5.11 Układ na tablety (dodane 2026-12-13)
 Wzór wyglądu: Vynox na komputer (`..\VynoxDesktop`, repo `Jaroszeek/VynoxPC`); przenosimy sam wygląd, własnym kodem w Compose.
 - Od 860 dp szerokości okna (jak próg w wersji na komputer; poniżej zostaje układ telefonu):
-  - **panel boczny** ze szkła zamiast dolnej wyspy i wysuwanego menu: Główna, Odkryj, Subskrypcje, Shorts, nagłówek „Biblioteka”, Historia, Ulubione, Playlisty, Pobrane, linia, Ustawienia, O aplikacji, a na dole konto (avatar i nazwa albo „Zaloguj się”) i numer wersji. Zaznaczenie to kropla, która przepływa między pozycjami. Przycisk ☰ zwija panel do samych ikon i zapamiętuje wybór,
+  - **panel boczny** ze szkła zamiast dolnej wyspy i wysuwanego menu: Główna, Odkryj, Muzyka (dodane 2026-12-14), Subskrypcje, Shorts, nagłówek „Biblioteka”, Historia, Ulubione, Playlisty, Pobrane, linia, Ustawienia, O aplikacji, a na dole konto (avatar i nazwa albo „Zaloguj się”) i numer wersji. Zaznaczenie to kropla, która przepływa między pozycjami. Przycisk ☰ zwija panel do samych ikon i zapamiętuje wybór,
   - **górny pasek** z polem wyszukiwania pośrodku (podpowiedzi rozwijają się pod nim) i przyciskiem „link ze schowka” po prawej,
   - **siatka kart** na listach filmów: tyle kolumn, ile się mieści przy karcie szerokości co najmniej 290 dp,
   - **mini-player** jako szklany kafel w prawym dolnym rogu.
 - Od 1100 dp **ekran filmu w dwóch kolumnach**: odtwarzacz z opisem i komentarzami po lewej, kolejka i podobne filmy po prawej.
-- Shorts zostają (wersja na komputer ich nie ma), działu Muzyka nie dodajemy.
+- Shorts zostają (wersja na komputer ich nie ma). Dział Muzyka doszedł 2026-12-14 (wcześniej: „nie dodajemy”), patrz 5.2.
 
 ---
 
@@ -527,6 +530,15 @@ Cel: napisy lepsze niż w oficjalnej aplikacji YouTube: czytelne w każdej sceni
 
 ---
 
+### Etap zlecony 2026-12-14
+
+### Etap 30: Muzyka (dodane 2026-12-14)
+- Zakres: dział Muzyka z 5.2, tak jak w wersji na komputer: półki z YouTube Music, pozycja w menu bocznym i w panelu bocznym tabletu, wyszukiwanie utworów.
+- Testy jednostkowe: parser półek i wyników wyszukiwania na prawdziwych odpowiedziach YouTube Music.
+- **Gotowe, gdy** dział Muzyka pokazuje półki, utwór z półki się odtwarza, album otwiera listę utworów, a wyszukiwarka w Muzyce znajduje utwory.
+
+---
+
 ## 10. Pomysły na później (nie realizuj bez mojej decyzji)
 - Widżet na ekran główny.
 - Podwójne napisy (dwa języki naraz) (dodane 2026-12-05).
@@ -571,3 +583,4 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - [x] Etap 28: Odkryj i nowe odświeżanie — 2026-12-13: czwarta zakładka „Odkryj” (obok Głównej, która zostaje wyróżniona) z półkami przewijanymi w bok: „Polecane dla Ciebie”, „Polecane przez YouTube” (po zalogowaniu) i „Nowe” w trzech rzędach, a pod nimi „Wybiły się” i dziesięć tematów w jednym rzędzie, z wyszukiwarki YouTube z filtrem daty i listą twórców dobraną do języka aplikacji; bez filmów z historii, Shorts i transmisji, ten sam film tylko raz na ekranie, koniec półki doczytuje następne. Odświeżenie Głównej i półek daje inne filmy (`FreshPages` pamięta, co lista pokazała, i czyta dalej od miejsca, w którym się skończyła; gdy źródło nie ma nic nowego, zaczyna od początku). Sprawdzone na emulatorze: półki po polsku i po angielsku, przewijanie w bok z doczytywaniem, odświeżanie „Odkryj” (inne filmy za każdym razem) i Głównej, otwarcie filmu z półki. Nie sprawdzone: „Polecane przez YouTube” i odświeżanie Głównej z konta (brak konta na emulatorze), prawdziwy telefon. Znane ograniczenie: listy pokazują tytuł przetłumaczony przez twórcę na angielski (zapytania idą z `hl=en-GB`, tak jak w całej aplikacji); szczegóły i źródła półek: `docs/TECH_PLAN.md`, sekcja 10.
 - Poprawka 2026-12-13 (0.28.1): listy w języku aplikacji. Gdy aplikacja jest po polsku, własne zapytania InnerTube (Główna, „Odkryj”, wyszukiwarka, podobne pod filmem, komentarze, feedy z konta) idą z `hl=pl`, więc polscy twórcy mają oryginalne tytuły zamiast tłumaczeń na angielski; wyszukiwarka i podobne filmy przeszły z ekstraktorów NewPipe na własny parser, a liczby i daty („1,1 mln”, „5 godz. temu”) czyta nowy parser po polsku i po angielsku, z testami na prawdziwych odpowiedziach. Sprawdzone na emulatorze po polsku i po angielsku: Główna, „Odkryj”, wyszukiwarka z filtrami i doczytywaniem, podobne pod filmem, komentarze, Shorts. Nie sprawdzone: feedy i historia z konta po polsku (brak konta na emulatorze). Po staremu (możliwy przetłumaczony tytuł): strona kanału, playlista, chipsy Głównej bez konta; szczegóły: `docs/TECH_PLAN.md` 10.1.
 - [x] Etap 29: Układ na tablety — 2026-12-13: od 860 dp szerokości okna szklany panel boczny (kropla zaznaczenia, ☰ zwija go do ikon i wybór zostaje w ustawieniach) zamiast dolnej wyspy i wysuwanego menu, górny pasek z polem wyszukiwania pośrodku i podpowiedziami pod nim, siatka kart na Głównej, Subskrypcjach, kanale, w wynikach, Historii i Ulubionych, mini-player jako kafel w prawym dolnym rogu, Shorts pośrodku w kolumnie 9:16; od 1100 dp ekran filmu w dwóch kolumnach (opis z komentarzami pod obrazem, kolejka i podobne obok), na całe okno (decyzja użytkownika). Na tablecie pełny ekran włącza tylko przycisk i orientacja nie jest blokowana. Sprawdzone na emulatorze Pixel Tablet 1280×800 dp (Główna, panel, wyszukiwarka, ekran filmu, mini-player, Shorts) i w układzie telefonu (Główna, ekran filmu, mini-player). Wydanie zrobione na prośbę użytkownika od razu, więc nie sprawdzone: prawdziwy tablet, okno 860–1099 dp, kolejka obok filmu, konto w panelu, obrót w trakcie filmu, test aktualizatora na `vynox-clean`. Odłożone: węższe kolumny dla Ustawień, playlist i Pobranych. Szczegóły: `docs/TECH_PLAN.md`, sekcja 11.
+- [x] Etap 30: Muzyka — 2026-12-14: dział „Muzyka” jak w wersji na komputer: półki z YouTube Music (listy przebojów, nowe albumy i single, na czasie, nowe teledyski, polecane playlisty) w języku aplikacji, z własnego źródła (`InnerTubeMusicSource`, klient WEB_REMIX, trzy strony naraz; strona, która zawiedzie, nie zabiera półek z pozostałych). Wejście z menu bocznego na telefonie (dolna wyspa zostaje przy czterech zakładkach) i z panelu bocznego na tablecie; utwory i teledyski grają w zwykłym odtwarzaczu, albumy i playlisty otwierają ekran playlisty. Wyszukiwarka otwarta z Muzyki szuka utworów, a wyniki mają piąty filtr „Muzyka” z doczytywaniem. Przy okazji: stała playlista YouTube Music ma okładkę z pierwszego filmu (NewPipe liczył ją błędnie), a album bez autora nie zostawia w nagłówku samej kropki. Sprawdzone na emulatorze tabletu i w układzie telefonu, po polsku i po angielsku: półki, album, playlista (do końca listy), wyszukiwanie z doczytywaniem, odtworzenie utworu. Nie sprawdzone: prawdziwy telefon, Muzyka po zalogowaniu (zapytania są anonimowe, więc półki nie zależą od konta). Ograniczenia: półki nie doczytują dalszych (tak jak na komputerze), wykonawcy i „Nastroje i gatunki” są pomijane, utwory w wynikach nie mają avatara kanału. Szczegóły: `docs/TECH_PLAN.md`, sekcja 12.

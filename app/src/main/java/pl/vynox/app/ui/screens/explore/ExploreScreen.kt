@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,16 +49,18 @@ import pl.vynox.app.ui.components.LocalContentActions
 import pl.vynox.app.ui.components.PagedState
 import pl.vynox.app.ui.components.RefreshableList
 import pl.vynox.app.ui.components.ScreenMessage
+import pl.vynox.app.ui.components.ShelfItemGap
+import pl.vynox.app.ui.components.ShelfPadding
+import pl.vynox.app.ui.components.ShelfTextGap
 import pl.vynox.app.ui.components.VideoMenuButton
+import pl.vynox.app.ui.components.VideoText
 import pl.vynox.app.ui.components.VideoThumbnail
+import pl.vynox.app.ui.components.VideoTile
+import pl.vynox.app.ui.components.VideoTileWidth
 import pl.vynox.app.ui.components.messageRes
-import pl.vynox.app.ui.components.videoMeta
 import pl.vynox.app.ui.glass.GlassSkeleton
 import pl.vynox.app.ui.theme.VynoxShapes
 import pl.vynox.app.ui.theme.VynoxTheme
-
-// Półka z jednym rzędem: kafle z dużą miniaturą; kolejny kafel wystaje zza krawędzi, żeby było widać, że jest dalej
-private val TileWidth = 240.dp
 
 // Półka z kilkoma rzędami: wiersze z miniaturą po lewej, przewijane kolumnami. Kolumna jest o tyle węższa
 // od ekranu, żeby zza krawędzi wystawała następna, ale na szerokim ekranie nie rośnie bez końca.
@@ -67,9 +68,6 @@ private val CellPeek = 56.dp
 private val MaxCellWidth = 360.dp
 private val CellThumbnailWidth = 136.dp
 private val CellThumbnailHeight = CellThumbnailWidth * 9 / 16
-private val ItemGap = 12.dp
-private val TextGap = 2.dp
-private val SidePadding = PaddingValues(horizontal = 16.dp)
 
 // Kolejna strona półki doczytuje się, gdy do jej końca zostało tyle filmów
 private const val LOAD_MORE_REMAINING = 4
@@ -111,10 +109,10 @@ private fun Shelf(state: ExploreShelfState, cellWidth: Dp, onRetry: () -> Unit, 
     val feed = state.feed
     val rows = state.shelf.rows
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(state.shelf.titleRes()), Modifier.padding(SidePadding), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(state.shelf.titleRes()), Modifier.padding(ShelfPadding), style = MaterialTheme.typography.titleLarge)
         when {
             feed.loading -> ShelfSkeleton(rows, cellWidth)
-            feed.error != null -> Row(Modifier.fillMaxWidth().padding(SidePadding), verticalAlignment = Alignment.CenterVertically) {
+            feed.error != null -> Row(Modifier.fillMaxWidth().padding(ShelfPadding), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(feed.error.messageRes()),
                     Modifier.weight(1f),
@@ -134,7 +132,7 @@ private fun Shelf(state: ExploreShelfState, cellWidth: Dp, onRetry: () -> Unit, 
 @Composable
 private fun TileRow(videos: List<Video>, onLoadMore: () -> Unit) {
     val listState = rememberLazyListState()
-    LazyRow(state = listState, contentPadding = SidePadding, horizontalArrangement = Arrangement.spacedBy(ItemGap)) {
+    LazyRow(state = listState, contentPadding = ShelfPadding, horizontalArrangement = Arrangement.spacedBy(ShelfItemGap)) {
         items(videos, key = { it.id }) { VideoTile(it) }
     }
     LoadMoreNearEnd({ listState.layoutInfo.run { (visibleItemsInfo.lastOrNull()?.index ?: -1) to totalItemsCount } }, onLoadMore)
@@ -146,11 +144,11 @@ private fun CellGrid(videos: List<Video>, rows: Int, cellWidth: Dp, onLoadMore: 
     val cellHeight = cellHeight()
     LazyHorizontalGrid(
         rows = GridCells.Fixed(rows),
-        modifier = Modifier.fillMaxWidth().height(cellHeight * rows + ItemGap * (rows - 1)),
+        modifier = Modifier.fillMaxWidth().height(cellHeight * rows + ShelfItemGap * (rows - 1)),
         state = gridState,
-        contentPadding = SidePadding,
-        horizontalArrangement = Arrangement.spacedBy(ItemGap),
-        verticalArrangement = Arrangement.spacedBy(ItemGap),
+        contentPadding = ShelfPadding,
+        horizontalArrangement = Arrangement.spacedBy(ShelfItemGap),
+        verticalArrangement = Arrangement.spacedBy(ShelfItemGap),
     ) {
         items(videos, key = { it.id }) { VideoCell(it, Modifier.width(cellWidth)) }
     }
@@ -162,7 +160,7 @@ private fun CellGrid(videos: List<Video>, rows: Int, cellWidth: Dp, onLoadMore: 
 private fun cellHeight(): Dp {
     val typography = MaterialTheme.typography
     val text = with(LocalDensity.current) { (typography.titleSmall.lineHeight * 2).toDp() + (typography.bodySmall.lineHeight * 2).toDp() }
-    return maxOf(CellThumbnailHeight, text + TextGap * 2)
+    return maxOf(CellThumbnailHeight, text + ShelfTextGap * 2)
 }
 
 /** Doczytuje kolejną stronę półki pod koniec przewijania w bok; [position] to (ostatni widoczny, wszystkich). */
@@ -177,55 +175,24 @@ private fun LoadMoreNearEnd(position: () -> Pair<Int, Int>, onLoadMore: () -> Un
     }
 }
 
-/** Kafel z dużą miniaturą, a pod nią tytuł, kanał i „wyświetlenia • kiedy”. */
-@Composable
-private fun VideoTile(video: Video, modifier: Modifier = Modifier) {
-    val actions = LocalContentActions.current
-    Column(modifier.width(TileWidth).clip(VynoxShapes.Small).clickable { actions.openVideo(video) }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        VideoThumbnail(video, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(VynoxShapes.Small))
-        Row {
-            VideoText(video, Modifier.weight(1f).padding(start = 4.dp), reserveTitleLines = true)
-            VideoMenuButton(video)
-        }
-    }
-}
-
 /** Wiersz do siatki o kilku rzędach: miniatura po lewej, tekst po prawej. */
 @Composable
 private fun VideoCell(video: Video, modifier: Modifier = Modifier) {
     val actions = LocalContentActions.current
     Row(modifier.clip(VynoxShapes.Small).clickable { actions.openVideo(video) }) {
         VideoThumbnail(video, Modifier.width(CellThumbnailWidth).height(CellThumbnailHeight).clip(VynoxShapes.Small))
-        VideoText(video, Modifier.weight(1f).padding(start = ItemGap))
+        VideoText(video, Modifier.weight(1f).padding(start = ShelfItemGap))
         VideoMenuButton(video)
-    }
-}
-
-/** [reserveTitleLines]: tytuł zawsze zajmuje dwie linie, żeby kafle w rzędzie miały równą wysokość. */
-@Composable
-private fun VideoText(video: Video, modifier: Modifier = Modifier, reserveTitleLines: Boolean = false) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(TextGap)) {
-        Text(
-            video.title,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 2,
-            minLines = if (reserveTitleLines) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        // Kanał osobno: w wąskiej kolumnie jedna linia nie mieści kanału, wyświetleń i daty
-        listOfNotNull(video.channelName, videoMeta(video, withChannel = false).ifEmpty { null }).forEach { line ->
-            Text(line, style = MaterialTheme.typography.bodySmall, color = VynoxTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
     }
 }
 
 @Composable
 private fun ShelfSkeleton(rows: Int, cellWidth: Dp) {
-    Row(Modifier.padding(SidePadding), horizontalArrangement = Arrangement.spacedBy(ItemGap)) {
+    Row(Modifier.padding(ShelfPadding), horizontalArrangement = Arrangement.spacedBy(ShelfItemGap)) {
         repeat(2) {
-            Column(verticalArrangement = Arrangement.spacedBy(ItemGap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ShelfItemGap)) {
                 if (rows == 1) {
-                    GlassSkeleton(Modifier.width(TileWidth).aspectRatio(16f / 9f))
+                    GlassSkeleton(Modifier.width(VideoTileWidth).aspectRatio(16f / 9f))
                 } else {
                     val height = cellHeight()
                     repeat(rows) { GlassSkeleton(Modifier.width(cellWidth).height(height)) }

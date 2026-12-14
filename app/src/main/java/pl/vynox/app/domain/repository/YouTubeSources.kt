@@ -8,6 +8,7 @@ import pl.vynox.app.domain.model.CommentSort
 import pl.vynox.app.domain.model.CommentsPage
 import pl.vynox.app.domain.model.ExploreShelf
 import pl.vynox.app.domain.model.HomeCategory
+import pl.vynox.app.domain.model.MusicShelf
 import pl.vynox.app.domain.model.PageToken
 import pl.vynox.app.domain.model.Paged
 import pl.vynox.app.domain.model.PlaylistDetails
@@ -75,6 +76,11 @@ interface ExploreSource {
      * Pusta strona znaczy, że półki teraz nie ma. [language]: język treści, np. „pl”.
      */
     suspend fun shelf(shelf: ExploreShelf, language: String, page: PageToken? = null): Result<Paged<Video>>
+}
+
+/** Dział Muzyka: półki YouTube Music (przeboje, nowości, polecane playlisty) z tytułami w języku aplikacji. */
+interface MusicSource {
+    suspend fun shelves(): Result<List<MusicShelf>>
 }
 
 /** Subskrypcje konta YouTube (tylko po zalogowaniu). */

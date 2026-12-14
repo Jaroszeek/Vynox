@@ -24,8 +24,13 @@ data object ShortsRoute : NavKey
 @Serializable
 data class ShortsPlayerRoute(val videoId: String, val downloaded: Boolean = false) : NavKey
 
+/** Dział Muzyka: półki z YouTube Music. */
 @Serializable
-data class SearchRoute(val query: String = "") : NavKey
+data object MusicRoute : NavKey
+
+/** [music]: wyszukiwarka otwarta z działu Muzyka szuka utworów. */
+@Serializable
+data class SearchRoute(val query: String = "", val music: Boolean = false) : NavKey
 
 @Serializable
 data class ChannelRoute(val channelId: String) : NavKey
@@ -76,7 +81,10 @@ enum class Tab(val root: NavKey, val barItem: GlassBarItem) {
 
 /** Działy panelu bocznego na tablecie poza zakładkami: otwarty dział zastępuje poprzedni, zamiast się na nim układać. */
 internal val SidebarSections: Set<NavKey> =
-    setOf(HistoryRoute, FavoritesRoute, PlaylistsRoute, DownloadsRoute, SettingsRoute, AboutRoute, AccountRoute)
+    setOf(MusicRoute, HistoryRoute, FavoritesRoute, PlaylistsRoute, DownloadsRoute, SettingsRoute, AboutRoute, AccountRoute)
+
+/** W dziale Muzyka i w wynikach otwartych z niego wyszukiwarka szuka utworów. */
+internal fun NavKey.searchesMusic(): Boolean = this == MusicRoute || (this as? SearchRoute)?.music == true
 
 /** Tytuł w pasku z przyciskiem „wstecz”; null dla korzeni zakładek, które mają główny pasek. */
 @StringRes
@@ -85,6 +93,7 @@ internal fun NavKey.titleRes(): Int? = when (this) {
     is ChannelRoute -> R.string.title_channel
     is PlaylistRoute, is LocalPlaylistRoute -> R.string.title_playlist
     is ShortsPlayerRoute -> R.string.nav_shorts
+    MusicRoute -> R.string.nav_music
     HistoryRoute -> R.string.title_history
     FavoritesRoute -> R.string.title_favorites
     PlaylistsRoute -> R.string.title_playlists
