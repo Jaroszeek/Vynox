@@ -24,8 +24,10 @@ import pl.vynox.app.data.db.PlaylistOverview
 import pl.vynox.app.data.db.SubscriptionDao
 import pl.vynox.app.data.db.SubscriptionEntity
 import pl.vynox.app.data.db.toColumns
+import pl.vynox.app.data.twitch.LiveFollows
 import pl.vynox.app.domain.model.AccountState
 import pl.vynox.app.domain.model.ChannelSummary
+import pl.vynox.app.domain.model.LiveFollow
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.ui.components.LibraryState
 import javax.inject.Inject
@@ -46,6 +48,7 @@ class LibraryViewModel @Inject constructor(
     private val notifications: ChannelNotificationDao,
     private val accountSubscriptions: AccountSubscriptions,
     private val accounts: AccountRepository,
+    private val liveFollows: LiveFollows,
 ) : ViewModel() {
 
     // Stan potrzebny od razu przy pierwszym dotknięciu przycisku, więc zbierany cały czas.
@@ -59,6 +62,8 @@ class LibraryViewModel @Inject constructor(
     ) { favoriteIds, local, account, accountState, notified ->
         val subscribed = if (accountState is AccountState.SignedIn) account.orEmpty().map { it.id } else local.map { it.channelId }
         LibraryState(favoriteIds.toSet(), subscribed.toHashSet(), notified.toHashSet())
+    }.combine(liveFollows.follows) { state, live ->
+        state.copy(liveFollows = live.mapTo(HashSet()) { it.login })
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryState())
 
     private val saving = MutableStateFlow<Video?>(null)
@@ -100,6 +105,10 @@ class LibraryViewModel @Inject constructor(
                 notifications.upsertAll(listOf(ChannelNotificationEntity(channelId, System.currentTimeMillis())))
             }
         }
+    }
+
+    fun toggleLiveFollow(channel: LiveFollow) {
+        viewModelScope.launch { liveFollows.toggle(channel) }
     }
 
     fun openSave(video: Video) {

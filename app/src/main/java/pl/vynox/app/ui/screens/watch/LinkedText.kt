@@ -14,6 +14,7 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import pl.vynox.app.domain.link.YouTubeLink
 import pl.vynox.app.domain.link.YouTubeLinkParser
+import pl.vynox.app.domain.model.twitchVideoId
 import pl.vynox.app.player.placeholderVideo
 import pl.vynox.app.ui.components.ContentActions
 import pl.vynox.app.ui.components.LocalContentActions
@@ -51,6 +52,7 @@ private fun openInApp(url: String, currentVideoId: String, actions: ContentActio
         is YouTubeLink.Short -> actions.openVideo(placeholderVideo(link.id))
         is YouTubeLink.Playlist -> actions.openPlaylist(link.id)
         is YouTubeLink.Channel -> actions.openChannel(link.id)
+        is YouTubeLink.Live -> actions.openVideo(placeholderVideo(twitchVideoId(link.login)))
         null -> return false
     }
     return true

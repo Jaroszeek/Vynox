@@ -11,6 +11,7 @@ import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -87,6 +88,7 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val local = buildPlayer()
         local.addListener(DefaultQuality(local))
+        local.addListener(LiveWindow(local))
         val remote = RemoteCastPlayer.Builder(this)
             .setMediaItemConverter(CastMediaItems(castProxy, mediaItems) { settings.subtitleStyle })
             .setTrackSelector(CastSubtitleSelector())
@@ -177,6 +179,15 @@ class PlaybackService : MediaSessionService() {
     private fun isOnMobileData(): Boolean {
         val connectivity = getSystemService(ConnectivityManager::class.java)
         return connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
+    }
+
+    /** Po dłuższej pauzie transmisja jest już dalej niż jej dostępny fragment, więc odtwarzacz wraca na żywo zamiast zgłaszać błąd. */
+    private class LiveWindow(private val player: Player) : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            if (error.errorCode != PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) return
+            player.seekToDefaultPosition()
+            player.prepare()
+        }
     }
 
     /** Domyślna jakość z ustawień (osobno Wi-Fi i dane komórkowe), nakładana raz na każdy nowy film. */

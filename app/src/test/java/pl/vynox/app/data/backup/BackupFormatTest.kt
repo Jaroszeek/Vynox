@@ -14,6 +14,7 @@ import pl.vynox.app.data.db.VideoColumns
 import pl.vynox.app.data.db.WatchHistoryEntity
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.AppTheme
+import pl.vynox.app.domain.model.LiveFollow
 import pl.vynox.app.domain.model.SegmentAction
 import pl.vynox.app.domain.model.SponsorCategory
 import pl.vynox.app.domain.model.SubtitlePreset
@@ -41,6 +42,7 @@ class BackupFormatTest {
             playlists = listOf(PlaylistBackup(PlaylistEntity(7, "Na później", 1), listOf(PlaylistItemEntity(7, 0, video)))),
             subscriptions = listOf(SubscriptionEntity("UC1", "Kanał", null, 2)),
             searchHistory = listOf(SearchHistoryEntity("lofi", 4)),
+            liveFollows = listOf(LiveFollow("ab_c", "Ab_C")),
         )
         val parsed = parseImport(encodeBackup(backup))
         assertEquals(ImportFile.Backup(backup), parsed)

@@ -44,6 +44,7 @@ import pl.vynox.app.domain.model.ChannelSummary
 import pl.vynox.app.domain.model.PlaylistSummary
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.YouTubeItem
+import pl.vynox.app.domain.model.twitchLogin
 import pl.vynox.app.ui.glass.GlassBottomSheet
 import pl.vynox.app.ui.glass.GlassCard
 import pl.vynox.app.ui.glass.GlassIconButton
@@ -229,8 +230,9 @@ fun videoMeta(video: Video, withChannel: Boolean = true): String {
     return listOfNotNull(video.channelName.takeIf { withChannel }, views, date).joinToString(" • ")
 }
 
-/** Link do filmu jak w YouTube; Shorts mają własny adres. */
-fun videoUrl(video: Video) = if (video.isShort) "https://www.youtube.com/shorts/${video.id}" else "https://www.youtube.com/watch?v=${video.id}"
+/** Link do filmu jak w YouTube (Shorts mają własny adres) albo do kanału na Twitchu. */
+fun videoUrl(video: Video) = twitchLogin(video.id)?.let { "https://www.twitch.tv/$it" }
+    ?: if (video.isShort) "https://www.youtube.com/shorts/${video.id}" else "https://www.youtube.com/watch?v=${video.id}"
 
 /** Kopiuje link do filmu; system od Androida 13 sam potwierdza skopiowanie, więc bez własnego komunikatu. */
 @Composable

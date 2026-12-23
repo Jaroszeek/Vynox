@@ -15,6 +15,7 @@ import okhttp3.Request
 import pl.vynox.app.core.string
 import pl.vynox.app.domain.model.SponsorCategory
 import pl.vynox.app.domain.model.SponsorSegment
+import pl.vynox.app.domain.model.twitchLogin
 import java.io.IOException
 import java.security.MessageDigest
 import javax.inject.Inject
@@ -35,6 +36,7 @@ class SponsorBlock @Inject constructor(private val client: OkHttpClient) {
     }
 
     suspend fun segments(videoId: String): Result<List<SponsorSegment>> {
+        if (twitchLogin(videoId) != null) return Result.success(emptyList())
         synchronized(cache) { cache[videoId] }?.let { return Result.success(it) }
         return withContext(Dispatchers.IO) {
             runCatching {

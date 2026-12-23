@@ -325,7 +325,7 @@ private fun metaLine(video: Video): String {
 }
 
 @Composable
-private fun InfoSkeleton(modifier: Modifier = Modifier) {
+internal fun InfoSkeleton(modifier: Modifier = Modifier) {
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GlassSkeleton(Modifier.fillMaxWidth().height(20.dp))
         GlassSkeleton(Modifier.fillMaxWidth(0.6f).height(14.dp))
@@ -334,7 +334,7 @@ private fun InfoSkeleton(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun InfoError(error: AppError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+internal fun InfoError(error: AppError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

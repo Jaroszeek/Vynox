@@ -12,6 +12,7 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.OkHttpClient
+import pl.vynox.app.data.twitch.TwitchStreams
 import pl.vynox.app.data.youtube.DESKTOP_USER_AGENT
 import pl.vynox.app.data.youtube.GoogleVideo
 import java.util.concurrent.atomic.AtomicInteger
@@ -21,20 +22,21 @@ import javax.inject.Singleton
 /** Dźwięk filmów; odtwarzacze same oddają sobie fokus audio (np. Shorts wstrzymują zwykły film). */
 val MovieAudioAttributes: AudioAttributes = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
 
-/** Źródło danych wspólne dla odtwarzaczy: YouTube przez [YouTubeDataSource], a do tego adresy `data:` z manifestem DASH. */
+/** Źródło danych wspólne dla odtwarzaczy: YouTube przez [YouTubeDataSource], LiveTV przez [TwitchDataSource], a do tego adresy `data:` z manifestem DASH. */
 @OptIn(UnstableApi::class)
 @Singleton
 class StreamDataSources @Inject constructor(
     @ApplicationContext context: Context,
     client: OkHttpClient,
     urls: StreamUrls,
+    twitch: TwitchStreams,
 ) {
     val factory: DataSource.Factory
 
     init {
         val http = OkHttpDataSource.Factory(client).setDefaultRequestProperties(mapOf("User-Agent" to DESKTOP_USER_AGENT))
         val requestNumber = AtomicInteger()
-        factory = DefaultDataSource.Factory(context) { YouTubeDataSource(http.createDataSource(), urls, requestNumber) }
+        factory = DefaultDataSource.Factory(context) { TwitchDataSource(YouTubeDataSource(http.createDataSource(), urls, requestNumber), twitch) }
     }
 }
 

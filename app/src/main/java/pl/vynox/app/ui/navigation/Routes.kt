@@ -28,6 +28,14 @@ data class ShortsPlayerRoute(val videoId: String, val downloaded: Boolean = fals
 @Serializable
 data object MusicRoute : NavKey
 
+/** Dział LiveTV: transmisje z Twitcha. */
+@Serializable
+data object LiveTvRoute : NavKey
+
+/** Transmisje jednej kategorii (gry) z LiveTV. */
+@Serializable
+data class LiveCategoryRoute(val id: String, val name: String) : NavKey
+
 /** [music]: wyszukiwarka otwarta z działu Muzyka szuka utworów. */
 @Serializable
 data class SearchRoute(val query: String = "", val music: Boolean = false) : NavKey
@@ -81,7 +89,7 @@ enum class Tab(val root: NavKey, val barItem: GlassBarItem) {
 
 /** Działy panelu bocznego na tablecie poza zakładkami: otwarty dział zastępuje poprzedni, zamiast się na nim układać. */
 internal val SidebarSections: Set<NavKey> =
-    setOf(MusicRoute, HistoryRoute, FavoritesRoute, PlaylistsRoute, DownloadsRoute, SettingsRoute, AboutRoute, AccountRoute)
+    setOf(MusicRoute, LiveTvRoute, HistoryRoute, FavoritesRoute, PlaylistsRoute, DownloadsRoute, SettingsRoute, AboutRoute, AccountRoute)
 
 /** W dziale Muzyka i w wynikach otwartych z niego wyszukiwarka szuka utworów. */
 internal fun NavKey.searchesMusic(): Boolean = this == MusicRoute || (this as? SearchRoute)?.music == true
@@ -94,6 +102,7 @@ internal fun NavKey.titleRes(): Int? = when (this) {
     is PlaylistRoute, is LocalPlaylistRoute -> R.string.title_playlist
     is ShortsPlayerRoute -> R.string.nav_shorts
     MusicRoute -> R.string.nav_music
+    LiveTvRoute, is LiveCategoryRoute -> R.string.nav_livetv
     HistoryRoute -> R.string.title_history
     FavoritesRoute -> R.string.title_favorites
     PlaylistsRoute -> R.string.title_playlists

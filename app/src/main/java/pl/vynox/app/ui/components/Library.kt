@@ -41,6 +41,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import pl.vynox.app.R
 import pl.vynox.app.domain.model.ChannelSummary
+import pl.vynox.app.domain.model.LiveFollow
 import pl.vynox.app.ui.glass.GlassButton
 import pl.vynox.app.ui.glass.GlassDialog
 import pl.vynox.app.ui.glass.GlassIconButton
@@ -58,6 +59,8 @@ data class LibraryState(
     val subscriptions: Set<String> = emptySet(),
     /** Kanały z włączonym dzwonkiem. */
     val notified: Set<String> = emptySet(),
+    /** Kanały obserwowane w LiveTV. */
+    val liveFollows: Set<String> = emptySet(),
 )
 
 val LocalLibraryState = compositionLocalOf { LibraryState() }
@@ -74,6 +77,16 @@ fun SubscribeButton(channelId: String?, name: String?, avatarUrl: String?, modif
         prominent = !subscribed,
     ) {
         Text(stringResource(if (subscribed) R.string.channel_subscribed else R.string.channel_subscribe))
+    }
+}
+
+/** Obserwuj albo Obserwujesz: kanał z LiveTV, zapamiętany tylko w aplikacji. */
+@Composable
+fun LiveFollowButton(channel: LiveFollow, modifier: Modifier = Modifier) {
+    val actions = LocalContentActions.current
+    val followed = channel.login in LocalLibraryState.current.liveFollows
+    GlassButton(onClick = { actions.toggleLiveFollow(channel) }, modifier = modifier, prominent = !followed) {
+        Text(stringResource(if (followed) R.string.live_following else R.string.live_follow))
     }
 }
 

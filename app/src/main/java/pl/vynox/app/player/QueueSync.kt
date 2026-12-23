@@ -21,6 +21,7 @@ import pl.vynox.app.data.db.WatchHistoryEntity
 import pl.vynox.app.data.download.DownloadQueue
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.AppSettings
+import pl.vynox.app.domain.model.twitchLogin
 
 private const val PROGRESS_SAVE_INTERVAL_MS = 5_000L
 private const val RECENT_LIMIT = 30
@@ -95,7 +96,7 @@ internal class QueueSync(
         player.currentMediaItem?.let { if (it.mediaId != videoId) saveProgress(it, player.currentPosition) }
         // Film przerwany gdzie indziej na koncie ma ruszyć od tamtego miejsca. Ekran filmu zaczyna w tym
         // samym czasie ekstrakcję tego filmu, więc czekanie na konto zwykle nie opóźnia startu
-        if (command.startPositionMs == C.TIME_UNSET) withTimeoutOrNull(ACCOUNT_SYNC_WAIT_MS) { accountHistory.sync() }
+        if (command.startPositionMs == C.TIME_UNSET && twitchLogin(videoId) == null) withTimeoutOrNull(ACCOUNT_SYNC_WAIT_MS) { accountHistory.sync() }
         val start = command.startPositionMs.takeIf { it != C.TIME_UNSET } ?: savedPosition(videoId)
         val prepared = (0 until player.mediaItemCount).firstOrNull { player.getMediaItemAt(it).mediaId == videoId }
         if (prepared != null && !command.reload) {
@@ -136,7 +137,7 @@ internal class QueueSync(
 
     /** Pierwszy podobny film, który nie grał niedawno (inaczej dwa filmy odbijałyby się w kółko). */
     private suspend fun autoplayCandidate(currentId: String): String? {
-        if (!settings().autoplayNext) return null
+        if (!settings().autoplayNext || twitchLogin(currentId) != null) return null
         val related = videos.detailsWithRelated(currentId).getOrNull()?.related.orEmpty()
         return related.firstOrNull { !it.isLive && !it.isShort && it.id !in recent }?.id
     }
@@ -179,7 +180,8 @@ internal class QueueSync(
 
     /** [periodic] to zapis w trakcie odtwarzania, a nie na pauzie, końcu czy przy zmianie filmu. */
     private suspend fun saveProgress(item: MediaItem, positionMs: Long, periodic: Boolean = false) {
-        if (settings().watchHistoryPaused || positionMs <= 0) return
+        // Historia to filmy z YouTube; transmisja z LiveTV i tak nie ma miejsca do wznowienia
+        if (settings().watchHistoryPaused || positionMs <= 0 || twitchLogin(item.mediaId) != null) return
         val metadata = item.mediaMetadata
         // Transmisja nie ma długości ani miejsca, od którego dałoby się ją wznowić na koncie
         if (metadata.durationMs != null) accountHistory.report(item.mediaId, positionMs, now = !periodic)

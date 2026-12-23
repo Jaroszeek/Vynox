@@ -66,8 +66,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -91,6 +91,7 @@ import pl.vynox.app.domain.link.YouTubeLinkParser
 import pl.vynox.app.domain.model.AccountProfile
 import pl.vynox.app.domain.model.AccountState
 import pl.vynox.app.domain.model.AppSettings
+import pl.vynox.app.domain.model.twitchVideoId
 import pl.vynox.app.ui.components.ContentActions
 import pl.vynox.app.ui.components.LocalContentActions
 import pl.vynox.app.ui.components.LocalDownloads
@@ -126,6 +127,7 @@ import pl.vynox.app.ui.screens.library.LibraryViewModel
 import pl.vynox.app.ui.screens.library.LocalPlaylistScreenRoute
 import pl.vynox.app.ui.screens.library.PlaylistsScreenRoute
 import pl.vynox.app.ui.screens.library.SaveToPlaylistSheet
+import pl.vynox.app.ui.screens.livetv.LiveTvScreenRoute
 import pl.vynox.app.ui.screens.music.MusicScreenRoute
 import pl.vynox.app.ui.screens.playlist.PlaylistScreenRoute
 import pl.vynox.app.ui.screens.search.SearchScreenRoute
@@ -189,7 +191,8 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>, onToggleSidebar
     // Widok minimalistyczny Shorts chowa oba paski, dopóki się go nie wyłączy
     val shortsMinimal = route.isShorts() && settings.shortsMinimal
     // Paski pod rozwiniętym ekranem filmu albo schowane w Shorts są niewidoczne, więc znikają też dla TalkBack
-    val hiddenUnderWatch = if (watchState.videoId != null && watchState.expanded) Modifier.clearAndSetSemantics { } else Modifier
+    val watchExpanded = watchState.videoId != null && watchState.expanded
+    val hiddenUnderWatch = if (watchExpanded) Modifier.clearAndSetSemantics { } else Modifier
     val barsGone = if (shortsMinimal) Modifier.clearAndSetSemantics { } else Modifier
     val snackbarHostState = remember { SnackbarHostState() }
     val topBarSlot = remember { TopBarSlot() }
@@ -233,6 +236,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>, onToggleSidebar
             is YouTubeLink.Short -> navigateFromWatch(ShortsPlayerRoute(link.id))
             is YouTubeLink.Playlist -> navigateFromWatch(PlaylistRoute(link.id))
             is YouTubeLink.Channel -> navigateFromWatch(ChannelRoute(link.id))
+            is YouTubeLink.Live -> watch.open(twitchVideoId(link.login))
         }
     }
     val contentActions = remember(watch, library, navigateFromWatch) {
@@ -248,6 +252,7 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>, onToggleSidebar
             saveToPlaylist = library::openSave,
             download = downloads::open,
             toggleNotifications = library::toggleNotifications,
+            toggleLiveFollow = library::toggleLiveFollow,
         )
     }
     // Ekran wskazany z zewnątrz, np. Pobrane z powiadomienia pobierania
@@ -283,6 +288,12 @@ fun VynoxRoot(settings: AppSettings, launchRoutes: Flow<NavKey>, onToggleSidebar
             SearchScreenRoute(it.query, it.music, screenPadding(it, miniPlayerShown), onOpenLink = openLink)
         }
         entry<MusicRoute> { MusicScreenRoute(screenPadding(it, miniPlayerShown)) }
+        entry<LiveTvRoute> {
+            LiveTvScreenRoute(screenPadding(it, miniPlayerShown), { category -> navigator.navigate(LiveCategoryRoute(category.id, category.name)) }, openLink, watchExpanded)
+        }
+        entry<LiveCategoryRoute> {
+            LiveTvScreenRoute(screenPadding(it, miniPlayerShown), onOpenCategory = {}, openLink, watchExpanded, it.id, it.name)
+        }
         entry<ChannelRoute> { ChannelScreenRoute(it.channelId, screenPadding(it, miniPlayerShown)) }
         entry<PlaylistRoute> { PlaylistScreenRoute(it.playlistId, screenPadding(it, miniPlayerShown)) }
         entry<HistoryRoute> { HistoryScreenRoute(screenPadding(it, miniPlayerShown)) }
@@ -594,6 +605,7 @@ private fun ColumnScope.DrawerContent(account: AccountProfile?, onNavigate: (Nav
     }
     Spacer(Modifier.height(16.dp))
     MenuRow(R.drawable.ic_music, stringResource(R.string.nav_music), { onNavigate(MusicRoute) })
+    MenuRow(R.drawable.ic_live, stringResource(R.string.nav_livetv), { onNavigate(LiveTvRoute) })
     MenuRow(R.drawable.ic_history, stringResource(R.string.title_history), { onNavigate(HistoryRoute) })
     MenuRow(R.drawable.ic_favorite, stringResource(R.string.title_favorites), { onNavigate(FavoritesRoute) })
     MenuRow(R.drawable.ic_playlists, stringResource(R.string.title_playlists), { onNavigate(PlaylistsRoute) })

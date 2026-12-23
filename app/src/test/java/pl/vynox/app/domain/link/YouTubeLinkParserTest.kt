@@ -59,6 +59,16 @@ class YouTubeLinkParserTest {
     }
 
     @Test
+    fun twitchChannels() {
+        assertParsed(YouTubeLink.Live("ab_c"), "https://www.twitch.tv/Ab_C")
+        assertParsed(YouTubeLink.Live("ab_c"), "m.twitch.tv/ab_c?sr=a")
+        assertParsed(null, "https://www.twitch.tv/directory/category/chess")
+        assertParsed(null, "https://www.twitch.tv/videos/123")
+        assertParsed(null, "https://clips.twitch.tv/Abc")
+        assertParsed(null, "https://nottwitch.tv/abc")
+    }
+
+    @Test
     fun rejectsOtherLinks() {
         listOf(
             "https://www.youtube.com/",

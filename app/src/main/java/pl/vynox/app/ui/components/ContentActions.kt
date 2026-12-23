@@ -5,6 +5,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import pl.vynox.app.data.db.DownloadEntity
 import pl.vynox.app.domain.model.ChannelSummary
+import pl.vynox.app.domain.model.LiveFollow
 import pl.vynox.app.domain.model.Video
 
 /**
@@ -28,9 +29,11 @@ class ContentActions(
     val download: (Video) -> Unit,
     /** Dzwonek kanału (powiadomienia o nowych filmach). */
     val toggleNotifications: (String) -> Unit,
+    /** Obserwowanie kanału w LiveTV. */
+    val toggleLiveFollow: (LiveFollow) -> Unit,
 )
 
-val LocalContentActions = staticCompositionLocalOf { ContentActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+val LocalContentActions = staticCompositionLocalOf { ContentActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
 
 /** Pobrania według filmu (stan przycisku „Pobierz” na ekranie filmu). */
 val LocalDownloads = compositionLocalOf { emptyMap<String, DownloadEntity>() }

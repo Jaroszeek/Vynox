@@ -23,6 +23,7 @@ import pl.vynox.app.data.db.SubscriptionDao
 import pl.vynox.app.data.db.SubscriptionEntity
 import pl.vynox.app.data.db.WatchHistoryDao
 import pl.vynox.app.data.settings.SettingsRepository
+import pl.vynox.app.data.twitch.LiveFollows
 import pl.vynox.app.domain.repository.ChannelSource
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -56,6 +57,7 @@ class BackupManager @Inject constructor(
     private val notifications: ChannelNotificationDao,
     private val searchHistory: SearchHistoryDao,
     private val settings: SettingsRepository,
+    private val liveFollows: LiveFollows,
     private val channels: ChannelSource,
     private val accountImport: AccountSubscriptionImport,
     @param:ApplicationScope private val scope: CoroutineScope,
@@ -71,6 +73,7 @@ class BackupManager @Inject constructor(
             subscriptions = subscriptions.allOnce(),
             searchHistory = searchHistory.allOnce(),
             channelNotifications = notifications.allOnce(),
+            liveFollows = liveFollows.all(),
         )
         val output = context.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open $uri")
         output.use { it.write(encodeBackup(backup).toByteArray()) }
@@ -122,6 +125,7 @@ class BackupManager @Inject constructor(
             val missing = items.sortedBy { it.position }.filter { it.video.videoId !in present }
             playlists.upsertItems(missing.mapIndexed { index, item -> item.copy(playlistId = id, position = start + index) })
         }
+        liveFollows.addAll(backup.liveFollows)
         backup.settings?.let { saved -> settings.update { saved } }
         fillAvatars()
     }

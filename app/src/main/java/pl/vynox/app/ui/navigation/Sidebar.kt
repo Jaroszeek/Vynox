@@ -85,6 +85,7 @@ private val SideEntries: List<SideEntry> =
         Tab.HOME.sideItem(),
         Tab.EXPLORE.sideItem(),
         SideItem(MusicRoute, R.string.nav_music, R.drawable.ic_music),
+        SideItem(LiveTvRoute, R.string.nav_livetv, R.drawable.ic_live),
         Tab.SUBSCRIPTIONS.sideItem(),
         Tab.SHORTS.sideItem(),
     ) +

@@ -10,14 +10,15 @@ import pl.vynox.app.data.explore.ExploreFeed
 import pl.vynox.app.data.innertube.AccountFeeds
 import pl.vynox.app.data.innertube.AccountPlaybackResolver
 import pl.vynox.app.data.innertube.HomeFeed
+import pl.vynox.app.data.twitch.TwitchSource
 import pl.vynox.app.data.youtube.InnerTubeBroadcastSource
 import pl.vynox.app.data.youtube.InnerTubeCommentsSource
 import pl.vynox.app.data.youtube.InnerTubeMusicSource
+import pl.vynox.app.data.youtube.InnerTubeSearchSource
 import pl.vynox.app.data.youtube.InnerTubeShortsSource
 import pl.vynox.app.data.youtube.NewPipeChannelSource
 import pl.vynox.app.data.youtube.NewPipeKioskSource
 import pl.vynox.app.data.youtube.NewPipePlaylistSource
-import pl.vynox.app.data.youtube.InnerTubeSearchSource
 import pl.vynox.app.data.youtube.NewPipeSubscriptionFeed
 import pl.vynox.app.domain.repository.AccountFeedSource
 import pl.vynox.app.domain.repository.BroadcastSource
@@ -26,6 +27,7 @@ import pl.vynox.app.domain.repository.CommentsSource
 import pl.vynox.app.domain.repository.ExploreSource
 import pl.vynox.app.domain.repository.HomeFeedSource
 import pl.vynox.app.domain.repository.KioskSource
+import pl.vynox.app.domain.repository.LiveSource
 import pl.vynox.app.domain.repository.MusicSource
 import pl.vynox.app.domain.repository.PlaylistSource
 import pl.vynox.app.domain.repository.SearchSource
@@ -84,6 +86,9 @@ abstract class YouTubeModule {
 
     @Binds
     abstract fun bindMusicSource(impl: InnerTubeMusicSource): MusicSource
+
+    @Binds
+    abstract fun bindLiveSource(impl: TwitchSource): LiveSource
 
     @Binds
     abstract fun bindAccountFeedSource(impl: AccountFeeds): AccountFeedSource

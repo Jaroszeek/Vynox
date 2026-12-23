@@ -4,12 +4,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import pl.vynox.app.core.ApplicationScope
 import pl.vynox.app.domain.model.Video
 import pl.vynox.app.domain.model.VideoDetails
+import pl.vynox.app.domain.model.twitchLogin
+import pl.vynox.app.domain.repository.LiveSource
 import pl.vynox.app.domain.repository.StreamResolver
 import java.time.Instant
 import javax.inject.Inject
@@ -37,6 +39,7 @@ private fun <T> recent() = object : LinkedHashMap<String, T>(MAX_ENTRIES, 0.75f,
 class VideoRepository @Inject constructor(
     private val resolver: StreamResolver,
     private val related: RelatedVideos,
+    private val live: LiveSource,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
     private val mutex = Mutex()
@@ -44,7 +47,7 @@ class VideoRepository @Inject constructor(
     private val similar = recent<Deferred<List<Video>>>()
 
     suspend fun details(videoId: String): Result<VideoDetails> = mutex.withLock {
-        entries[videoId]?.takeIf { it.isUsable() } ?: scope.async { resolver.resolve(videoId) }.also { entries[videoId] = it }
+        entries[videoId]?.takeIf { it.isUsable() } ?: scope.async { twitchLogin(videoId)?.let { live.details(it) } ?: resolver.resolve(videoId) }.also { entries[videoId] = it }
     }.await()
 
     /**
@@ -52,6 +55,7 @@ class VideoRepository @Inject constructor(
      * lekkim zapytaniem tylko tutaj: Shorts, pobieranie i odświeżanie adresów jej nie potrzebują.
      */
     suspend fun detailsWithRelated(videoId: String): Result<VideoDetails> {
+        if (twitchLogin(videoId) != null) return details(videoId)
         val own = mutex.withLock {
             similar[videoId] ?: scope.async { related.of(videoId).getOrNull().orEmpty() }.also { similar[videoId] = it }
         }

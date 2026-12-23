@@ -15,5 +15,8 @@ sealed class AppError(cause: Throwable? = null) : Exception(cause) {
     /** YouTube żąda potwierdzenia „nie jestem botem”; pomóc może logowanie albo inna sieć. */
     class BotCheck(cause: Throwable? = null) : AppError(cause)
 
+    /** Kanał z LiveTV teraz nie nadaje. */
+    class Offline(cause: Throwable? = null) : AppError(cause)
+
     class Unknown(cause: Throwable? = null) : AppError(cause)
 }

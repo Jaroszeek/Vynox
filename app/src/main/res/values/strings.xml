@@ -7,6 +7,21 @@
     <string name="nav_explore">Explore</string>
     <string name="nav_music">Music</string>
     <string name="music_search_hint">Search songs or paste a link</string>
+    <string name="nav_livetv" translatable="false">LiveTV</string>
+    <string name="live_tab_live">Live now</string>
+    <string name="live_tab_local">In English</string>
+    <string name="live_tab_categories">Categories</string>
+    <string name="live_tab_followed">Following</string>
+    <string name="live_follow">Follow</string>
+    <string name="live_following">Following</string>
+    <string name="live_followers">Followers: %1$s</string>
+    <string name="live_offline">This channel is not live right now</string>
+    <string name="live_empty">Nobody is live here right now</string>
+    <string name="live_follow_empty">Follow a channel to see here when it goes live</string>
+    <string name="live_search_hint">Search Twitch or paste a link</string>
+    <string name="chat_title">Chat</string>
+    <string name="chat_connecting">Connecting to chat…</string>
+    <string name="chat_newest">Newest messages</string>
     <string name="nav_library">Library</string>
     <string name="sidebar_collapse">Collapse side panel</string>
     <string name="sidebar_expand">Expand side panel</string>
@@ -65,7 +80,7 @@
     <string name="title_subtitle_style">Subtitle style</string>
     <string name="title_account">Google account</string>
     <string name="search_hint">Search or paste a link</string>
-    <string name="no_youtube_link">No YouTube link in the clipboard</string>
+    <string name="no_youtube_link">No YouTube or Twitch link in the clipboard</string>
     <string name="account_signed_out">Not signed in</string>
     <string name="drawer_sign_in">Sign in</string>
     <string name="settings_appearance">Appearance</string>

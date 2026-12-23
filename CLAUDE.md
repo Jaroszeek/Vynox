@@ -122,6 +122,7 @@ pl.vynox.app
 **Menu boczne** (☰, wysuwa się z lewej, szkło, płynna animacja):
 - nagłówek z kontem Google (avatar i nazwa albo przycisk „Zaloguj się”)
 - Muzyka (dodane 2026-12-14)
+- LiveTV (dodane 2026-12-23)
 - Historia, Ulubione, Playlisty, Pobrane
 - Ustawienia, O aplikacji
 - na samym dole numer zainstalowanej wersji („Wersja 0.24.0”; dodane 2026-12-05)
@@ -140,6 +141,8 @@ pl.vynox.app
 - Tematy są dobierane do języka aplikacji (polscy twórcy po polsku, anglojęzyczni po angielsku). Odświeżenie daje kolejną porcję, a koniec półki doczytuje następne filmy.
 
 **Muzyka** (dodane 2026-12-14; wzór: dział Muzyka w Vynox na komputer): półki z YouTube Music ułożone jedna pod drugą, każdą przewija się w bok: listy przebojów, nowe albumy i single, utwory na czasie, nowe teledyski, polecane playlisty. Tytuły półek daje YouTube Music w języku aplikacji. Utwór albo teledysk otwiera się w zwykłym odtwarzaczu, album albo playlista na ekranie playlisty. Wejście: pozycja „Muzyka” w menu bocznym (na tablecie w panelu bocznym, między Odkryj a Subskrypcjami). Wyszukiwarka otwarta z działu Muzyka szuka utworów (podpowiedź „Szukaj utworów lub wklej link”), a wyniki mają piąty filtr „Muzyka”.
+
+**LiveTV** (dodane 2026-12-23; wzór: LiveTV w Vynox na komputer): transmisje z Twitcha bez logowania. Zakładki Na żywo, Po polsku (po angielsku „In English”), Kategorie, Obserwowane; własna wyszukiwarka kanałów i kategorii, która przyjmuje też link do Twitcha. Obserwowanie jest tylko w aplikacji (ustawienia i kopia zapasowa). Transmisja otwiera się w zwykłym odtwarzaczu, a pod obrazem zamiast komentarzy i podobnych jest czat do czytania (na tablecie obok). Reklam wklejanych w transmisję nie pokazujemy: na ten czas obraz idzie z innego źródła Twitcha, bywa że w niższej jakości. Zabezpieczeń Twitcha przed botami nie obchodzimy.
 
 **Język list** (dodane 2026-12-13): tytuły na listach filmów są w języku aplikacji, więc po polsku widać oryginalne tytuły polskich twórców, a nie ich tłumaczenia na angielski. Wyjątki (strona kanału, playlista, chipsy Głównej bez konta): `docs/TECH_PLAN.md` 10.1.
 
@@ -282,7 +285,7 @@ Wzór: aktualizator z GymTrackerv2. Nowej wersji nie trzeba pobierać ręcznie.
 ### 5.11 Układ na tablety (dodane 2026-12-13)
 Wzór wyglądu: Vynox na komputer (`..\VynoxDesktop`, repo `Jaroszeek/VynoxPC`); przenosimy sam wygląd, własnym kodem w Compose.
 - Od 860 dp szerokości okna (jak próg w wersji na komputer; poniżej zostaje układ telefonu):
-  - **panel boczny** ze szkła zamiast dolnej wyspy i wysuwanego menu: Główna, Odkryj, Muzyka (dodane 2026-12-14), Subskrypcje, Shorts, nagłówek „Biblioteka”, Historia, Ulubione, Playlisty, Pobrane, linia, Ustawienia, O aplikacji, a na dole konto (avatar i nazwa albo „Zaloguj się”) i numer wersji. Zaznaczenie to kropla, która przepływa między pozycjami. Przycisk ☰ zwija panel do samych ikon i zapamiętuje wybór,
+  - **panel boczny** ze szkła zamiast dolnej wyspy i wysuwanego menu: Główna, Odkryj, Muzyka (dodane 2026-12-14), LiveTV (dodane 2026-12-23), Subskrypcje, Shorts, nagłówek „Biblioteka”, Historia, Ulubione, Playlisty, Pobrane, linia, Ustawienia, O aplikacji, a na dole konto (avatar i nazwa albo „Zaloguj się”) i numer wersji. Zaznaczenie to kropla, która przepływa między pozycjami. Przycisk ☰ zwija panel do samych ikon i zapamiętuje wybór,
   - **górny pasek** z polem wyszukiwania pośrodku (podpowiedzi rozwijają się pod nim) i przyciskiem „link ze schowka” po prawej,
   - **siatka kart** na listach filmów: tyle kolumn, ile się mieści przy karcie szerokości co najmniej 290 dp,
   - **mini-player** jako szklany kafel w prawym dolnym rogu.
@@ -539,6 +542,15 @@ Cel: napisy lepsze niż w oficjalnej aplikacji YouTube: czytelne w każdej sceni
 
 ---
 
+### Etap zlecony 2026-12-23
+
+### Etap 31: LiveTV (dodane 2026-12-23)
+- Zakres: LiveTV z 5.2, tak jak w wersji na komputer: listy, kategorie, wyszukiwanie, obserwowane, odtwarzanie bez reklam, czat, linki do Twitcha.
+- Testy jednostkowe: listy odtwarzania, wybór jakości, parser kanałów i czatu, linki.
+- **Gotowe, gdy** transmisja gra bez logowania, czat się przewija, a obserwowany kanał jest w zakładce Obserwowane.
+
+---
+
 ## 10. Pomysły na później (nie realizuj bez mojej decyzji)
 - Widżet na ekran główny.
 - Podwójne napisy (dwa języki naraz) (dodane 2026-12-05).
@@ -584,3 +596,4 @@ Po każdym etapie zaznacz `[x]`, dopisz datę i 1–2 zdania (co zrobione, co od
 - Poprawka 2026-12-13 (0.28.1): listy w języku aplikacji. Gdy aplikacja jest po polsku, własne zapytania InnerTube (Główna, „Odkryj”, wyszukiwarka, podobne pod filmem, komentarze, feedy z konta) idą z `hl=pl`, więc polscy twórcy mają oryginalne tytuły zamiast tłumaczeń na angielski; wyszukiwarka i podobne filmy przeszły z ekstraktorów NewPipe na własny parser, a liczby i daty („1,1 mln”, „5 godz. temu”) czyta nowy parser po polsku i po angielsku, z testami na prawdziwych odpowiedziach. Sprawdzone na emulatorze po polsku i po angielsku: Główna, „Odkryj”, wyszukiwarka z filtrami i doczytywaniem, podobne pod filmem, komentarze, Shorts. Nie sprawdzone: feedy i historia z konta po polsku (brak konta na emulatorze). Po staremu (możliwy przetłumaczony tytuł): strona kanału, playlista, chipsy Głównej bez konta; szczegóły: `docs/TECH_PLAN.md` 10.1.
 - [x] Etap 29: Układ na tablety — 2026-12-13: od 860 dp szerokości okna szklany panel boczny (kropla zaznaczenia, ☰ zwija go do ikon i wybór zostaje w ustawieniach) zamiast dolnej wyspy i wysuwanego menu, górny pasek z polem wyszukiwania pośrodku i podpowiedziami pod nim, siatka kart na Głównej, Subskrypcjach, kanale, w wynikach, Historii i Ulubionych, mini-player jako kafel w prawym dolnym rogu, Shorts pośrodku w kolumnie 9:16; od 1100 dp ekran filmu w dwóch kolumnach (opis z komentarzami pod obrazem, kolejka i podobne obok), na całe okno (decyzja użytkownika). Na tablecie pełny ekran włącza tylko przycisk i orientacja nie jest blokowana. Sprawdzone na emulatorze Pixel Tablet 1280×800 dp (Główna, panel, wyszukiwarka, ekran filmu, mini-player, Shorts) i w układzie telefonu (Główna, ekran filmu, mini-player). Wydanie zrobione na prośbę użytkownika od razu, więc nie sprawdzone: prawdziwy tablet, okno 860–1099 dp, kolejka obok filmu, konto w panelu, obrót w trakcie filmu, test aktualizatora na `vynox-clean`. Odłożone: węższe kolumny dla Ustawień, playlist i Pobranych. Szczegóły: `docs/TECH_PLAN.md`, sekcja 11.
 - [x] Etap 30: Muzyka — 2026-12-14: dział „Muzyka” jak w wersji na komputer: półki z YouTube Music (listy przebojów, nowe albumy i single, na czasie, nowe teledyski, polecane playlisty) w języku aplikacji, z własnego źródła (`InnerTubeMusicSource`, klient WEB_REMIX, trzy strony naraz; strona, która zawiedzie, nie zabiera półek z pozostałych). Wejście z menu bocznego na telefonie (dolna wyspa zostaje przy czterech zakładkach) i z panelu bocznego na tablecie; utwory i teledyski grają w zwykłym odtwarzaczu, albumy i playlisty otwierają ekran playlisty. Wyszukiwarka otwarta z Muzyki szuka utworów, a wyniki mają piąty filtr „Muzyka” z doczytywaniem. Przy okazji: stała playlista YouTube Music ma okładkę z pierwszego filmu (NewPipe liczył ją błędnie), a album bez autora nie zostawia w nagłówku samej kropki. Sprawdzone na emulatorze tabletu i w układzie telefonu, po polsku i po angielsku: półki, album, playlista (do końca listy), wyszukiwanie z doczytywaniem, odtworzenie utworu. Nie sprawdzone: prawdziwy telefon, Muzyka po zalogowaniu (zapytania są anonimowe, więc półki nie zależą od konta). Ograniczenia: półki nie doczytują dalszych (tak jak na komputerze), wykonawcy i „Nastroje i gatunki” są pomijane, utwory w wynikach nie mają avatara kanału. Szczegóły: `docs/TECH_PLAN.md`, sekcja 12.
+- [x] Etap 31: LiveTV — 2026-12-23: transmisje z Twitcha bez logowania, jak w wersji na komputer: Na żywo, Po polsku, Kategorie, Obserwowane, wyszukiwarka i linki do Twitcha. Transmisja gra we wspólnym odtwarzaczu (jakość, tylko audio, mini-player, PiP), pod nią jest czat do czytania; reklamy wklejone w strumień omija inny typ odtwarzacza Twitcha. Ograniczenia: listy mają jedną stronę, czat tylko do czytania i wyprzedza obraz, podczas reklam jakość może spaść do 360p, emotki są nieruchome. Szczegóły i co sprawdzono: `docs/TECH_PLAN.md`, sekcja 13.

@@ -56,6 +56,8 @@ data class VideoDetails(
     val ageLimit: Int,
     val streams: StreamSet,
     val related: List<Video>,
+    /** Kategoria transmisji z LiveTV (np. gra). */
+    val category: String? = null,
 )
 
 data class Channel(

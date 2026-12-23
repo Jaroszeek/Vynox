@@ -5,6 +5,7 @@ Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 - odtwarzanie z linku (także ze schowka), wyszukiwarka z podpowiedziami i filtrami
 - ekran główny z propozycjami (odświeżenie daje inne filmy niż przed chwilą), Shorts w pionowym przewijaniu (także w widoku minimalistycznym), subskrypcje
 - „Odkryj”: półki świeżych filmów, których jeszcze nie oglądaliśmy (polecane, nowe z oglądanych kanałów, te, które się wybiły, oraz tematy: podróże, kosmos, nauka, technologia, historia i inne), każda przewijana w bok
+- LiveTV: transmisje z Twitcha bez logowania i bez reklam wklejanych w obraz: na żywo, w języku aplikacji, kategorie, wyszukiwarka, obserwowane kanały (lista w telefonie) i czat do czytania
 - odtwarzacz z wyborem jakości (do 4K), prędkością, napisami, ścieżkami audio, trybem „tylko audio”, gestami, mini-playerem, PiP i odtwarzaniem w tle
 - napisy: czytelne kwestie także z napisów automatycznych (bez powtórzonych linii), włączane same w preferowanym języku, z przyciskiem CC (dotknięcie przełącza, przytrzymanie wybiera ścieżkę); nie zasłaniają kontrolek i nie zatrzymują filmu, gdy się nie wczytają; własny wygląd (presety, rozmiar, czcionka, kolor, krawędź, tło, pozycja) z podglądem na żywo, tryb „Słowo po słowie”, ukrywanie opisów dźwięków i tłumaczenie automatyczne YouTube, o ile YouTube go nie odmówi; napisy w pobranych filmach (bez sieci), w Shorts i na telewizorze, a do tego transkrypcja z wyszukiwarką
 - komentarze pod filmem z sortowaniem i odpowiedziami
@@ -17,13 +18,14 @@ Klient YouTube na Androida bez reklam, w stylu „liquid glass”.
 - motywy (także „prawdziwa czerń” i własny kolor akcentu), język polski i angielski
 - aktualizacje w aplikacji: nowa wersja z wydań na GitHubie sama się proponuje, pobiera i instaluje
 
-Vynox nie jest powiązany z YouTube ani Google. Blokowanie reklam narusza regulamin YouTube, dlatego aplikacja jest rozpowszechniana wyłącznie poza Google Play.
+Vynox nie jest powiązany z YouTube, Google ani Twitchem. Blokowanie reklam narusza regulaminy YouTube i Twitcha, dlatego aplikacja jest rozpowszechniana wyłącznie poza Google Play.
 
 ## Prywatność
 
 - Bez analityki i telemetrii. Usługi Google Play służą wyłącznie do Chromecasta (Google Cast SDK); bez nich aplikacja działa, tylko przycisk Cast się nie pokazuje.
 - Podczas Cast telewizor pobiera film przez telefon (lokalny serwer w sieci Wi-Fi, tylko na czas sesji, z losowym tokenem w adresie), bo serwery YouTube nie wpuszczają odbiornika Cast bezpośrednio. Telefon musi być w tej samej sieci co telewizor. Pobrane filmy telefon podaje telewizorowi z własnych plików, bez pobierania z YouTube.
 - Dane trafiają tylko do YouTube i Google (treści, opcjonalne logowanie) oraz do SponsorBlock (`sponsor.ajay.app`, tylko skrót identyfikatora filmu, a nie sam identyfikator; wyłączony SponsorBlock nie wysyła nic).
+- LiveTV łączy się z Twitchem bez konta: Twitch widzi adres IP oraz oglądane kanały i wyszukiwane frazy. Bez wejścia do LiveTV Vynox się z nim nie łączy. Obserwowane kanały zostają w telefonie (i w kopii zapasowej).
 - Aktualizacje: przy otwarciu aplikacji, najwyżej raz na godzinę, Vynox pyta GitHub (`api.github.com`) o listę wydań i stamtąd pobiera nową wersję. Zapytanie nie zawiera danych użytkownika (tylko numer wersji aplikacji w nagłówku). Automatyczne sprawdzanie da się wyłączyć w Ustawieniach.
 - Logowanie jest nieoficjalne: odbywa się na stronie Google w aplikacji, hasło nie przechodzi przez kod Vynox, a sesja jest szyfrowana kluczem z Android Keystore. YouTube może taką metodę w każdej chwili zablokować albo ograniczyć konto.
 - Synchronizacja historii z kontem jest domyślnie wyłączona. Po włączeniu Vynox zgłasza YouTube oglądane filmy i miejsce, w którym je przerwano (tak jak oficjalny odtwarzacz), oraz czyta historię konta; wstrzymanie historii oglądania zatrzymuje jedno i drugie.

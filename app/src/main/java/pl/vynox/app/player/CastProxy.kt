@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import pl.vynox.app.data.download.DownloadFiles
 import pl.vynox.app.data.settings.SettingsRepository
+import pl.vynox.app.data.twitch.TWITCH_SCHEME
 import pl.vynox.app.data.youtube.SubtitleLoader
 import pl.vynox.app.data.youtube.VideoRepository
 import pl.vynox.app.domain.model.StreamSet
@@ -287,16 +288,17 @@ internal fun rewriteHlsPlaylist(playlist: String, baseUrl: String, proxied: (Str
 private val UriAttribute = Regex("""URI="([^"]*)"""")
 
 private fun absolute(baseUrl: String, reference: String): String =
-    if (reference.startsWith("http://") || reference.startsWith("https://")) reference else URI(baseUrl).resolve(reference).toString()
+    if (reference.startsWith("http://") || reference.startsWith("https://") || reference.startsWith("$TWITCH_SCHEME:")) reference else URI(baseUrl).resolve(reference).toString()
 
-/** Adres z ścieżki pośrednika; tylko serwery wideo YouTube, żeby pośrednik nie służył do niczego innego. */
+/** Adres z ścieżki pośrednika; tylko serwery wideo YouTube i Twitcha, żeby pośrednik nie służył do niczego innego. */
 internal fun originalUrl(encoded: String): String? {
     val url = runCatching { String(Base64.getUrlDecoder().decode(encoded)) }.getOrNull() ?: return null
+    if (url.startsWith("$TWITCH_SCHEME:")) return url
     val host = url.toHttpUrlOrNull()?.host ?: return null
-    return url.takeIf { host == "googlevideo.com" || host.endsWith(".googlevideo.com") }
+    return url.takeIf { host == "googlevideo.com" || host.endsWith(".googlevideo.com") || host.endsWith(".ttvnw.net") }
 }
 
-private fun isHlsPlaylist(url: String) = "/api/manifest/hls_" in url
+private fun isHlsPlaylist(url: String) = "/api/manifest/hls_" in url || url.startsWith("$TWITCH_SCHEME:")
 
 private val ContentLengthParam = Regex("[?&]clen=(\\d+)")
 private val MimeParam = Regex("[?&]mime=([^&]+)")

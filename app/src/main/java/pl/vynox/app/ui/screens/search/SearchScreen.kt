@@ -104,7 +104,7 @@ fun SearchScreenRoute(initialQuery: String, music: Boolean, contentPadding: Padd
                 },
                 onSubmit = latestSubmit,
                 autoFocus = fieldState.submitted == null,
-                music = fieldState.filter == SearchFilter.MUSIC,
+                hint = if (fieldState.filter == SearchFilter.MUSIC) R.string.music_search_hint else R.string.search_hint,
             )
         }
     }
@@ -168,7 +168,7 @@ private fun LazyListScope.results(state: SearchUiState, columns: Int, onFilter: 
     }
 }
 
-/** Pole wyszukiwania w górnym pasku: fraza i „Wyczyść”. [music]: podpowiedź mówi, że szuka utworów. */
+/** Pole wyszukiwania w górnym pasku: fraza i „Wyczyść”. [hint]: podpowiedź w pustym polu. */
 @Composable
 internal fun SearchField(
     query: String,
@@ -176,7 +176,7 @@ internal fun SearchField(
     onSubmit: (String) -> Unit,
     autoFocus: Boolean,
     modifier: Modifier = Modifier,
-    music: Boolean = false,
+    @StringRes hint: Int = R.string.search_hint,
 ) {
     val colors = VynoxTheme.colors
     val focusRequester = remember { FocusRequester() }
@@ -185,7 +185,7 @@ internal fun SearchField(
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
-                    stringResource(if (music) R.string.music_search_hint else R.string.search_hint),
+                    stringResource(hint),
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.textSecondary,
                     maxLines = 1,

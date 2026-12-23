@@ -71,9 +71,12 @@ class CastProxyTest {
     }
 
     @Test
-    fun proxyServesOnlyYouTubeVideoServers() {
+    fun proxyServesOnlyVideoServers() {
         val stream = "https://rr5---sn-f5f7lnl7.googlevideo.com/videoplayback?itag=137&clen=100"
         assertEquals(stream, originalUrl(encode(stream)))
+        val twitch = "https://abc.j.cloudfront.hls.ttvnw.net/v1/segment/x.ts"
+        assertEquals(twitch, originalUrl(encode(twitch)))
+        assertEquals("twitch:///vynox/chunked.m3u8", originalUrl(encode("twitch:///vynox/chunked.m3u8")))
         assertNull(originalUrl(encode("https://example.com/videoplayback")))
         assertNull(originalUrl(encode("https://googlevideo.com.evil.example/x")))
         assertNull(originalUrl("not base64 !!!"))

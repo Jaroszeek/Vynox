@@ -88,7 +88,7 @@ class YouTubeDebugViewModel @Inject constructor(
                     val tabs = channel.tabs.associateWith { tab -> channels.tab(channel.id, tab).getOrNull()?.items.orEmpty().take(8) }
                     DebugResult.ChannelResult(channel, tabs)
                 }
-                null -> search.search(text, SearchFilter.ALL).map { page ->
+                is YouTubeLink.Live, null -> search.search(text, SearchFilter.ALL).map { page ->
                     DebugResult.SearchResult(search.suggestions(text).getOrDefault(emptyList()), page.items)
                 }
             }

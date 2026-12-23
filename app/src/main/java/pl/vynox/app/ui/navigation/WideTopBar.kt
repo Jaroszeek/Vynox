@@ -133,7 +133,7 @@ internal fun WideTopBar(
                     },
                     onSubmit = submit,
                     autoFocus = false,
-                    music = route.searchesMusic(),
+                    hint = if (route.searchesMusic()) R.string.music_search_hint else R.string.search_hint,
                 )
             }
         }

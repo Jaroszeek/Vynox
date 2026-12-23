@@ -831,3 +831,27 @@ Wzór: dział Muzyka w Vynox na komputer (`..\VynoxDesktop`, `server/youtube.js`
 **Sprawdzone** na emulatorze (AVD `vynox-tablet`, także w rozmiarze telefonu), po polsku i po angielsku: półki, album, playlista do końca listy, wyszukiwanie utworów z doczytywaniem, odtworzenie utworu, podpowiedź pola wyszukiwania, pozycja w menu bocznym i w panelu.
 
 **Ograniczenia:** bez doczytywania dalszych półek, bez stron wykonawców i gatunków, utwory w wynikach bez avatara kanału (YouTube Music go nie podaje), chips „Muzyka” na Głównej zostaje po staremu (filmy z YouTube, nie z YouTube Music).
+
+## 13. LiveTV (Etap 31, 2026-12-23)
+
+Wzór: LiveTV w Vynox na komputer (`..\VynoxDesktop`, `server/twitch.js`, `public/js/twitch-chat.js`); przeniesione są źródła i reguły, kod jest własny. Nowych bibliotek nie ma.
+
+**Model:** transmisja to zwykły `Video` z identyfikatorem `twitch:<login>` (`domain/model/Live.kt`), więc kolejka, mini-player, PiP i baza zostają bez zmian. `VideoRepository` kieruje takie identyfikatory do `LiveSource`; SponsorBlock, komentarze, historia i autoodtwarzanie ich nie dotyczą.
+
+**Dane** (`data/twitch/TwitchApi.kt`, `TwitchSource.kt`): anonimowe zapytania GraphQL do `gql.twitch.tv` z publicznym identyfikatorem strony Twitcha. Listy mają jedną stronę: dalsze Twitch chroni przed botami, a tego nie obchodzimy.
+
+**Odtwarzanie** (`TwitchStreams.kt`, `player/TwitchDataSource.kt`): odtwarzacz dostaje adres `twitch:///<login>/master.m3u8`, a listy jakości `twitch:///<login>/<grupa>.m3u8`. Treść list podaje `TwitchStreams`, fragmenty idą prosto z `ttvnw.net`. Adres IP użytkownika, który Twitch wpisuje do listy głównej, jest wycinany.
+
+**Reklamy** są wklejane w listę po stronie serwera (`twitch-stitched-ad`), osobno dla każdej sesji i rodzaju odtwarzacza. Gdy lista ma reklamę, `TwitchStreams` szuka czystej sesji innego rodzaju: najpierw w pełnej jakości (`popout`, `embed`), potem najwyżej 360p (`autoplay`, `picture-by-picture`), a po 45 s wraca do pełnej. Numery fragmentów są wspólne dla sesji, więc obraz idzie dalej z tego samego miejsca. Gdy żadna sesja nie jest czysta, reklama się pokaże.
+
+**Opóźnienie:** domyślne dla HLS (trzy długości fragmentu od końca listy, u Twitcha ok. 18 s). Własne 10 s było za mało: ExoPlayer liczy je od zegara, a listę odświeża co 6 s, więc zapas spadał do zera i obraz się zacinał. Czat wyprzedza przez to obraz.
+
+**Czat** (`TwitchChat.kt`): anonimowy odczyt IRC przez WebSocket (`justinfan…`), połączony tylko, gdy go widać. Emotki Twitcha są nieruchome, bo Coil nie ma u nas modułu GIF; emotki BTTV, FFZ i 7TV zostają tekstem.
+
+**Obserwowane** (`LiveFollows.kt`): lista w DataStore, w kopii zapasowej jako `liveFollows`.
+
+**Testy:** `TwitchTest`, przypadki Twitcha w `YouTubeLinkParserTest`, `CastProxyTest` i `BackupFormatTest`.
+
+**Sprawdzone** na emulatorze (telefon i rozmiar tabletu 1280×800 dp, po angielsku): listy, kategorie, wyszukiwanie, obserwowanie, kanał, który nie nadaje, link do Twitcha, strumienie MPEG-TS i fMP4, wybór jakości, pauza i wznowienie, PiP, mini-player, pełny ekran, czat z emotkami, „wstecz” z wyników. Reklamy: na czas próby wymuszony typ `site`, który dostaje je zawsze; prawdziwa reklama na starcie została ominięta, a wymuszona zamiana w trakcie i powrót trafiły w to samo miejsce transmisji. Wydanie zainstalowało się jako aktualizacja starszego.
+
+**Nie sprawdzone:** prawdziwy telefon, 1080p60 (dekodery emulatora go nie przyjmują, więc nie było go na liście jakości), wygląd po polsku, Chromecast z transmisją z Twitcha, przywrócenie obserwowanych z kopii na urządzeniu (jest test formatu), odtwarzanie filmów z YouTube po zmianach (YouTube odrzucał tego dnia anonimowe zapytania z tej sieci).

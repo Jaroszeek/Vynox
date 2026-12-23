@@ -19,6 +19,7 @@ import pl.vynox.app.data.db.ShortHistoryEntity
 import pl.vynox.app.data.db.SubscriptionEntity
 import pl.vynox.app.data.db.WatchHistoryEntity
 import pl.vynox.app.domain.model.AppSettings
+import pl.vynox.app.domain.model.LiveFollow
 
 private const val BACKUP_APP = "Vynox"
 private const val BACKUP_FORMAT = 1
@@ -48,6 +49,7 @@ data class VynoxBackup(
     val subscriptions: List<SubscriptionEntity> = emptyList(),
     val searchHistory: List<SearchHistoryEntity> = emptyList(),
     val channelNotifications: List<ChannelNotificationEntity> = emptyList(),
+    val liveFollows: List<LiveFollow> = emptyList(),
 )
 
 /** Kanał z obcego eksportu subskrypcji; [name] bywa pusta. */

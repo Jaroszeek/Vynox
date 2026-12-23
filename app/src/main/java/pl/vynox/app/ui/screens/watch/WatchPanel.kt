@@ -63,6 +63,7 @@ import pl.vynox.app.R
 import pl.vynox.app.domain.model.AppSettings
 import pl.vynox.app.domain.model.SponsorSegment
 import pl.vynox.app.domain.model.SubtitleTrack
+import pl.vynox.app.domain.model.twitchLogin
 import pl.vynox.app.player.QueueState
 import pl.vynox.app.player.SubtitleState
 import pl.vynox.app.player.setAudioOnly
@@ -353,10 +354,11 @@ private fun ExpandedBackground(
     val commentsModel: CommentsViewModel = hiltViewModel()
     val comments by commentsModel.uiState.collectAsStateWithLifecycle()
     val readyId = (content as? WatchContent.Ready)?.details?.video?.id
+    val liveLogin = twitchLogin(queue.current?.id)
     // Nowy film: jego komentarze od początku, a arkusz poprzedniego się zamyka
     LaunchedEffect(readyId) {
         commentsOpen = false
-        readyId?.let(commentsModel::load)
+        readyId?.takeIf { twitchLogin(it) == null }?.let(commentsModel::load)
     }
     val contentActions = LocalContentActions.current
     val commentCallbacks = CommentsCallbacks(
@@ -382,6 +384,19 @@ private fun ExpandedBackground(
         val slideIn = Modifier.weight(1f).graphicsLayer { translationY = (1f - expansion()) * 120.dp.toPx() }
         when {
             fullscreen -> Unit
+            // Transmisja z LiveTV: czat zamiast komentarzy, kolejki i podobnych
+            liveLogin != null -> {
+                if (!layout.twoPane) VideoSpace(layout)
+                LiveInfo(
+                    content = content,
+                    login = liveLogin,
+                    panes = if (layout.twoPane) LivePanes(layout.videoBottomDp, layout.videoWidthDp + PaneGutter * 2, PaneMargin - PaneGutter, layout.videoTopDp) else null,
+                    audioOnly = audioOnly,
+                    onToggleAudioOnly = onToggleAudioOnly,
+                    onRetry = actions.onRetry,
+                    modifier = slideIn,
+                )
+            }
             // Tablet: opis z komentarzami pod obrazem, a kolejka i podobne filmy w kolumnie obok
             layout.twoPane -> VideoInfoPanes(
                 content = content,
@@ -399,12 +414,7 @@ private fun ExpandedBackground(
                 modifier = slideIn,
             )
             else -> {
-                // Miejsce na obraz, który leży osobno (przesuwa się do mini-playera)
-                if (layout.phone) {
-                    Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
-                } else {
-                    Spacer(Modifier.height(layout.videoBottomDp))
-                }
+                VideoSpace(layout)
                 VideoInfo(
                     content = content,
                     audioOnly = audioOnly,
@@ -430,6 +440,16 @@ private fun ExpandedBackground(
     )
     readyId?.let { id ->
         CommentsSheet(visible = commentsOpen && !layout.twoPane, state = comments, videoId = id, callbacks = commentCallbacks, onDismiss = { commentsOpen = false })
+    }
+}
+
+/** Miejsce na obraz, który leży osobno (przesuwa się do mini-playera). */
+@Composable
+private fun VideoSpace(layout: PanelLayout) {
+    if (layout.phone) {
+        Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().aspectRatio(16f / 9f))
+    } else {
+        Spacer(Modifier.height(layout.videoBottomDp))
     }
 }
 
